@@ -8,6 +8,13 @@ ovh-sg-1) syncs the chart from this repo - pull model, CI never touches
 the cluster (the release push fires a gitea webhook; argo refreshes +
 auto-syncs).
 
+## Config
+
+Env-only (envalid, src/lib/config.ts). Required in every environment:
+`TELLER_URL`, `SCTK_VERIFY_ROOT_JSON_URL`, `SCTK_VERIFY_GITHUB_PAT`,
+`X_2PM_SU_TOKEN`. `LOG_LEVEL` defaults to info. Dev:
+`set -a; source <(pass show env/2pm-web); set +a; bun run dev`.
+
 ## Logging
 
 pino JSON to stdout, one line per request (method, path, status, ms, su) -

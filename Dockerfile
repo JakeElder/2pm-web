@@ -13,5 +13,5 @@ RUN bun install --frozen-lockfile --production
 COPY --from=build /src/dist ./dist
 USER bun
 EXPOSE 8080
-ENV PORT=8080
+ENV NODE_ENV=production PORT=8080
 CMD ["bun", "run", "start"]

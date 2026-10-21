@@ -12,6 +12,8 @@ envFrom:
 env:
   - name: TELLER_URL
     value: "http://teller-svc.teller.svc.cluster.local"
+  - name: SCTK_VERIFY_ROOT_JSON_URL
+    value: "https://api.github.com/repos/JakeElder/sctk-verify/contents/roots.json"
 
 replicas: 1
 
