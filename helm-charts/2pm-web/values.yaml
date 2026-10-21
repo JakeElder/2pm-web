@@ -1,0 +1,23 @@
+image:
+  repository: 10.10.0.31:3000/2pm/2pm-web
+  tag: "0.1.0"
+
+imagePullSecrets:
+  - name: gitea-registry
+
+replicas: 1
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+nodeSelector:
+  nodepool: workloads
+tolerations:
+  - key: node-role.kubernetes.io/workloads
+    operator: Exists
+    effect: NoSchedule

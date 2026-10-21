@@ -1,0 +1,4 @@
+apiVersion: v2
+name: 2pm-web
+type: application
+version: 0.1.0
