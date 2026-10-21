@@ -1,4 +1,5 @@
 import { unstable_getRequest } from "waku/router/server";
+import { config } from "../lib/config";
 import { isSu } from "../lib/su";
 
 // must stay dynamic: static (SSG) pages are served as assets before
@@ -6,6 +7,9 @@ import { isSu } from "../lib/su";
 export const getConfig = () => ({ render: "dynamic" as const });
 
 export default function HomePage() {
-  const su = isSu(unstable_getRequest().headers);
+  const su = isSu(
+    config.X_2PM_SU_TOKEN,
+    unstable_getRequest().headers.get("x-su-token"),
+  );
   return <pre>su: {su ? "true" : "false"}</pre>;
 }

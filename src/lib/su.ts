@@ -1,12 +1,16 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { config } from "./config";
 
-const expected = createHash("sha256").update(config.X_2PM_SU_TOKEN).digest();
-
-export const isSu = (headers: Headers): boolean => {
-  const provided = createHash("sha256")
-    .update(headers.get("x-su-token") ?? "")
-    .digest();
+// Both sides hashed so the compare is fixed-length; either side absent
+// must fail closed, never compare sha256("")==sha256("").
+export const isSu = (
+  configuredToken: string,
+  presentedHeader: string | null,
+): boolean => {
+  if (!configuredToken || !presentedHeader) {
+    return false;
+  }
+  const expected = createHash("sha256").update(configuredToken).digest();
+  const provided = createHash("sha256").update(presentedHeader).digest();
   return timingSafeEqual(provided, expected);
 };
 
