@@ -9,6 +9,10 @@ envFrom:
   - secretRef:
       name: web-env
 
+env:
+  - name: TELLER_URL
+    value: "http://teller-svc.teller.svc.cluster.local"
+
 replicas: 1
 
 resources:
