@@ -5,6 +5,10 @@ image:
 imagePullSecrets:
   - name: gitea-registry
 
+envFrom:
+  - secretRef:
+      name: web-env
+
 replicas: 1
 
 resources:
