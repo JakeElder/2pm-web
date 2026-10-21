@@ -1,0 +1,9 @@
+import { cleanEnv, str } from "envalid";
+
+export const config = cleanEnv(process.env, {
+  TELLER_URL: str(),
+  SCTK_VERIFY_ROOT_JSON_URL: str(),
+  SCTK_VERIFY_GITHUB_PAT: str(),
+  X_2PM_SU_TOKEN: str(),
+  LOG_LEVEL: str({ default: "info" }),
+});

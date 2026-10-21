@@ -1,10 +1,9 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { config } from "./config";
 
-const token = process.env.X_2PM_SU_TOKEN;
-const expected = token ? createHash("sha256").update(token).digest() : null;
+const expected = createHash("sha256").update(config.X_2PM_SU_TOKEN).digest();
 
 export const isSu = (headers: Headers): boolean => {
-  if (!expected) return false;
   const provided = createHash("sha256")
     .update(headers.get("x-su-token") ?? "")
     .digest();

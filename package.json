@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@scure/base": "^2.4.0",
+    "envalid": "^8.2.0",
     "pino": "^10.4.0",
     "react": "~19.3.0",
     "react-dom": "~19.3.0",
