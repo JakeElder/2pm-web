@@ -48,26 +48,26 @@ describe("scriptFromAddress", () => {
 
 describe("verifyClaim", () => {
   test("folds the real pool vector to the pinned root", () => {
-    expect(verifyClaim(ADDR, PROOF, [ROOT])).toBe(ROOT);
+    expect(verifyClaim(ADDR, PROOF, [ROOT])).toBe(true);
   });
 
   test("rejects when the candidate root is not pinned", () => {
-    expect(verifyClaim(ADDR, PROOF, ["00".repeat(32)])).toBeNull();
+    expect(verifyClaim(ADDR, PROOF, ["00".repeat(32)])).toBe(false);
   });
 
   test("rejects a truncated proof", () => {
-    expect(verifyClaim(ADDR, PROOF.slice(0, -1), [ROOT])).toBeNull();
+    expect(verifyClaim(ADDR, PROOF.slice(0, -1), [ROOT])).toBe(false);
   });
 
   test("rejects a tampered proof hop", () => {
     const tampered = [...PROOF];
     tampered[0] = tampered[0]!.replace(/^../, tampered[0]!.startsWith("00") ? "01" : "00");
-    expect(verifyClaim(ADDR, tampered, [ROOT])).toBeNull();
+    expect(verifyClaim(ADDR, tampered, [ROOT])).toBe(false);
   });
 
   test("rejects a foreign address carrying the proof", () => {
     const foreign = bech32.encode("bc", [0, ...bech32.toWords(new Uint8Array(32).fill(1))]);
-    expect(verifyClaim(foreign, PROOF, [ROOT])).toBeNull();
+    expect(verifyClaim(foreign, PROOF, [ROOT])).toBe(false);
   });
 });
 
