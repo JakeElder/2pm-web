@@ -2,7 +2,10 @@ import type { MiddlewareHandler } from "hono";
 import { log } from "../lib/log";
 import type { SuVariables } from "../lib/su";
 
-const reqLog: MiddlewareHandler<{ Variables: SuVariables }> = async (c, next) => {
+const reqLog: MiddlewareHandler<{ Variables: SuVariables }> = async (
+  c,
+  next,
+) => {
   const start = performance.now();
   await next();
   if (c.req.path === "/healthz") return;

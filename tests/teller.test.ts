@@ -28,8 +28,7 @@ const PACKED_PROOF =
 const PROOF = PACKED_PROOF.match(/.{64}/g)!;
 const SCRIPT =
   "00202265c62cea3571e25f356493ec491014cf18eb9e8260e600aba36cebb3f3a852";
-const ROOT =
-  "381fcfaa1ffba232a22207a824286dc85fd5052ae8bdf8f4e8ec37e455f70044";
+const ROOT = "381fcfaa1ffba232a22207a824286dc85fd5052ae8bdf8f4e8ec37e455f70044";
 
 let tellerRes: () => Response;
 let rootsRes: () => Response;
@@ -89,9 +88,10 @@ describe("claimAddress", () => {
   });
 
   test("throws when the claim never verifies", async () => {
-    rootsRes = () => new Response(JSON.stringify(["00".repeat(32)]), {
-      status: 200,
-    });
+    rootsRes = () =>
+      new Response(JSON.stringify(["00".repeat(32)]), {
+        status: 200,
+      });
     expect(claimAddress(SOURCE)).rejects.toThrow("merkle");
     expect(rootsCalls).toBe(2);
   });
@@ -125,9 +125,10 @@ describe("claimSignedAddress", () => {
   });
 
   test("never signs when the claim does not verify", async () => {
-    rootsRes = () => new Response(JSON.stringify(["00".repeat(32)]), {
-      status: 200,
-    });
+    rootsRes = () =>
+      new Response(JSON.stringify(["00".repeat(32)]), {
+        status: 200,
+      });
     expect(claimSignedAddress(SOURCE, armoredKey)).rejects.toThrow("merkle");
   });
 });

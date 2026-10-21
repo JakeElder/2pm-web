@@ -23,7 +23,9 @@ beforeAll(async () => {
 
 const verify = async (cleartext: string, armoredKey: string) => {
   const result = await openpgp.verify({
-    message: await openpgp.readCleartextMessage({ cleartextMessage: cleartext }),
+    message: await openpgp.readCleartextMessage({
+      cleartextMessage: cleartext,
+    }),
     verificationKeys: await openpgp.readKey({ armoredKey }),
   });
   return result.signatures[0]!.verified;

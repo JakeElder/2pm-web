@@ -3,10 +3,7 @@ import { config } from "../lib/config";
 import { isSu, type SuVariables } from "../lib/su";
 
 const su: MiddlewareHandler<{ Variables: SuVariables }> = async (c, next) => {
-  c.set(
-    "su",
-    isSu(config.X_2PM_SU_TOKEN, c.req.raw.headers.get("x-su-token")),
-  );
+  c.set("su", isSu(config.X_2PM_SU_TOKEN, c.req.raw.headers.get("x-su-token")));
   await next();
 };
 

@@ -21,12 +21,13 @@ const PACKED_PROOF =
   "6d0998404051e01ce0c11c5145fa9f3a9c97d61e46861dd218c4686970fa7b1471" +
   "91bc3ae26873ca3e0afe0407aba5838ba08497";
 const PROOF = PACKED_PROOF.match(/.{64}/g)!;
-const ROOT =
-  "381fcfaa1ffba232a22207a824286dc85fd5052ae8bdf8f4e8ec37e455f70044";
+const ROOT = "381fcfaa1ffba232a22207a824286dc85fd5052ae8bdf8f4e8ec37e455f70044";
 
 describe("scriptFromAddress", () => {
   test("decodes a mainnet v0 P2WSH address to its scriptPubKey", () => {
-    expect(Buffer.from(scriptFromAddress(ADDR)).toString("hex")).toBe(SCRIPT_HEX);
+    expect(Buffer.from(scriptFromAddress(ADDR)).toString("hex")).toBe(
+      SCRIPT_HEX,
+    );
   });
 
   test("rejects a non-mainnet hrp", () => {
@@ -41,7 +42,10 @@ describe("scriptFromAddress", () => {
   });
 
   test("rejects a non-32-byte witness program", () => {
-    const p2wpkh = bech32.encode("bc", [0, ...bech32.toWords(new Uint8Array(20))]);
+    const p2wpkh = bech32.encode("bc", [
+      0,
+      ...bech32.toWords(new Uint8Array(20)),
+    ]);
     expect(() => scriptFromAddress(p2wpkh)).toThrow("P2WSH");
   });
 });
@@ -61,12 +65,18 @@ describe("verifyClaim", () => {
 
   test("rejects a tampered proof hop", () => {
     const tampered = [...PROOF];
-    tampered[0] = tampered[0]!.replace(/^../, tampered[0]!.startsWith("00") ? "01" : "00");
+    tampered[0] = tampered[0]!.replace(
+      /^../,
+      tampered[0]!.startsWith("00") ? "01" : "00",
+    );
     expect(verifyClaim(ADDR, tampered, [ROOT])).toBe(false);
   });
 
   test("rejects a foreign address carrying the proof", () => {
-    const foreign = bech32.encode("bc", [0, ...bech32.toWords(new Uint8Array(32).fill(1))]);
+    const foreign = bech32.encode("bc", [
+      0,
+      ...bech32.toWords(new Uint8Array(32).fill(1)),
+    ]);
     expect(verifyClaim(foreign, PROOF, [ROOT])).toBe(false);
   });
 });

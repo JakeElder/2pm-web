@@ -8,7 +8,8 @@ export type Proof = Static<typeof Proof>;
 export const Roots = Type.Array(Digest);
 export type Roots = Static<typeof Roots>;
 
-const sha256 = (b: Uint8Array): Buffer => createHash("sha256").update(b).digest();
+const sha256 = (b: Uint8Array): Buffer =>
+  createHash("sha256").update(b).digest();
 
 export const scriptFromAddress = (addr: string): Buffer => {
   const { prefix, words } = bech32.decode(addr as `${string}1${string}`);
