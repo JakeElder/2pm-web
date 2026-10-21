@@ -19,7 +19,7 @@ jobs:
       - name: typecheck + build
         run: |
           docker run --rm -v "$PWD":/src -w /src oven/bun:1.4.3 \
-            sh -c "bun install --frozen-lockfile && bun run typecheck && bun run build"
+            sh -c "bun install --frozen-lockfile && bun test && bun run typecheck && bun run build"
       - name: compute next version
         id: ver
         run: |
