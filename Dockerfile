@@ -1,4 +1,8 @@
 FROM oven/bun:1.4.3 AS build
+ARG TELLER_URL=ci
+ARG SCTK_VERIFY_ROOT_JSON_URL=ci
+ARG SCTK_VERIFY_GITHUB_PAT=ci
+ARG X_2PM_SU_TOKEN=ci
 WORKDIR /src
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
