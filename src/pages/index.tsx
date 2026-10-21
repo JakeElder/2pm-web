@@ -1,14 +1,37 @@
 import { unstable_getRequest } from "waku/router/server";
 import { config } from "../lib/config";
+import { claimSignedAddress, type SignedClaim } from "../lib/teller";
 import { isSu } from "../lib/su";
-import { tParams } from "../lib/i18n/t";
+import { log } from "../lib/log";
+import { t } from "../lib/i18n/t";
 
 export const getConfig = () => ({ render: "dynamic" as const });
 
-export default function HomePage() {
+export default async function HomePage() {
   const su = isSu(
     config.X_2PM_SU_TOKEN,
     unstable_getRequest().headers.get("x-su-token"),
   );
-  return <pre>{tParams("home.su.line", { su: String(su) })}</pre>;
+
+  if (!su) {
+    return null;
+  }
+
+  let payload: SignedClaim | { error: string };
+
+  try {
+    payload = await claimSignedAddress(
+      {
+        tellerUrl: config.TELLER_URL,
+        rootsUrl: config.SCTK_VERIFY_ROOT_JSON_URL,
+        rootsPat: config.SCTK_VERIFY_GITHUB_PAT,
+      },
+      Buffer.from(config.X_2PM_PRIVATE_KEY_B64, "base64").toString(),
+    );
+  } catch (err) {
+    log.error({ err: String(err) }, "claim failed");
+    payload = { error: t("home.error.claim-failed") };
+  }
+
+  return <pre>{JSON.stringify(payload, null, 2)}</pre>;
 }

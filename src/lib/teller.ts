@@ -1,6 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
-import { Proof, verifyClaim } from "./claim";
+import { scriptFromAddress, Proof, verifyClaim } from "./claim";
 import { getRoots, clearRootsCache } from "./roots";
 import { signClaim } from "./sign";
 
@@ -16,7 +16,7 @@ export type ClaimSource = {
   rootsPat: string;
 };
 
-export type SignedClaim = Claim & { sig: string };
+export type SignedClaim = Claim & { script: string; sig: string };
 
 const fetchClaim = async (tellerUrl: string): Promise<Claim> => {
   const res = await fetch(`${tellerUrl}/claim`);
@@ -44,5 +44,9 @@ export const claimSignedAddress = async (
   armoredKey: string,
 ): Promise<SignedClaim> => {
   const claim = await claimAddress(source);
-  return { ...claim, sig: await signClaim(armoredKey, claim.addr) };
+  return {
+    ...claim,
+    script: scriptFromAddress(claim.addr).toString("hex"),
+    sig: await signClaim(armoredKey, claim.addr),
+  };
 };

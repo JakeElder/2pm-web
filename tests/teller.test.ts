@@ -26,6 +26,8 @@ const PACKED_PROOF =
   "6d0998404051e01ce0c11c5145fa9f3a9c97d61e46861dd218c4686970fa7b1471" +
   "91bc3ae26873ca3e0afe0407aba5838ba08497";
 const PROOF = PACKED_PROOF.match(/.{64}/g)!;
+const SCRIPT =
+  "00202265c62cea3571e25f356493ec491014cf18eb9e8260e600aba36cebb3f3a852";
 const ROOT =
   "381fcfaa1ffba232a22207a824286dc85fd5052ae8bdf8f4e8ec37e455f70044";
 
@@ -107,10 +109,11 @@ describe("claimAddress", () => {
 });
 
 describe("claimSignedAddress", () => {
-  test("returns the verified claim plus a signature over the addr", async () => {
+  test("returns the verified claim plus script and signature", async () => {
     const signed = await claimSignedAddress(SOURCE, armoredKey);
     expect(signed.addr).toBe(ADDR);
     expect(signed.proof).toEqual(PROOF);
+    expect(signed.script).toBe(SCRIPT);
     expect(signed.sig).toContain(`\n${ADDR}\n`);
     const verified = await openpgp.verify({
       message: await openpgp.readCleartextMessage({
