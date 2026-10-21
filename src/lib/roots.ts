@@ -1,12 +1,9 @@
 import memoize, { type CacheItem } from "memoize";
-import { Type, type Static } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { config } from "./config";
+import { Roots } from "./claim";
 
-const Roots = Type.Array(Type.String({ pattern: "^[0-9a-f]{64}$" }));
 const rootsCache = new Map<undefined, CacheItem<Promise<Roots>>>();
-
-export type Roots = Static<typeof Roots>;
 
 export const fetchRoots = async (): Promise<Roots> => {
   const res = await fetch(config.SCTK_VERIFY_ROOT_JSON_URL, {
