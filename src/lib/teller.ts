@@ -2,6 +2,7 @@ import { Type, type Static } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { Proof, verifyClaim } from "./claim";
 import { getRoots, clearRootsCache } from "./roots";
+import { signClaim } from "./sign";
 
 const Claim = Type.Object({
   addr: Type.String(),
@@ -14,6 +15,8 @@ export type ClaimSource = {
   rootsUrl: string;
   rootsPat: string;
 };
+
+export type SignedClaim = Claim & { sig: string };
 
 const fetchClaim = async (tellerUrl: string): Promise<Claim> => {
   const res = await fetch(`${tellerUrl}/claim`);
@@ -34,4 +37,12 @@ export const claimAddress = async (source: ClaimSource): Promise<Claim> => {
     throw new Error("claim failed merkle verification");
   }
   return claim;
+};
+
+export const claimSignedAddress = async (
+  source: ClaimSource,
+  armoredKey: string,
+): Promise<SignedClaim> => {
+  const claim = await claimAddress(source);
+  return { ...claim, sig: await signClaim(armoredKey, claim.addr) };
 };

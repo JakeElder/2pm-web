@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
-import { claimAddress } from "../src/lib/teller";
+import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import * as openpgp from "openpgp";
+import { claimAddress, claimSignedAddress } from "../src/lib/teller";
 import { clearRootsCache } from "../src/lib/roots";
 
 const SOURCE = {
@@ -32,6 +33,19 @@ let tellerRes: () => Response;
 let rootsRes: () => Response;
 let tellerCalls: number;
 let rootsCalls: number;
+let armoredKey: string;
+let publicKey: string;
+
+beforeAll(async () => {
+  const keypair = await openpgp.generateKey({
+    type: "ecc",
+    curve: "ed25519Legacy",
+    userIDs: [{ name: "test", email: "test@example.com" }],
+    format: "armored",
+  });
+  armoredKey = keypair.privateKey;
+  publicKey = keypair.publicKey;
+});
 
 beforeEach(() => {
   clearRootsCache();
@@ -89,5 +103,28 @@ describe("claimAddress", () => {
     };
     expect(await claimAddress(SOURCE)).toEqual({ addr: ADDR, proof: PROOF });
     expect(rootsCalls).toBe(2);
+  });
+});
+
+describe("claimSignedAddress", () => {
+  test("returns the verified claim plus a signature over the addr", async () => {
+    const signed = await claimSignedAddress(SOURCE, armoredKey);
+    expect(signed.addr).toBe(ADDR);
+    expect(signed.proof).toEqual(PROOF);
+    expect(signed.sig).toContain(`\n${ADDR}\n`);
+    const verified = await openpgp.verify({
+      message: await openpgp.readCleartextMessage({
+        cleartextMessage: signed.sig,
+      }),
+      verificationKeys: await openpgp.readKey({ armoredKey: publicKey }),
+    });
+    expect(await verified.signatures[0]!.verified).toBeTrue();
+  });
+
+  test("never signs when the claim does not verify", async () => {
+    rootsRes = () => new Response(JSON.stringify(["00".repeat(32)]), {
+      status: 200,
+    });
+    expect(claimSignedAddress(SOURCE, armoredKey)).rejects.toThrow("merkle");
   });
 });
