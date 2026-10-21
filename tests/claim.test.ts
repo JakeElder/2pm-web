@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { bech32 } from "@scure/base";
-import { foldProof, scriptFromAddress, verifyClaim } from "./claim";
+import { foldProof, scriptFromAddress, verifyClaim } from "../src/lib/claim";
 
 // Vector: pool idx 6800, partition 5000_10000; ROOT is that partition's
 // pinned root (sctk-verify). Script and packed proof are the pg row verbatim.
