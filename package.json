@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "@scure/base": "^2.4.0",
+    "@sinclair/typebox": "^0.34.52",
     "envalid": "^8.2.0",
+    "memoize": "^11.0.0",
     "pino": "^10.4.0",
     "react": "~19.3.0",
     "react-dom": "~19.3.0",
