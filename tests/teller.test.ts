@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { claimAddress } from "../src/lib/teller";
+import { clearRootsCache } from "../src/lib/roots";
 
-process.env.TELLER_URL = "http://test-teller";
-process.env.SCTK_VERIFY_ROOT_JSON_URL = "https://test/roots.json";
-process.env.SCTK_VERIFY_GITHUB_PAT = "test-pat";
-process.env.X_2PM_SU_TOKEN = "test-su";
-
-const { claimAddress } = await import("../src/lib/teller");
-const { clearRootsCache } = await import("../src/lib/roots");
+const SOURCE = {
+  tellerUrl: "http://test-teller",
+  rootsUrl: "https://test/roots.json",
+  rootsPat: "test-pat",
+};
 
 const ADDR = "bc1qyfjuvt82x4c7yhe4vjf7cjgszn8336u7sfswvq9t5dkwhvln4pfqjevphh";
 const PACKED_PROOF =
@@ -43,7 +43,7 @@ beforeEach(() => {
     });
   rootsRes = () => new Response(JSON.stringify([ROOT]), { status: 200 });
   global.fetch = mock((url: unknown) => {
-    if (String(url).startsWith("http://test-teller")) {
+    if (String(url).startsWith(SOURCE.tellerUrl)) {
       tellerCalls += 1;
       return Promise.resolve(tellerRes());
     }
@@ -54,14 +54,14 @@ beforeEach(() => {
 
 describe("claimAddress", () => {
   test("returns the verified claim", async () => {
-    expect(await claimAddress()).toEqual({ addr: ADDR, proof: PROOF });
+    expect(await claimAddress(SOURCE)).toEqual({ addr: ADDR, proof: PROOF });
     expect(tellerCalls).toBe(1);
     expect(rootsCalls).toBe(1);
   });
 
   test("throws when teller fails", async () => {
     tellerRes = () => new Response(null, { status: 500 });
-    expect(claimAddress()).rejects.toThrow("500");
+    expect(claimAddress(SOURCE)).rejects.toThrow("500");
   });
 
   test("throws on a bad claim shape", async () => {
@@ -69,14 +69,14 @@ describe("claimAddress", () => {
       new Response(JSON.stringify({ addr: ADDR, proof: ["zz"] }), {
         status: 200,
       });
-    expect(claimAddress()).rejects.toThrow();
+    expect(claimAddress(SOURCE)).rejects.toThrow();
   });
 
   test("throws when the claim never verifies", async () => {
     rootsRes = () => new Response(JSON.stringify(["00".repeat(32)]), {
       status: 200,
     });
-    expect(claimAddress()).rejects.toThrow("merkle");
+    expect(claimAddress(SOURCE)).rejects.toThrow("merkle");
     expect(rootsCalls).toBe(2);
   });
 
@@ -87,7 +87,7 @@ describe("claimAddress", () => {
       first = false;
       return new Response(JSON.stringify(body), { status: 200 });
     };
-    expect(await claimAddress()).toEqual({ addr: ADDR, proof: PROOF });
+    expect(await claimAddress(SOURCE)).toEqual({ addr: ADDR, proof: PROOF });
     expect(rootsCalls).toBe(2);
   });
 });

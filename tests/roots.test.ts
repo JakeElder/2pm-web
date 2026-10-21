@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { getRoots, clearRootsCache } from "../src/lib/roots";
 
-process.env.TELLER_URL = "http://test";
-process.env.SCTK_VERIFY_ROOT_JSON_URL = "https://test/roots.json";
-process.env.SCTK_VERIFY_GITHUB_PAT = "test-pat";
-process.env.X_2PM_SU_TOKEN = "test-su";
-
-const { getRoots, clearRootsCache } = await import("../src/lib/roots");
+const URL = "https://test/roots.json";
+const PAT = "test-pat";
 
 const ROOTS = ["ab".repeat(32), "cd".repeat(32)];
 const good = () =>
@@ -31,30 +28,33 @@ beforeEach(() => {
 
 describe("getRoots", () => {
   test("fetches and decodes roots", async () => {
-    expect(await getRoots()).toEqual(ROOTS);
+    expect(await getRoots(URL, PAT)).toEqual(ROOTS);
     expect(calls).toHaveLength(1);
-    expect(calls[0]!.url).toBe("https://test/roots.json");
+    expect(calls[0]!.url).toBe(URL);
     const headers = calls[0]!.init?.headers as Record<string, string>;
-    expect(headers.authorization).toBe("Bearer test-pat");
+    expect(headers.authorization).toBe(`Bearer ${PAT}`);
     expect(headers.accept).toBe("application/vnd.github.raw+json");
   });
 
   test("serves the cache within the TTL", async () => {
-    await getRoots();
+    await getRoots(URL, PAT);
     fakeNow += 59_000;
-    expect(await getRoots()).toEqual(ROOTS);
+    expect(await getRoots(URL, PAT)).toEqual(ROOTS);
     expect(calls).toHaveLength(1);
   });
 
   test("refetches after the TTL", async () => {
-    await getRoots();
+    await getRoots(URL, PAT);
     fakeNow += 61_000;
-    expect(await getRoots()).toEqual(ROOTS);
+    expect(await getRoots(URL, PAT)).toEqual(ROOTS);
     expect(calls).toHaveLength(2);
   });
 
   test("coalesces concurrent refreshes", async () => {
-    const [a, b] = await Promise.all([getRoots(), getRoots()]);
+    const [a, b] = await Promise.all([
+      getRoots(URL, PAT),
+      getRoots(URL, PAT),
+    ]);
     expect(a).toEqual(ROOTS);
     expect(b).toEqual(ROOTS);
     expect(calls).toHaveLength(1);
@@ -64,7 +64,7 @@ describe("getRoots", () => {
     global.fetch = mock(() =>
       Promise.resolve(new Response("nope", { status: 403 })),
     ) as unknown as typeof fetch;
-    expect(getRoots()).rejects.toThrow("403");
+    expect(getRoots(URL, PAT)).rejects.toThrow("403");
   });
 
   test("throws on a bad body shape", async () => {
@@ -73,7 +73,7 @@ describe("getRoots", () => {
         new Response(JSON.stringify(["not-hex"]), { status: 200 }),
       ),
     ) as unknown as typeof fetch;
-    expect(getRoots()).rejects.toThrow();
+    expect(getRoots(URL, PAT)).rejects.toThrow();
   });
 
   test("a rejection is not cached - the next call retries", async () => {
@@ -84,9 +84,9 @@ describe("getRoots", () => {
         ? Promise.resolve(good())
         : Promise.resolve(new Response("boom", { status: 500 }));
     }) as unknown as typeof fetch;
-    await expect(getRoots()).rejects.toThrow("500");
+    await expect(getRoots(URL, PAT)).rejects.toThrow("500");
     ok = true;
-    expect(await getRoots()).toEqual(ROOTS);
+    expect(await getRoots(URL, PAT)).toEqual(ROOTS);
     expect(calls).toHaveLength(2);
   });
 });

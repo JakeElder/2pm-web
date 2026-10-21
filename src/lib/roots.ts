@@ -1,14 +1,13 @@
 import memoize, { type CacheItem } from "memoize";
 import { Value } from "@sinclair/typebox/value";
-import { config } from "./config";
 import { Roots } from "./claim";
 
-const rootsCache = new Map<undefined, CacheItem<Promise<Roots>>>();
+const rootsCache = new Map<string, CacheItem<Promise<Roots>>>();
 
-export const fetchRoots = async (): Promise<Roots> => {
-  const res = await fetch(config.SCTK_VERIFY_ROOT_JSON_URL, {
+export const fetchRoots = async (url: string, pat: string): Promise<Roots> => {
+  const res = await fetch(url, {
     headers: {
-      authorization: `Bearer ${config.SCTK_VERIFY_GITHUB_PAT}`,
+      authorization: `Bearer ${pat}`,
       accept: "application/vnd.github.raw+json",
       "x-github-api-version": "2022-11-28",
     },
@@ -20,11 +19,11 @@ export const fetchRoots = async (): Promise<Roots> => {
 };
 
 export const getRoots = memoize(
-  async (): Promise<Roots> => {
+  async (url: string, pat: string): Promise<Roots> => {
     try {
-      return await fetchRoots();
+      return await fetchRoots(url, pat);
     } catch (err) {
-      rootsCache.clear();
+      rootsCache.delete(url);
       throw err;
     }
   },
