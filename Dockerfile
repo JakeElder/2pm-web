@@ -5,6 +5,7 @@ ARG TELLER_URL=ci
 ARG SCTK_VERIFY_ROOT_JSON_URL=ci
 ARG SCTK_VERIFY_GITHUB_PAT=ci
 ARG X_2PM_SU_TOKEN=ci
+ARG X_2PM_PRIVATE_KEY_B64=ci
 WORKDIR /src
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile

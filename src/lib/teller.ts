@@ -1,6 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
-import { Proof, verifyClaim } from "./claim";
+import { scriptFromAddress, Proof, verifyClaim } from "./claim";
 import { getRoots, clearRootsCache } from "./roots";
 import { signClaim } from "./sign";
 
@@ -16,7 +16,7 @@ export type ClaimSource = {
   rootsPat: string;
 };
 
-export type SignedClaim = Claim & { sig: string };
+export type SignedClaim = Claim & { script: string; sig: string };
 
 const fetchClaim = async (tellerUrl: string): Promise<Claim> => {
   const res = await fetch(`${tellerUrl}/claim`);
@@ -44,11 +44,16 @@ export const claimAddress = async (source: ClaimSource): Promise<Claim> => {
 };
 
 // Signs only what merkle verification already vouched for; the order -
-// fetch, verify, sign - is the invariant, kept in one place.
+// fetch, verify, sign - is the invariant, kept in one place. The script
+// and sig are derived from the verified addr, never served by teller.
 export const claimSignedAddress = async (
   source: ClaimSource,
   armoredKey: string,
 ): Promise<SignedClaim> => {
   const claim = await claimAddress(source);
-  return { ...claim, sig: await signClaim(armoredKey, claim.addr) };
+  return {
+    ...claim,
+    script: scriptFromAddress(claim.addr).toString("hex"),
+    sig: await signClaim(armoredKey, claim.addr),
+  };
 };
