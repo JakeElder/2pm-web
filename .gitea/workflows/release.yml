@@ -21,18 +21,11 @@ jobs:
         run: |
           git config user.name "ci"
           git config user.email "ci@localhost"
-      - name: typecheck + build
-        env:
-          TELLER_URL: ci
-          SCTK_VERIFY_ROOT_JSON_URL: ci
-          SCTK_VERIFY_GITHUB_PAT: ci
-          X_2PM_SU_TOKEN: ci
+      - name: test + typecheck
         run: |
           docker run --rm -v "$PWD":/src -w /src \
-            -e TELLER_URL -e SCTK_VERIFY_ROOT_JSON_URL \
-            -e SCTK_VERIFY_GITHUB_PAT -e X_2PM_SU_TOKEN \
             oven/bun:1.4.3 \
-            sh -c "bun install --frozen-lockfile && bun test && bun run typecheck && bun run build"
+            sh -c "bun install --frozen-lockfile && bun test && bun run typecheck"
       - name: compute next version
         id: ver
         run: |
