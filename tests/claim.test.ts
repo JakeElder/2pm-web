@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { bech32 } from "@scure/base";
-import { foldProof, scriptFromAddress, verifyClaim } from "./claim";
+import { foldProof, scriptFromAddress, verifyClaim } from "../src/lib/claim";
 
 const ADDR = "bc1qyfjuvt82x4c7yhe4vjf7cjgszn8336u7sfswvq9t5dkwhvln4pfqjevphh";
 const SCRIPT_HEX =
