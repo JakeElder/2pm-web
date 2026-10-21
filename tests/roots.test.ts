@@ -51,10 +51,7 @@ describe("getRoots", () => {
   });
 
   test("coalesces concurrent refreshes", async () => {
-    const [a, b] = await Promise.all([
-      getRoots(URL, PAT),
-      getRoots(URL, PAT),
-    ]);
+    const [a, b] = await Promise.all([getRoots(URL, PAT), getRoots(URL, PAT)]);
     expect(a).toEqual(ROOTS);
     expect(b).toEqual(ROOTS);
     expect(calls).toHaveLength(1);
