@@ -1,7 +1,9 @@
 import { SQL } from "bun";
-import { drizzle } from "drizzle-orm/bun-sql";
+import { drizzle, type BunSQLDatabase } from "drizzle-orm/bun-sql";
 import { config } from "../config";
 import * as schema from "./schema";
+
+export type Db = BunSQLDatabase<typeof schema>;
 
 // Bun.SQL pools internally - one client per process. The schema import
 // wires db.query.<table> (relational API) alongside db.select().
