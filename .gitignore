@@ -1,3 +1,5 @@
 node_modules/
 dist/
 src/pages.gen.ts
+postgres-data/
+.env

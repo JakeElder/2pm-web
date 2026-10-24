@@ -3,6 +3,7 @@ import { cleanEnv, str } from "envalid";
 // The only process.env read site. Every var is required in every
 // environment except LOG_LEVEL; boot fails loudly naming what's missing.
 export const config = cleanEnv(process.env, {
+  PG_DSN: str(),
   TELLER_URL: str(),
   SCTK_VERIFY_ROOT_JSON_URL: str(),
   SCTK_VERIFY_GITHUB_PAT: str(),

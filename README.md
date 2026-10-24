@@ -11,9 +11,9 @@ auto-syncs).
 ## Config
 
 Env-only (envalid, src/lib/config.ts). Required in every environment:
-`TELLER_URL`, `SCTK_VERIFY_ROOT_JSON_URL`, `SCTK_VERIFY_GITHUB_PAT`,
-`X_2PM_SU_TOKEN`. `LOG_LEVEL` defaults to info. Dev:
-`set -a; source <(pass show env/2pm-web); set +a; bun run dev`.
+`PG_DSN`, `TELLER_URL`, `SCTK_VERIFY_ROOT_JSON_URL`, `SCTK_VERIFY_GITHUB_PAT`,
+`X_2PM_SU_TOKEN`, `X_2PM_PRIVATE_KEY_B64`. `LOG_LEVEL` defaults to info. Dev:
+`set -a; source <(pass show env/2pm-web/dev); set +a; bun run dev`.
 
 ## Logging
 
