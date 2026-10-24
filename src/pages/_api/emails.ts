@@ -1,11 +1,9 @@
-import { Type } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { db } from "../../lib/db";
+import { CreateEmail } from "../../lib/schemas";
+import { AppError } from "../../lib/errors";
+import { Logger } from "../../lib/log";
 import { Verification } from "../../lib/verification";
-
-const CreateEmail = Type.Object({
-  email: Type.String({ pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" }),
-});
 
 export const POST = async (req: Request) => {
   const body: unknown = await req.json().catch(() => null);
@@ -14,7 +12,14 @@ export const POST = async (req: Request) => {
   }
   try {
     await Verification.requestCode(db, body.email);
-  } catch {
+  } catch (err) {
+    Logger.warn(
+      {
+        err: String(err),
+        ...(err instanceof AppError ? err.context : {}),
+      },
+      "requestCode failed",
+    );
     return new Response("send failed", { status: 502 });
   }
   return new Response(null, { status: 202 });

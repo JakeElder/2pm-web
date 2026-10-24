@@ -1,3 +1,15 @@
+import { EmailForm } from "../components/EmailForm";
+import { I18nProvider } from "../components/I18nProvider";
+import { messages } from "../lib/i18n/messages";
+import { getLocale } from "../lib/i18n/request";
+
+export const getConfig = () => ({ render: "dynamic" as const });
+
 export default function HomePage() {
-  return null;
+  const locale = getLocale();
+  return (
+    <I18nProvider locale={locale} resources={messages}>
+      <EmailForm />
+    </I18nProvider>
+  );
 }

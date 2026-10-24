@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from "hono";
-import { getCookie, setCookie } from "hono/cookie";
+import { generateCookie, getCookie } from "hono/cookie";
 import { config } from "../lib/config";
 import { db } from "../lib/db";
 import { Session, type SessionVariables } from "../lib/session";
@@ -15,17 +15,26 @@ const session: MiddlewareHandler<{ Variables: SessionVariables }> = async (
   }
   const presented = getCookie(c, Session.COOKIE);
   const { id } = await Session.ensure(db, presented);
-  if (id !== presented) {
-    setCookie(c, Session.COOKIE, id, {
-      httpOnly: true,
-      sameSite: "Lax",
-      secure: config.COOKIE_SECURE,
-      path: "/",
-      maxAge: Session.TTL_MS / 1000,
-    });
-  }
   c.set("sessionId", id);
   await next();
+  if (id !== presented) {
+    const headers = new Headers(c.res.headers);
+    headers.append(
+      "set-cookie",
+      generateCookie(Session.COOKIE, id, {
+        httpOnly: true,
+        sameSite: "Lax",
+        secure: config.COOKIE_SECURE,
+        path: "/",
+        maxAge: Session.TTL_MS / 1000,
+      }),
+    );
+    c.res = new Response(c.res.body, {
+      status: c.res.status,
+      statusText: c.res.statusText,
+      headers,
+    });
+  }
 };
 
 export default () => session;

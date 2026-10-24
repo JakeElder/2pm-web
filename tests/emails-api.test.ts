@@ -4,6 +4,11 @@ let calls: { address: string }[];
 let impl: () => Promise<void>;
 
 mock.module("../src/lib/db", () => ({ db: null }));
+mock.module("../src/lib/log", () => ({
+  Logger: class {
+    static warn(): void {}
+  },
+}));
 mock.module("../src/lib/verification", () => ({
   Verification: class {
     static async requestCode(_db: unknown, address: string): Promise<void> {
@@ -17,14 +22,14 @@ const { POST } = await import("../src/pages/_api/emails");
 
 const post = (body: unknown) =>
   POST(
-    new Request("http://test/api/emails", {
+    new Request("http://test/emails", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
 
-describe("POST /api/emails", () => {
+describe("POST /emails", () => {
   beforeEach(() => {
     calls = [];
     impl = () => Promise.resolve();

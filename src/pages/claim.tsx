@@ -2,7 +2,7 @@ import { unstable_getRequest } from "waku/router/server";
 import { config } from "../lib/config";
 import { Teller, type SignedClaim } from "../lib/teller";
 import { isSu } from "../lib/su";
-import { log } from "../lib/log";
+import { Logger } from "../lib/log";
 import { t } from "../lib/i18n/t";
 
 export const getConfig = () => ({ render: "dynamic" as const });
@@ -29,7 +29,7 @@ export default async function HomePage() {
       Buffer.from(config.X_2PM_PRIVATE_KEY_B64, "base64").toString(),
     );
   } catch (err) {
-    log.error({ err: String(err) }, "claim failed");
+    Logger.error({ err: String(err) }, "claim failed");
     payload = { error: t("home.error.claim-failed") };
   }
 
