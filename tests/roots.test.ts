@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
-import { getRoots, clearRootsCache } from "../src/lib/roots";
+import { RootsCache } from "../src/lib/roots";
 
 const URL = "https://test/roots.json";
 const PAT = "test-pat";
@@ -19,16 +19,16 @@ beforeEach(() => {
   calls = [];
   fakeNow = realNow();
   Date.now = () => fakeNow;
-  clearRootsCache();
+  RootsCache.clear();
   global.fetch = mock((url: unknown, init?: RequestInit) => {
     calls.push({ url, init });
     return Promise.resolve(good());
   }) as unknown as typeof fetch;
 });
 
-describe("getRoots", () => {
+describe("RootsCache.get", () => {
   test("fetches and decodes roots", async () => {
-    expect(await getRoots(URL, PAT)).toEqual(ROOTS);
+    expect(await RootsCache.get(URL, PAT)).toEqual(ROOTS);
     expect(calls).toHaveLength(1);
     expect(calls[0]!.url).toBe(URL);
     const headers = calls[0]!.init?.headers as Record<string, string>;
@@ -37,21 +37,24 @@ describe("getRoots", () => {
   });
 
   test("serves the cache within the TTL", async () => {
-    await getRoots(URL, PAT);
+    await RootsCache.get(URL, PAT);
     fakeNow += 59_000;
-    expect(await getRoots(URL, PAT)).toEqual(ROOTS);
+    expect(await RootsCache.get(URL, PAT)).toEqual(ROOTS);
     expect(calls).toHaveLength(1);
   });
 
   test("refetches after the TTL", async () => {
-    await getRoots(URL, PAT);
+    await RootsCache.get(URL, PAT);
     fakeNow += 61_000;
-    expect(await getRoots(URL, PAT)).toEqual(ROOTS);
+    expect(await RootsCache.get(URL, PAT)).toEqual(ROOTS);
     expect(calls).toHaveLength(2);
   });
 
   test("coalesces concurrent refreshes", async () => {
-    const [a, b] = await Promise.all([getRoots(URL, PAT), getRoots(URL, PAT)]);
+    const [a, b] = await Promise.all([
+      RootsCache.get(URL, PAT),
+      RootsCache.get(URL, PAT),
+    ]);
     expect(a).toEqual(ROOTS);
     expect(b).toEqual(ROOTS);
     expect(calls).toHaveLength(1);
@@ -61,7 +64,7 @@ describe("getRoots", () => {
     global.fetch = mock(() =>
       Promise.resolve(new Response("nope", { status: 403 })),
     ) as unknown as typeof fetch;
-    expect(getRoots(URL, PAT)).rejects.toThrow("403");
+    expect(RootsCache.get(URL, PAT)).rejects.toThrow("403");
   });
 
   test("throws on a bad body shape", async () => {
@@ -70,7 +73,7 @@ describe("getRoots", () => {
         new Response(JSON.stringify(["not-hex"]), { status: 200 }),
       ),
     ) as unknown as typeof fetch;
-    expect(getRoots(URL, PAT)).rejects.toThrow();
+    expect(RootsCache.get(URL, PAT)).rejects.toThrow();
   });
 
   test("a rejection is not cached - the next call retries", async () => {
@@ -81,9 +84,9 @@ describe("getRoots", () => {
         ? Promise.resolve(good())
         : Promise.resolve(new Response("boom", { status: 500 }));
     }) as unknown as typeof fetch;
-    await expect(getRoots(URL, PAT)).rejects.toThrow("500");
+    await expect(RootsCache.get(URL, PAT)).rejects.toThrow("500");
     ok = true;
-    expect(await getRoots(URL, PAT)).toEqual(ROOTS);
+    expect(await RootsCache.get(URL, PAT)).toEqual(ROOTS);
     expect(calls).toHaveLength(2);
   });
 });

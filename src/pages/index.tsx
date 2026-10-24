@@ -1,6 +1,6 @@
 import { unstable_getRequest } from "waku/router/server";
 import { config } from "../lib/config";
-import { claimSignedAddress, type SignedClaim } from "../lib/teller";
+import { Teller, type SignedClaim } from "../lib/teller";
 import { isSu } from "../lib/su";
 import { log } from "../lib/log";
 
@@ -21,7 +21,7 @@ export default async function HomePage() {
   let payload: SignedClaim | { error: string };
 
   try {
-    payload = await claimSignedAddress(
+    payload = await Teller.claimSigned(
       {
         tellerUrl: config.TELLER_URL,
         rootsUrl: config.SCTK_VERIFY_ROOT_JSON_URL,

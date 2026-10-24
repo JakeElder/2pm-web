@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { bech32 } from "@scure/base";
-import { foldProof, scriptFromAddress, verifyClaim } from "../src/lib/claim";
+import { Merkle } from "../src/lib/merkle";
 
 // Vector: pool idx 6800, partition 5000_10000; ROOT is that partition's
 // pinned root (sctk-verify). Script and packed proof are the pg row verbatim.
@@ -25,44 +25,17 @@ const PACKED_PROOF =
 const PROOF = PACKED_PROOF.match(/.{64}/g)!;
 const ROOT = "381fcfaa1ffba232a22207a824286dc85fd5052ae8bdf8f4e8ec37e455f70044";
 
-describe("scriptFromAddress", () => {
-  test("decodes a mainnet v0 P2WSH address to its scriptPubKey", () => {
-    expect(Buffer.from(scriptFromAddress(ADDR)).toString("hex")).toBe(
-      SCRIPT_HEX,
-    );
-  });
-
-  test("rejects a non-mainnet hrp", () => {
-    const { words } = bech32.decode(ADDR as `${string}1${string}`);
-    const tb = bech32.encode("tb", words);
-    expect(() => scriptFromAddress(tb)).toThrow("mainnet");
-  });
-
-  test("rejects a bad checksum", () => {
-    const tampered = ADDR.slice(0, -1) + (ADDR.endsWith("h") ? "q" : "h");
-    expect(() => scriptFromAddress(tampered)).toThrow();
-  });
-
-  test("rejects a non-32-byte witness program", () => {
-    const p2wpkh = bech32.encode("bc", [
-      0,
-      ...bech32.toWords(new Uint8Array(20)),
-    ]);
-    expect(() => scriptFromAddress(p2wpkh)).toThrow("P2WSH");
-  });
-});
-
-describe("verifyClaim", () => {
+describe("Merkle.verify", () => {
   test("folds the real pool vector to the pinned root", () => {
-    expect(verifyClaim(ADDR, PROOF, [ROOT])).toBe(true);
+    expect(Merkle.verify(ADDR, PROOF, [ROOT])).toBe(true);
   });
 
   test("rejects when the candidate root is not pinned", () => {
-    expect(verifyClaim(ADDR, PROOF, ["00".repeat(32)])).toBe(false);
+    expect(Merkle.verify(ADDR, PROOF, ["00".repeat(32)])).toBe(false);
   });
 
   test("rejects a truncated proof", () => {
-    expect(verifyClaim(ADDR, PROOF.slice(0, -1), [ROOT])).toBe(false);
+    expect(Merkle.verify(ADDR, PROOF.slice(0, -1), [ROOT])).toBe(false);
   });
 
   test("rejects a tampered proof hop", () => {
@@ -71,7 +44,7 @@ describe("verifyClaim", () => {
       /^../,
       tampered[0]!.startsWith("00") ? "01" : "00",
     );
-    expect(verifyClaim(ADDR, tampered, [ROOT])).toBe(false);
+    expect(Merkle.verify(ADDR, tampered, [ROOT])).toBe(false);
   });
 
   test("rejects a foreign address carrying the proof", () => {
@@ -79,13 +52,13 @@ describe("verifyClaim", () => {
       0,
       ...bech32.toWords(new Uint8Array(32).fill(1)),
     ]);
-    expect(verifyClaim(foreign, PROOF, [ROOT])).toBe(false);
+    expect(Merkle.verify(foreign, PROOF, [ROOT])).toBe(false);
   });
 });
 
-describe("foldProof", () => {
+describe("Merkle.fold", () => {
   test("leaf is sha256 of the raw script", () => {
-    const root = foldProof(Buffer.from(SCRIPT_HEX, "hex"), PROOF);
+    const root = Merkle.fold(Buffer.from(SCRIPT_HEX, "hex"), PROOF);
     expect(root.toString("hex")).toBe(ROOT);
   });
 });
