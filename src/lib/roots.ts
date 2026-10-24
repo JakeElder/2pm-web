@@ -2,9 +2,16 @@ import memoize, { type CacheItem } from "memoize";
 import { Value } from "@sinclair/typebox/value";
 import { Roots } from "./merkle";
 
+/** Pinned merkle roots from sctk-verify, cached for 60s. */
 export class RootsCache {
   private static cache = new Map<string, CacheItem<Promise<Roots>>>();
 
+  /**
+   * Fetches and decodes the pinned root set.
+   *
+   * @param pat - GitHub PAT authorizing the raw fetch
+   * @throws on a non-200 status or a body failing the Roots schema
+   */
   static async fetch(url: string, pat: string): Promise<Roots> {
     const res = await fetch(url, {
       headers: {
@@ -19,8 +26,12 @@ export class RootsCache {
     return Value.Decode(Roots, await res.json());
   }
 
-  // memoize caches the in-flight promise; a rejection must evict itself or
-  // the failure would be served from cache until the TTL lapses.
+  /**
+   * Returns the pinned roots, served from cache within the TTL.
+   *
+   * memoize caches the in-flight promise; a rejection must evict itself or
+   * the failure would be served from cache until the TTL lapses.
+   */
   static get = memoize(
     async (url: string, pat: string): Promise<Roots> => {
       try {
@@ -33,6 +44,7 @@ export class RootsCache {
     { maxAge: 60_000, cache: RootsCache.cache },
   );
 
+  /** Drops every cached root set; the next get refetches. */
   static clear(): void {
     RootsCache.cache.clear();
   }

@@ -4,15 +4,27 @@ import type { Db } from "./db";
 import { emails, verificationCodes } from "./db/schema";
 import { Email } from "./email";
 
+/** Email verification codes: minted here, stored hashed, delivered by Email. */
 export class Verification {
+  /** Code validity window; matches the expiry copy in the email template. */
   static readonly CODE_TTL_MS = 10 * 60 * 1000;
 
+  /** sha-256 hex of a plaintext code - codes are credentials, never stored raw. */
   static hashCode(code: string): string {
     return createHash("sha256").update(code).digest("hex");
   }
 
-  // Upsert keyed on the unique address - the no-op set keeps RETURNING
-  // alive on conflict so this stays one round trip.
+  /**
+   * Issues a fresh code for an address and emails it.
+   *
+   * Upserts the email row (the no-op set keeps RETURNING alive on
+   * conflict), supersedes any outstanding code, stores only the hash,
+   * then sends. A failed send deletes the code row - never leave a code
+   * outstanding that no inbox received.
+   *
+   * @param db - database handle (injected so tests stay db-free)
+   * @throws if the producer send fails
+   */
   static async requestCode(db: Db, address: string): Promise<void> {
     const [email] = await db
       .insert(emails)
@@ -20,7 +32,6 @@ export class Verification {
       .onConflictDoUpdate({ target: emails.address, set: { address } })
       .returning();
 
-    // a new request supersedes any outstanding code for this address
     await db
       .update(verificationCodes)
       .set({ consumedAt: new Date() })
@@ -44,7 +55,6 @@ export class Verification {
     try {
       await Email.sendVerificationCode(address, code);
     } catch (err) {
-      // never leave a code outstanding that no inbox received
       await db
         .delete(verificationCodes)
         .where(eq(verificationCodes.id, row.id));

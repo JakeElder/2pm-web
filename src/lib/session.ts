@@ -6,20 +6,37 @@ import { sessions } from "./db/schema";
 export type SessionRow = Row<typeof sessions>;
 export type SessionVariables = { sessionId: string };
 
+/** The per-request resolution produced by {@link Session.decide}. */
 export type SessionDecision =
   | { kind: "mint" }
   | { kind: "adopt"; id: string }
   | { kind: "reuse"; id: string };
 
-// Static-only namespace - cohesion over tree-shaking at this size.
+/**
+ * Per-request session lifecycle: mint, adopt, or reuse.
+ *
+ * Every visitor holds a session row from first contact; the middleware
+ * resolves the cookie through {@link Session.ensure} on each request.
+ * Static-only namespace - cohesion over tree-shaking at this size.
+ */
 export class Session {
+  /** Cookie carrying the session id. */
   static readonly COOKIE = "2pm_session_id";
+
+  /** Session lifetime; also the cookie's Max-Age. */
   static readonly TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-  // Branch table: absent or malformed -> mint; well-formed but unknown ->
-  // adopt (a replayed cookie keeps its id); known and live -> reuse; known
-  // but expired -> mint. An expired id is never resurrected: once sessions
-  // carry identity, expiry must force a clean break.
+  /**
+   * Maps a presented cookie value plus its db lookup to a resolution.
+   *
+   * Branch table: absent or malformed -> mint; well-formed but unknown ->
+   * adopt; known and live -> reuse; known but expired -> mint. An expired
+   * id is never resurrected: once sessions carry identity, expiry must
+   * force a clean break.
+   *
+   * @param existing - the db row for the presented id, when found
+   * @param now - clock override for tests
+   */
   static decide(
     presented: string | undefined,
     existing: { expiresAt: Date } | null,
@@ -37,13 +54,24 @@ export class Session {
     return { kind: "mint" };
   }
 
+  /**
+   * Loads the session row for an id.
+   *
+   * @returns the row, or null when the id is unknown
+   */
   static async retrieve(db: Db, id: string): Promise<SessionRow | null> {
     const [row] = await db.select().from(sessions).where(eq(sessions.id, id));
     return row ?? null;
   }
 
-  // Adopt races on the same presented id resolve identically, so a lost
-  // insert conflict needs no retry.
+  /**
+   * Inserts a session row and returns its id.
+   *
+   * Adopt races on the same presented id resolve identically, so a lost
+   * insert conflict needs no retry.
+   *
+   * @param values.id - presented id to adopt; omit to mint db-side (uuidv7)
+   */
   static async insert(
     db: Db,
     values: { id?: string; expiresAt: Date },
@@ -62,6 +90,14 @@ export class Session {
     return minted.id;
   }
 
+  /**
+   * Resolves the session id for a request, inserting a row when needed.
+   *
+   * @param db - database handle (injected so tests stay db-free)
+   * @param presented - raw cookie value, if any
+   * @returns the live session id
+   * @throws on database failure - never silently mints over an outage
+   */
   static async ensure(
     db: Db,
     presented: string | undefined,
