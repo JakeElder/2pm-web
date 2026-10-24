@@ -1,7 +1,8 @@
-import { cleanEnv, str } from "envalid";
+import { bool, cleanEnv, str } from "envalid";
 
 export const config = cleanEnv(process.env, {
   PG_DSN: str(),
+  COOKIE_SECURE: bool(),
   TELLER_URL: str(),
   SCTK_VERIFY_ROOT_JSON_URL: str(),
   SCTK_VERIFY_GITHUB_PAT: str(),
