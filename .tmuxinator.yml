@@ -1,7 +1,0 @@
-name: "2pm-web"
-tmux_options: -L 2pm-web
-
-windows:
-  - Vim: vim
-  - Terminal:
-  - Server: bun run dev
