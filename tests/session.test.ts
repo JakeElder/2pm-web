@@ -1,0 +1,164 @@
+import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { Hono } from "hono";
+import { Session, type SessionVariables } from "../src/lib/session";
+
+const VALID_ID = "019a1f2e-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
+const MINTED_ID = "019a1f2e-ffff-7e5f-8a9b-0c1d2e3f4a5b";
+const NOW = new Date("2026-10-24T00:00:00Z");
+const LIVE = { expiresAt: new Date("2026-11-01T00:00:00Z") };
+const EXPIRED = { expiresAt: new Date("2026-10-01T00:00:00Z") };
+
+// Stable module identity with per-test state behind it - the drizzle
+// chain surface used by ensureSession, nothing more.
+let selectResult: unknown[];
+let inserted: Record<string, unknown>[];
+
+mock.module("../src/lib/config", () => ({ config: { COOKIE_SECURE: true } }));
+mock.module("../src/lib/db", () => ({
+  db: {
+    select: () => ({
+      from: () => ({ where: () => Promise.resolve(selectResult) }),
+    }),
+    insert: () => ({
+      values: (v: Record<string, unknown>) => {
+        inserted.push(v);
+        return {
+          onConflictDoNothing: () => Promise.resolve(),
+          returning: () => Promise.resolve([{ id: v.id ?? MINTED_ID }]),
+        };
+      },
+    }),
+  },
+}));
+
+const { default: sessionMiddleware } =
+  await import("../src/middleware/03-session");
+
+const app = new Hono<{ Variables: SessionVariables }>();
+app.use(sessionMiddleware());
+// /probe exists only to wrap the middleware and echo the session id
+app.get("/probe", (c) => c.json({ sid: c.get("sessionId") ?? null }));
+app.get("/healthz", () => new Response(null, { status: 200 }));
+
+describe("Session.decide", () => {
+  test("mints when no cookie is presented", () => {
+    expect(Session.decide(undefined, null, NOW)).toEqual({ kind: "mint" });
+  });
+
+  test("mints on an empty cookie value", () => {
+    expect(Session.decide("", null, NOW)).toEqual({ kind: "mint" });
+  });
+
+  test("mints on a malformed id", () => {
+    expect(Session.decide("not-a-uuid", null, NOW)).toEqual({ kind: "mint" });
+  });
+
+  test("mints on dashless 32-hex (not uuid-shaped)", () => {
+    expect(Session.decide(VALID_ID.replaceAll("-", ""), null, NOW)).toEqual({
+      kind: "mint",
+    });
+  });
+
+  test("adopts a well-formed id unknown to the database", () => {
+    expect(Session.decide(VALID_ID, null, NOW)).toEqual({
+      kind: "adopt",
+      id: VALID_ID,
+    });
+  });
+
+  test("adopts uppercase hex (uuid shape is case-insensitive)", () => {
+    expect(Session.decide(VALID_ID.toUpperCase(), null, NOW)).toEqual({
+      kind: "adopt",
+      id: VALID_ID.toUpperCase(),
+    });
+  });
+
+  test("reuses a known live session", () => {
+    expect(Session.decide(VALID_ID, LIVE, NOW)).toEqual({
+      kind: "reuse",
+      id: VALID_ID,
+    });
+  });
+
+  test("mints fresh when the known session is expired", () => {
+    expect(Session.decide(VALID_ID, EXPIRED, NOW)).toEqual({ kind: "mint" });
+  });
+
+  test("treats expiresAt == now as expired (boundary is exclusive)", () => {
+    expect(Session.decide(VALID_ID, { expiresAt: NOW }, NOW)).toEqual({
+      kind: "mint",
+    });
+  });
+});
+
+describe("session middleware", () => {
+  beforeEach(() => {
+    selectResult = [];
+    inserted = [];
+  });
+
+  test("exempt path does no session work", async () => {
+    const res = await app.request("/healthz");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(inserted).toHaveLength(0);
+  });
+
+  test("no cookie mints and sets the cookie", async () => {
+    const res = await app.request("/probe");
+    expect(await res.json()).toEqual({ sid: MINTED_ID });
+    const cookie = res.headers.get("set-cookie")!;
+    expect(cookie).toContain(`${Session.COOKIE}=${MINTED_ID}`);
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("SameSite=Lax");
+    expect(cookie).toContain("Secure");
+    expect(cookie).toContain("Path=/");
+    expect(cookie).toContain(`Max-Age=${Session.TTL_MS / 1000}`);
+    expect(inserted).toHaveLength(1);
+    expect(inserted[0].id).toBeUndefined();
+  });
+
+  test("a live known session round-trips with no Set-Cookie", async () => {
+    selectResult = [{ id: VALID_ID, expiresAt: new Date(Date.now() + 60_000) }];
+    const res = await app.request("/probe", {
+      headers: { cookie: `${Session.COOKIE}=${VALID_ID}` },
+    });
+    expect(await res.json()).toEqual({ sid: VALID_ID });
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(inserted).toHaveLength(0);
+  });
+
+  test("an unknown well-formed id is adopted without re-setting the cookie", async () => {
+    const res = await app.request("/probe", {
+      headers: { cookie: `${Session.COOKIE}=${VALID_ID}` },
+    });
+    expect(await res.json()).toEqual({ sid: VALID_ID });
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(inserted).toEqual([{ id: VALID_ID, expiresAt: expect.any(Date) }]);
+  });
+
+  test("an expired known id mints a replacement and sets the cookie", async () => {
+    selectResult = [{ id: VALID_ID, expiresAt: new Date(Date.now() - 60_000) }];
+    const res = await app.request("/probe", {
+      headers: { cookie: `${Session.COOKIE}=${VALID_ID}` },
+    });
+    expect(await res.json()).toEqual({ sid: MINTED_ID });
+    expect(res.headers.get("set-cookie")).toContain(
+      `${Session.COOKIE}=${MINTED_ID}`,
+    );
+    // mint only - the expired row is left for GC, never resurrected
+    expect(inserted).toHaveLength(1);
+    expect(inserted[0].id).toBeUndefined();
+  });
+
+  test("a malformed cookie mints and sets the cookie", async () => {
+    const res = await app.request("/probe", {
+      headers: { cookie: `${Session.COOKIE}=garbage` },
+    });
+    expect(await res.json()).toEqual({ sid: MINTED_ID });
+    expect(res.headers.get("set-cookie")).toContain(
+      `${Session.COOKIE}=${MINTED_ID}`,
+    );
+    expect(inserted).toHaveLength(1);
+  });
+});
