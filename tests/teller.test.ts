@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import * as openpgp from "openpgp";
-import { claimAddress, claimSignedAddress } from "../src/lib/teller";
-import { clearRootsCache } from "../src/lib/roots";
+import { Teller } from "../src/lib/teller";
+import { RootsCache } from "../src/lib/roots";
 
 const SOURCE = {
   tellerUrl: "http://test-teller",
@@ -49,7 +49,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  clearRootsCache();
+  RootsCache.clear();
   tellerCalls = 0;
   rootsCalls = 0;
   tellerRes = () =>
@@ -67,16 +67,16 @@ beforeEach(() => {
   }) as unknown as typeof fetch;
 });
 
-describe("claimAddress", () => {
+describe("Teller.claim", () => {
   test("returns the verified claim", async () => {
-    expect(await claimAddress(SOURCE)).toEqual({ addr: ADDR, proof: PROOF });
+    expect(await Teller.claim(SOURCE)).toEqual({ addr: ADDR, proof: PROOF });
     expect(tellerCalls).toBe(1);
     expect(rootsCalls).toBe(1);
   });
 
   test("throws when teller fails", async () => {
     tellerRes = () => new Response(null, { status: 500 });
-    expect(claimAddress(SOURCE)).rejects.toThrow("500");
+    expect(Teller.claim(SOURCE)).rejects.toThrow("500");
   });
 
   test("throws on a bad claim shape", async () => {
@@ -84,7 +84,7 @@ describe("claimAddress", () => {
       new Response(JSON.stringify({ addr: ADDR, proof: ["zz"] }), {
         status: 200,
       });
-    expect(claimAddress(SOURCE)).rejects.toThrow();
+    expect(Teller.claim(SOURCE)).rejects.toThrow();
   });
 
   test("throws when the claim never verifies", async () => {
@@ -92,7 +92,7 @@ describe("claimAddress", () => {
       new Response(JSON.stringify(["00".repeat(32)]), {
         status: 200,
       });
-    expect(claimAddress(SOURCE)).rejects.toThrow("merkle");
+    expect(Teller.claim(SOURCE)).rejects.toThrow("merkle");
     expect(rootsCalls).toBe(2);
   });
 
@@ -103,14 +103,14 @@ describe("claimAddress", () => {
       first = false;
       return new Response(JSON.stringify(body), { status: 200 });
     };
-    expect(await claimAddress(SOURCE)).toEqual({ addr: ADDR, proof: PROOF });
+    expect(await Teller.claim(SOURCE)).toEqual({ addr: ADDR, proof: PROOF });
     expect(rootsCalls).toBe(2);
   });
 });
 
-describe("claimSignedAddress", () => {
+describe("Teller.claimSigned", () => {
   test("returns the verified claim plus script and signature", async () => {
-    const signed = await claimSignedAddress(SOURCE, armoredKey);
+    const signed = await Teller.claimSigned(SOURCE, armoredKey);
     expect(signed.addr).toBe(ADDR);
     expect(signed.proof).toEqual(PROOF);
     expect(signed.script).toBe(SCRIPT);
@@ -129,6 +129,6 @@ describe("claimSignedAddress", () => {
       new Response(JSON.stringify(["00".repeat(32)]), {
         status: 200,
       });
-    expect(claimSignedAddress(SOURCE, armoredKey)).rejects.toThrow("merkle");
+    expect(Teller.claimSigned(SOURCE, armoredKey)).rejects.toThrow("merkle");
   });
 });
