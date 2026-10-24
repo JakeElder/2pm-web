@@ -1,10 +1,8 @@
 import { eq, type InferSelectModel as Row } from "drizzle-orm";
-import type { BunSQLDatabase } from "drizzle-orm/bun-sql";
 import { validate as isUuid } from "uuid";
+import type { Db } from "./db";
 import { sessions } from "./db/schema";
-import type * as schema from "./db/schema";
 
-export type Db = BunSQLDatabase<typeof schema>;
 export type SessionRow = Row<typeof sessions>;
 export type SessionVariables = { sessionId: string };
 

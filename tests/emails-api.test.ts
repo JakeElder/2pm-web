@@ -1,0 +1,52 @@
+import { beforeEach, describe, expect, mock, test } from "bun:test";
+
+let calls: { address: string }[];
+let impl: () => Promise<void>;
+
+mock.module("../src/lib/db", () => ({ db: null }));
+mock.module("../src/lib/verification", () => ({
+  Verification: class {
+    static async requestCode(_db: unknown, address: string): Promise<void> {
+      calls.push({ address });
+      return impl();
+    }
+  },
+}));
+
+const { POST } = await import("../src/pages/_api/emails");
+
+const post = (body: unknown) =>
+  POST(
+    new Request("http://test/api/emails", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    }),
+  );
+
+describe("POST /api/emails", () => {
+  beforeEach(() => {
+    calls = [];
+    impl = () => Promise.resolve();
+  });
+
+  test("accepts a valid email with 202", async () => {
+    const res = await post({ email: "jake@2pm.io" });
+    expect(res.status).toBe(202);
+    expect(calls).toEqual([{ address: "jake@2pm.io" }]);
+  });
+
+  test("rejects malformed bodies with 400 and never touches verification", async () => {
+    expect((await post({ email: "nope" })).status).toBe(400);
+    expect((await post({ email: 42 })).status).toBe(400);
+    expect((await post({})).status).toBe(400);
+    expect((await post("not json")).status).toBe(400);
+    expect(calls).toHaveLength(0);
+  });
+
+  test("maps a send failure to 502", async () => {
+    impl = () => Promise.reject(new Error("mailer down"));
+    const res = await post({ email: "jake@2pm.io" });
+    expect(res.status).toBe(502);
+  });
+});

@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@scure/base": "^2.4.0",
+    "@infra/email-templates": "0.2.0",
     "@sinclair/typebox": "^0.34.52",
     "drizzle-orm": "^0.45.4",
     "envalid": "^8.2.0",
