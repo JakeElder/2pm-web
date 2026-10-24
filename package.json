@@ -3,9 +3,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "waku dev",
-    "build": "waku build",
-    "start": "waku start",
+    "dev": "bun --bun waku dev",
+    "build": "bun --bun waku build",
+    "start": "bun --bun waku start",
     "typecheck": "tsc --noEmit",
     "drizzle": "drizzle-kit",
     "db:generate": "drizzle-kit generate",
@@ -14,8 +14,9 @@
     "format": "prettier --write src tests"
   },
   "dependencies": {
-    "@scure/base": "^2.4.0",
+    "@hookform/resolvers": "^6.0.0",
     "@infra/email-templates": "0.2.0",
+    "@scure/base": "^2.4.0",
     "@sinclair/typebox": "^0.34.52",
     "drizzle-orm": "^0.45.4",
     "envalid": "^8.2.0",
@@ -24,6 +25,7 @@
     "pino": "^10.4.0",
     "react": "~19.3.0",
     "react-dom": "~19.3.0",
+    "react-hook-form": "^7.91.0",
     "react-server-dom-webpack": "~19.3.0",
     "uuid": "^14.0.3",
     "waku": "1.0.0-rc.3"

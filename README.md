@@ -13,13 +13,28 @@ auto-syncs).
 Env-only (envalid, src/lib/config.ts). Required in every environment:
 `PG_DSN`, `COOKIE_SECURE`, `MAILER_URL`, `MAILER_TOKEN`, `TELLER_URL`,
 `SCTK_VERIFY_ROOT_JSON_URL`, `SCTK_VERIFY_GITHUB_PAT`,
-`X_2PM_SU_TOKEN`, `X_2PM_PRIVATE_KEY_B64`. `LOG_LEVEL` defaults to info. Dev:
+`X_2PM_SU_TOKEN`, `X_2PM_PRIVATE_KEY_B64`. `LOG_LEVEL` defaults to info,
+`LOG_PRETTY` to false. Dev:
 `set -a; source <(pass show env/2pm-web/dev); set +a; bun run dev`.
 `NPM_READ_TOKEN` (gitea npm read) is needed at install time for the private
 `@infra` scope (bunfig.toml).
 
 ## Logging
 
-pino JSON to stdout, one line per request (method, path, status, ms, su) -
-`/healthz` is skipped. Headers are never logged. Level via `LOG_LEVEL`
-(default info). Dev pretty: `bun run dev | bunx pino-pretty`.
+pino to stdout via `Logger` (src/lib/log.ts). JSON everywhere by default;
+`LOG_PRETTY=true` opts into human output (dev). Request lines (method,
+path, status, ms, su) log at debug - silent at the default info level,
+`LOG_LEVEL=debug` restores them. `/healthz` is skipped. Headers are never
+logged. Operational failures throw `AppError` (src/lib/errors.ts): message
+is a greppable `ErrorCode`, facts live in `context` (urls, statuses -
+never tokens), routes spread context into the warn line.
+
+## Comments
+
+TSDoc on exported classes and members; `//` line comments for inline
+notes. Doc blocks state present-tense invariants the code cannot say
+(branch tables, security contracts, why-nots) - never history, never
+signature restating. `@param` only when it adds semantics, `@throws`
+contracts where they exist, at most one `@example` per lib. Types live at
+module level with a one-line doc each; class-static libs close their doc
+block with the static-only-namespace note.

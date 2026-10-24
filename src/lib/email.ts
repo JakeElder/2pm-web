@@ -1,4 +1,5 @@
 import { config } from "./config";
+import { AppError, ErrorCode } from "./errors";
 import { render, templates } from "./templates";
 
 type Lane = "mailpace" | "king";
@@ -13,7 +14,8 @@ export class Email {
   /**
    * Queues a rendered email with the producer.
    *
-   * @throws on a non-2xx from the producer
+   * @throws AppError MAILER_POST_FAILED - on a fetch failure or non-2xx,
+   *   with the configured mailer url in context
    */
   static async send(msg: {
     lane: Lane;
@@ -21,16 +23,28 @@ export class Email {
     subject: string;
     html: string;
   }): Promise<void> {
-    const res = await fetch(`${config.MAILER_URL}/send`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${config.MAILER_TOKEN}`,
-      },
-      body: JSON.stringify(msg),
-    });
+    const url = `${config.MAILER_URL}/send`;
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${config.MAILER_TOKEN}`,
+        },
+        body: JSON.stringify(msg),
+      });
+    } catch (err) {
+      throw new AppError(ErrorCode.MAILER_POST_FAILED, {
+        url,
+        cause: String(err),
+      });
+    }
     if (!res.ok) {
-      throw new Error(`mailer send: HTTP ${res.status}`);
+      throw new AppError(ErrorCode.MAILER_POST_FAILED, {
+        url,
+        status: res.status,
+      });
     }
   }
 

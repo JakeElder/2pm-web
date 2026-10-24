@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { createHash } from "node:crypto";
 import type { Db } from "../src/lib/db";
 import { emails } from "../src/lib/db/schema";
+import { AppError, ErrorCode } from "../src/lib/errors";
 
 const EMAIL_ID = "019a1f2e-1111-7e5f-8a9b-0c1d2e3f4a5b";
 const CODE_ID = "019a1f2e-2222-7e5f-8a9b-0c1d2e3f4a5b";
@@ -109,9 +110,13 @@ describe("Verification.requestCode", () => {
 
   test("deletes the code row and rethrows when the send fails", async () => {
     sendRes = () => new Response("boom", { status: 500 });
-    await expect(Verification.requestCode(fakeDb, ADDRESS)).rejects.toThrow(
-      "HTTP 500",
-    );
+    const err = await Verification.requestCode(fakeDb, ADDRESS).catch((e) => e);
+    expect(err).toBeInstanceOf(AppError);
+    expect(err.code).toBe(ErrorCode.MAILER_POST_FAILED);
+    expect(err.context).toMatchObject({
+      url: "http://test-mailer/send",
+      status: 500,
+    });
     expect(codeDeletes).toBe(1);
   });
 });

@@ -2,7 +2,7 @@ import { unstable_getRequest } from "waku/router/server";
 import { config } from "../lib/config";
 import { Teller, type SignedClaim } from "../lib/teller";
 import { isSu } from "../lib/su";
-import { log } from "../lib/log";
+import { Logger } from "../lib/log";
 
 // must stay dynamic: static (SSG) pages are served as assets before
 // src/middleware runs, bypassing the auth gate
@@ -30,7 +30,7 @@ export default async function HomePage() {
       Buffer.from(config.X_2PM_PRIVATE_KEY_B64, "base64").toString(),
     );
   } catch (err) {
-    log.error({ err: String(err) }, "claim failed");
+    Logger.error({ err: String(err) }, "claim failed");
     payload = { error: "claim failed" };
   }
 
