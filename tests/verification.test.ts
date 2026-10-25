@@ -1,17 +1,22 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { createHash } from "node:crypto";
 import type { Db } from "../src/lib/db";
-import { emails } from "../src/lib/db/schema";
+import {
+  emailAddresses,
+  emails,
+  verificationEmails,
+} from "../src/lib/db/schema";
 import { AppError, ErrorCode } from "../src/lib/errors";
 
-const EMAIL_ID = "019a1f2e-1111-7e5f-8a9b-0c1d2e3f4a5b";
-const CODE_ID = "019a1f2e-2222-7e5f-8a9b-0c1d2e3f4a5b";
+const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
+const ADDRESS_ID = "019a1f2e-1111-7e5f-8a9b-0c1d2e3f4a5b";
+const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
 const ADDRESS = "jake@2pm.io";
 
+let addressInserts: Record<string, unknown>[];
 let emailInserts: Record<string, unknown>[];
 let codeInserts: Record<string, unknown>[];
-let codeUpdates: Record<string, unknown>[];
-let codeDeletes: number;
+let stateSets: Record<string, unknown>[];
 let rendered: { code: string }[];
 let sends: { url: string; init: RequestInit }[];
 let sendRes: () => Response;
@@ -34,39 +39,37 @@ const { Verification } = await import("../src/lib/verification");
 const fakeDb = {
   insert: (table: unknown) => ({
     values: (v: Record<string, unknown>) => {
-      if (table === emails) {
-        emailInserts.push(v);
+      if (table === emailAddresses) {
+        addressInserts.push(v);
         return {
           onConflictDoUpdate: () => ({
-            returning: () => Promise.resolve([{ id: EMAIL_ID }]),
+            returning: () => Promise.resolve([{ id: ADDRESS_ID }]),
           }),
         };
       }
+      if (table === emails) {
+        emailInserts.push(v);
+        return { returning: () => Promise.resolve([{ id: EMAIL_ID }]) };
+      }
       codeInserts.push(v);
-      return { returning: () => Promise.resolve([{ id: CODE_ID }]) };
+      return Promise.resolve();
     },
   }),
   update: () => ({
     set: (s: Record<string, unknown>) => ({
       where: () => {
-        codeUpdates.push(s);
+        stateSets.push(s);
         return Promise.resolve();
       },
     }),
   }),
-  delete: () => ({
-    where: () => {
-      codeDeletes += 1;
-      return Promise.resolve();
-    },
-  }),
 } as unknown as Db;
 
 beforeEach(() => {
+  addressInserts = [];
   emailInserts = [];
   codeInserts = [];
-  codeUpdates = [];
-  codeDeletes = 0;
+  stateSets = [];
   rendered = [];
   sends = [];
   sendRes = () => new Response(null, { status: 202 });
@@ -77,10 +80,14 @@ beforeEach(() => {
 });
 
 describe("Verification.requestCode", () => {
-  test("upserts the email, supersedes outstanding codes, stores only the hash", async () => {
-    await Verification.requestCode(fakeDb, ADDRESS);
-    expect(emailInserts).toEqual([{ address: ADDRESS }]);
-    expect(codeUpdates).toEqual([{ consumedAt: expect.any(Date) }]);
+  test("upserts the address for the session and stores only the hash", async () => {
+    await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
+    expect(addressInserts).toEqual([
+      { sessionId: SESSION_ID, address: ADDRESS },
+    ]);
+    expect(emailInserts).toEqual([
+      { addressId: ADDRESS_ID, kind: "verification" },
+    ]);
     expect(codeInserts).toHaveLength(1);
     const code = rendered[0].code;
     expect(code).toMatch(/^[0-9]{6}$/);
@@ -90,11 +97,13 @@ describe("Verification.requestCode", () => {
     );
     expect(codeInserts[0].codeHash).not.toBe(code);
     expect(codeInserts[0].expiresAt).toBeInstanceOf(Date);
-    expect(codeDeletes).toBe(0);
+    expect(stateSets).toEqual([
+      { state: "sending", stateAt: expect.any(Date) },
+    ]);
   });
 
   test("sends the rendered template to the producer with bearer auth", async () => {
-    await Verification.requestCode(fakeDb, ADDRESS);
+    await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
     expect(sends).toHaveLength(1);
     const { url, init } = sends[0];
     expect(url).toBe("http://test-mailer/send");
@@ -108,15 +117,19 @@ describe("Verification.requestCode", () => {
     expect(body.html).toContain(rendered[0].code);
   });
 
-  test("deletes the code row and rethrows when the send fails", async () => {
+  test("marks the send failed and rethrows when the send fails", async () => {
     sendRes = () => new Response("boom", { status: 500 });
-    const err = await Verification.requestCode(fakeDb, ADDRESS).catch((e) => e);
+    const err = await Verification.requestCode(
+      fakeDb,
+      SESSION_ID,
+      ADDRESS,
+    ).catch((e) => e);
     expect(err).toBeInstanceOf(AppError);
     expect(err.code).toBe(ErrorCode.MAILER_POST_FAILED);
     expect(err.context).toMatchObject({
       url: "http://test-mailer/send",
       status: 500,
     });
-    expect(codeDeletes).toBe(1);
+    expect(stateSets).toEqual([{ state: "failed", stateAt: expect.any(Date) }]);
   });
 });

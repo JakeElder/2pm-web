@@ -1,7 +1,7 @@
 import { createHash, randomInt } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { Db } from "./db";
-import { emails, verificationCodes } from "./db/schema";
+import { emailAddresses, emails, verificationEmails } from "./db/schema";
 import { Email } from "./email";
 
 /** Email verification codes: minted here, stored hashed, delivered by Email. */
@@ -17,48 +17,53 @@ export class Verification {
   /**
    * Issues a fresh code for an address and emails it.
    *
-   * Upserts the email row (the no-op set keeps RETURNING alive on
-   * conflict), supersedes any outstanding code, stores only the hash,
-   * then sends. A failed send deletes the code row - never leave a code
-   * outstanding that no inbox received.
+   * Upserts the address row for the session (the no-op set keeps RETURNING
+   * alive on conflict), then one emails send row plus its verification
+   * mechanics row. The send row carries the state: submitted at insert,
+   * sending once the producer accepts, failed if the send throws - a
+   * failed row stays as audit, it is never deleted.
    *
    * @param db - database handle (injected so tests stay db-free)
    * @throws if the producer send fails
    */
-  static async requestCode(db: Db, address: string): Promise<void> {
-    const [email] = await db
-      .insert(emails)
-      .values({ address })
-      .onConflictDoUpdate({ target: emails.address, set: { address } })
-      .returning();
-
-    await db
-      .update(verificationCodes)
-      .set({ consumedAt: new Date() })
-      .where(
-        and(
-          eq(verificationCodes.emailId, email.id),
-          isNull(verificationCodes.consumedAt),
-        ),
-      );
-
-    const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-    const [row] = await db
-      .insert(verificationCodes)
-      .values({
-        emailId: email.id,
-        codeHash: Verification.hashCode(code),
-        expiresAt: new Date(Date.now() + Verification.CODE_TTL_MS),
+  static async requestCode(
+    db: Db,
+    sessionId: string,
+    address: string,
+  ): Promise<void> {
+    const [emailAddress] = await db
+      .insert(emailAddresses)
+      .values({ sessionId, address })
+      .onConflictDoUpdate({
+        target: [emailAddresses.sessionId, emailAddresses.address],
+        set: { address },
       })
       .returning();
+
+    const [email] = await db
+      .insert(emails)
+      .values({ addressId: emailAddress.id, kind: "verification" })
+      .returning();
+
+    const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+    await db.insert(verificationEmails).values({
+      emailId: email.id,
+      codeHash: Verification.hashCode(code),
+      expiresAt: new Date(Date.now() + Verification.CODE_TTL_MS),
+    });
 
     try {
       await Email.sendVerificationCode(address, code);
     } catch (err) {
       await db
-        .delete(verificationCodes)
-        .where(eq(verificationCodes.id, row.id));
+        .update(emails)
+        .set({ state: "failed", stateAt: new Date() })
+        .where(eq(emails.id, email.id));
       throw err;
     }
+    await db
+      .update(emails)
+      .set({ state: "sending", stateAt: new Date() })
+      .where(eq(emails.id, email.id));
   }
 }
