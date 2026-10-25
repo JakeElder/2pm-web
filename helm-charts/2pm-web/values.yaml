@@ -5,15 +5,27 @@ image:
 imagePullSecrets:
   - name: gitea-registry
 
-envFrom:
-  - secretRef:
-      name: web-env
+secretEnv:
+  - X_2PM_WEB_SU_TOKEN
+  - SCTK_VERIFY_GITHUB_PAT
+  - PG_DSN
+  - MAILER_TOKEN
+  - EMAIL_EVENTS_TOKEN
+  - X_2PM_WEB_PRIVATE_KEY_B64
 
 env:
   - name: TELLER_URL
     value: "http://teller-svc.teller.svc.cluster.local"
   - name: SCTK_VERIFY_ROOT_JSON_URL
     value: "https://api.github.com/repos/JakeElder/sctk-verify/contents/roots.json"
+  - name: MAILER_URL
+    value: "http://infra-mail-producer-svc.mail.svc.cluster.local"
+  - name: COOKIE_SECURE
+    value: "true"
+  - name: OTEL_ENABLED
+    value: "true"
+  - name: OTEL_EXPORTER_OTLP_ENDPOINT
+    value: "http://10.10.0.141:4318"
 
 replicas: 1
 

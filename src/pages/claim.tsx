@@ -9,7 +9,7 @@ export const getConfig = () => ({ render: "dynamic" as const });
 
 export default async function HomePage() {
   const su = isSu(
-    config.X_2PM_SU_TOKEN,
+    config.X_2PM_WEB_SU_TOKEN,
     unstable_getRequest().headers.get("x-su-token"),
   );
 
@@ -26,7 +26,7 @@ export default async function HomePage() {
         rootsUrl: config.SCTK_VERIFY_ROOT_JSON_URL,
         rootsPat: config.SCTK_VERIFY_GITHUB_PAT,
       },
-      Buffer.from(config.X_2PM_PRIVATE_KEY_B64, "base64").toString(),
+      Buffer.from(config.X_2PM_WEB_PRIVATE_KEY_B64, "base64").toString(),
     );
   } catch (err) {
     Logger.error({ err: String(err) }, "claim failed");
