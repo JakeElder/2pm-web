@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
-import { trace } from "@opentelemetry/api";
 
 let calls: { sessionId: string; address: string }[];
 let impl: () => Promise<void>;
@@ -17,11 +16,6 @@ mock.module("../src/lib/session", () => ({
       return { id: "test-session" };
     }
   },
-}));
-mock.module("../src/lib/trace", () => ({
-  initTrace: () => Promise.resolve(),
-  injectTrace: () => {},
-  tracer: trace.getTracer("test"),
 }));
 mock.module("../src/lib/verification", () => ({
   Verification: class {

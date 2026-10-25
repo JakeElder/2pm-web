@@ -2,7 +2,7 @@ import { Value } from "@sinclair/typebox/value";
 import { parse } from "hono/utils/cookie";
 import { validate as isUuid } from "uuid";
 import { config } from "../../../lib/config";
-import { db, sql } from "../../../lib/db";
+import { db, listen } from "../../../lib/db";
 import { STATE_RANK, TERMINAL, type EmailState } from "../../../lib/db/schema";
 import {
   EmailDelivery,
@@ -78,7 +78,7 @@ export const GET = async (req: Request) => {
         } catch {
         }
       };
-      sub = await sql.listen(EMAIL_STATUS_CHANNEL, onNotify);
+      sub = await listen(EMAIL_STATUS_CHANNEL, onNotify);
       heartbeat = setInterval(() => {
         if (!closed) controller.enqueue(enc.encode(": ping\n\n"));
       }, 25_000);

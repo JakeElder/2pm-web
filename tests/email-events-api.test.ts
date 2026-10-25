@@ -75,11 +75,9 @@ mock.module("../src/lib/db", () => ({
         },
       }),
   },
-  sql: {
-    listen: (_channel: string, cb: (payload: string) => void) => {
-      notify = cb;
-      return Promise.resolve({ unlisten: () => Promise.resolve() });
-    },
+  listen: (_channel: string, cb: (payload: string) => void) => {
+    notify = cb;
+    return Promise.resolve({ unlisten: () => Promise.resolve() });
   },
 }));
 

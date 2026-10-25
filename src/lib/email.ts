@@ -2,7 +2,6 @@ import { config } from "./config";
 import { t } from "./i18n/t";
 import { AppError, ErrorCode } from "./errors";
 import { render, templates } from "./templates";
-import { injectTrace } from "./trace";
 
 type Lane = "mailpace" | "king";
 
@@ -21,7 +20,6 @@ export class Email {
         "content-type": "application/json",
         authorization: `Bearer ${config.MAILER_TOKEN}`,
       };
-      injectTrace(headers);
       res = await fetch(url, {
         method: "POST",
         headers,
