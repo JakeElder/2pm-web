@@ -1,21 +1,58 @@
-import { pino } from "pino";
+import { createRequire } from "node:module";
+import type { Logger as PinoLogger } from "pino";
 import PinoPretty from "pino-pretty";
 import { config } from "./config";
 
-// LOG_PRETTY opts into human output (a dev convenience); the default is
-// structured JSON everywhere, so an unconfigured environment always fails
-// toward machine-ingestible logs. Stream destination, not a transport:
-// worker threads are unreliable inside vite's dev runner.
-const logger = config.LOG_PRETTY
-  ? pino(
-      { level: config.LOG_LEVEL },
-      PinoPretty({
-        colorize: true,
-        translateTime: "SYS:HH:MM:ss",
-        ignore: "pid,hostname",
-      }),
-    )
-  : pino({ level: config.LOG_LEVEL });
+// pino loads through require so the otel pino instrumentation patches it:
+// a static import is rolldown-bundled in prod and pre-bundled by vite in
+// dev, bypassing the patch both ways (same seam as db/index.ts). Init is
+// lazy because instrument.ts imports this module from the preload, where
+// module-top code runs BEFORE the SDK registers - first use is always
+// post-registration.
+//
+// Pretty everywhere: stdout is for humans (dev console, kubectl logs);
+// the queryable structured record ships via OTLP with severity mapped
+// from the pino level. base: null drops the pid/hostname keys - pods carry
+// k8s attributes and otel records carry host.name as a resource attr.
+const create = (): PinoLogger => {
+  const { pino } = createRequire(import.meta.url)(
+    "pino",
+  ) as typeof import("pino");
+  const color = !!process.stdout.isTTY;
+  return pino(
+    { level: config.LOG_LEVEL, base: null },
+    PinoPretty({
+      colorize: color,
+      translateTime: "SYS:HH:MM:ss",
+      ignore: "pid,hostname",
+      customPrettifiers: {
+        // aligned key: value lines instead of a JSON blob (boot env report).
+        // filled square + white key = set explicitly; empty square + blue
+        // key = from default; values magenta
+        env: (v) =>
+          "\n" +
+          Object.entries(v as Record<string, { value: string; source: string }>)
+            .map(([k, { value, source }]) => {
+              const marker = source === "default" ? "□" : "■";
+              if (!color) return `  ${marker} ${k}: ${value}`;
+              const keyCode = source === "default" ? 34 : 37;
+              return `  \x1b[90m${marker}\x1b[0m \x1b[${keyCode}m${k}\x1b[0m: \x1b[35m${value}\x1b[0m`;
+            })
+            .join("\n"),
+      },
+    }),
+  );
+};
+
+let instance: PinoLogger | undefined;
+const get = (): PinoLogger => (instance ??= create());
+
+type LogFields = Record<string, unknown>;
+
+// event: the otel event.name - a stable, dot-namespaced event identity for
+// filtering and alerting, never prose that gets reworded
+const withEvent = (fields: LogFields, event: string | undefined): LogFields =>
+  event ? { "event.name": event, ...fields } : fields;
 
 /**
  * Single process-wide logger.
@@ -25,19 +62,19 @@ const logger = config.LOG_PRETTY
  * tree-shaking at this size.
  */
 export class Logger {
-  static debug(fields: Record<string, unknown>, msg: string): void {
-    logger.debug(fields, msg);
+  static debug(fields: LogFields, msg: string, event?: string): void {
+    get().debug(withEvent(fields, event), msg);
   }
 
-  static info(fields: Record<string, unknown>, msg: string): void {
-    logger.info(fields, msg);
+  static info(fields: LogFields, msg: string, event?: string): void {
+    get().info(withEvent(fields, event), msg);
   }
 
-  static warn(fields: Record<string, unknown>, msg: string): void {
-    logger.warn(fields, msg);
+  static warn(fields: LogFields, msg: string, event?: string): void {
+    get().warn(withEvent(fields, event), msg);
   }
 
-  static error(fields: Record<string, unknown>, msg: string): void {
-    logger.error(fields, msg);
+  static error(fields: LogFields, msg: string, event?: string): void {
+    get().error(withEvent(fields, event), msg);
   }
 }

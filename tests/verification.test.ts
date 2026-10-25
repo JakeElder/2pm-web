@@ -26,7 +26,6 @@ mock.module("../src/lib/config", () => ({
     MAILER_URL: "http://test-mailer",
     MAILER_TOKEN: "test-token",
     LOG_LEVEL: "info",
-    LOG_PRETTY: false,
   },
 }));
 mock.module("../src/lib/templates", () => ({
@@ -86,7 +85,8 @@ beforeEach(() => {
 
 describe("Verification.requestCode", () => {
   test("upserts the address for the session and stores only the hash", async () => {
-    await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
+    const result = await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
+    expect(result).toEqual({ emailId: EMAIL_ID });
     expect(addressInserts).toEqual([
       { sessionId: SESSION_ID, address: ADDRESS },
     ]);

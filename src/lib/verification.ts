@@ -24,13 +24,14 @@ export class Verification {
    * failed row stays as audit, it is never deleted.
    *
    * @param db - database handle (injected so tests stay db-free)
+   * @returns the send row id (the webhook tag's id segment)
    * @throws if the producer send fails
    */
   static async requestCode(
     db: Db,
     sessionId: string,
     address: string,
-  ): Promise<void> {
+  ): Promise<{ emailId: string }> {
     const [emailAddress] = await db
       .insert(emailAddresses)
       .values({ sessionId, address })
@@ -77,5 +78,6 @@ export class Verification {
       .update(emails)
       .set({ state: "sending", stateAt: new Date() })
       .where(and(eq(emails.id, email.id), eq(emails.state, "submitted")));
+    return { emailId: email.id };
   }
 }

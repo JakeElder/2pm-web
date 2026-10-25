@@ -30,6 +30,8 @@ COPY --from=build /src/dist ./dist
 # the otel preload runs outside the bundle, from source
 COPY src/instrument.ts ./src/instrument.ts
 COPY src/lib/config.ts ./src/lib/config.ts
+COPY src/lib/env.ts ./src/lib/env.ts
+COPY src/lib/log.ts ./src/lib/log.ts
 COPY src/lib/otel.ts ./src/lib/otel.ts
 USER bun
 EXPOSE 8080
