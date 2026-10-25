@@ -11,6 +11,9 @@ export const config = cleanEnv(process.env, {
   EMAIL_EVENTS_TOKEN: str(),
   X_2PM_SU_TOKEN: str(),
   X_2PM_PRIVATE_KEY_B64: str(),
+  OTEL_ENABLED: bool({ default: false }),
+  OTEL_SERVICE_NAME: str({ default: "2pm-web" }),
+  OTEL_EXPORTER_OTLP_ENDPOINT: str(),
   LOG_LEVEL: str({ default: "info" }),
   LOG_PRETTY: bool({ default: false }),
 });

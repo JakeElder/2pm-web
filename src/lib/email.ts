@@ -2,6 +2,7 @@ import { config } from "./config";
 import { t } from "./i18n/t";
 import { AppError, ErrorCode } from "./errors";
 import { render, templates } from "./templates";
+import { injectTrace } from "./trace";
 
 type Lane = "mailpace" | "king";
 
@@ -16,12 +17,14 @@ export class Email {
     const url = `${config.MAILER_URL}/send`;
     let res: Response;
     try {
+      const headers = {
+        "content-type": "application/json",
+        authorization: `Bearer ${config.MAILER_TOKEN}`,
+      };
+      injectTrace(headers);
       res = await fetch(url, {
         method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${config.MAILER_TOKEN}`,
-        },
+        headers,
         body: JSON.stringify(msg),
       });
     } catch (err) {
@@ -45,7 +48,7 @@ export class Email {
   ): Promise<void> {
     const html = await render(templates["verification-code"], { code });
     await Email.send({
-      lane: "king",
+      lane: "mailpace",
       to,
       subject: t("verification-email.subject"),
       html,
