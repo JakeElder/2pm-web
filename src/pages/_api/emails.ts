@@ -19,23 +19,30 @@ export const POST = async (req: Request) => {
   try {
     await tracer.startActiveSpan("emails.request-code", async (span) => {
       try {
-        await Verification.requestCode(db, sessionId, body.email);
+        const { emailId } = await Verification.requestCode(
+          db,
+          sessionId,
+          body.email,
+        );
+        span.setAttribute("email.id", emailId);
+        Logger.info({ emailId }, "email submitted", "email.submitted");
       } catch (err) {
         span.recordException(err as Error);
         span.setStatus({ code: SpanStatusCode.ERROR });
+        Logger.error(
+          {
+            err: String(err),
+            ...(err instanceof AppError ? err.context : {}),
+          },
+          "email submission failed",
+          "email.submission-failed",
+        );
         throw err;
       } finally {
         span.end();
       }
     });
-  } catch (err) {
-    Logger.warn(
-      {
-        err: String(err),
-        ...(err instanceof AppError ? err.context : {}),
-      },
-      "requestCode failed",
-    );
+  } catch {
     return new Response("send failed", { status: 502 });
   }
   return new Response(null, { status: 202 });

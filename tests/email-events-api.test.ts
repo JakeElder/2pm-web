@@ -22,7 +22,6 @@ mock.module("../src/lib/config", () => ({
     MAILER_URL: "http://test-mailer",
     MAILER_TOKEN: "test-token",
     LOG_LEVEL: "info",
-    LOG_PRETTY: false,
   },
 }));
 mock.module("../src/lib/log", () => ({

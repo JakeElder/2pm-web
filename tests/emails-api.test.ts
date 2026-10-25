@@ -2,11 +2,33 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 let calls: { sessionId: string; address: string }[];
 let impl: () => Promise<void>;
+let logs: { level: string; fields: Record<string, unknown>; msg: string }[];
+
+const withEvent = (
+  fields: Record<string, unknown>,
+  event?: string,
+): Record<string, unknown> =>
+  event ? { "event.name": event, ...fields } : fields;
 
 mock.module("../src/lib/db", () => ({ db: null }));
 mock.module("../src/lib/log", () => ({
   Logger: class {
+    static debug(): void {}
+    static info(
+      fields: Record<string, unknown>,
+      msg: string,
+      event?: string,
+    ): void {
+      logs.push({ level: "info", fields: withEvent(fields, event), msg });
+    }
     static warn(): void {}
+    static error(
+      fields: Record<string, unknown>,
+      msg: string,
+      event?: string,
+    ): void {
+      logs.push({ level: "error", fields: withEvent(fields, event), msg });
+    }
   },
 }));
 mock.module("../src/lib/session", () => ({
@@ -23,9 +45,10 @@ mock.module("../src/lib/verification", () => ({
       _db: unknown,
       sessionId: string,
       address: string,
-    ): Promise<void> {
+    ): Promise<{ emailId: string }> {
       calls.push({ sessionId, address });
-      return impl();
+      await impl();
+      return { emailId: "test-email" };
     }
   },
 }));
@@ -45,6 +68,7 @@ describe("POST /emails", () => {
   beforeEach(() => {
     calls = [];
     impl = () => Promise.resolve();
+    logs = [];
   });
 
   test("accepts a valid email with 202", async () => {
@@ -53,6 +77,11 @@ describe("POST /emails", () => {
     expect(calls).toEqual([
       { sessionId: "test-session", address: "jake@2pm.io" },
     ]);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({
+      level: "info",
+      fields: { "event.name": "email.submitted", emailId: "test-email" },
+    });
   });
 
   test("rejects malformed bodies with 400 and never touches verification", async () => {
@@ -67,5 +96,9 @@ describe("POST /emails", () => {
     impl = () => Promise.reject(new Error("mailer down"));
     const res = await post({ email: "jake@2pm.io" });
     expect(res.status).toBe(502);
+    expect(logs[0]).toMatchObject({
+      level: "error",
+      fields: { "event.name": "email.submission-failed" },
+    });
   });
 });

@@ -35,7 +35,11 @@ export const POST = async (req: Request) => {
   if (result === "unknown") {
     return new Response("unknown tag", { status: 404 });
   }
-  Logger.info({ tag: body.tag, event: body.event, result }, "email event");
+  Logger.info(
+    { tag: body.tag, state: body.event, result },
+    "email event",
+    "email-event.received",
+  );
   return new Response(null, { status: 204 });
 };
 
