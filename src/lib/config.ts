@@ -8,6 +8,7 @@ export const config = cleanEnv(process.env, {
   SCTK_VERIFY_GITHUB_PAT: str(),
   MAILER_URL: str(),
   MAILER_TOKEN: str(),
+  EMAIL_EVENTS_TOKEN: str(),
   X_2PM_SU_TOKEN: str(),
   X_2PM_PRIVATE_KEY_B64: str(),
   LOG_LEVEL: str({ default: "info" }),

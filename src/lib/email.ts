@@ -11,6 +11,7 @@ export class Email {
     to: string;
     subject: string;
     html: string;
+    tag?: string;
   }): Promise<void> {
     const url = `${config.MAILER_URL}/send`;
     let res: Response;
@@ -37,13 +38,18 @@ export class Email {
     }
   }
 
-  static async sendVerificationCode(to: string, code: string): Promise<void> {
+  static async sendVerificationCode(
+    to: string,
+    code: string,
+    tag: string,
+  ): Promise<void> {
     const html = await render(templates["verification-code"], { code });
     await Email.send({
       lane: "king",
       to,
       subject: t("verification-email.subject"),
       html,
+      tag,
     });
   }
 }

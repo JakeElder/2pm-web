@@ -4,7 +4,7 @@ import { config } from "../lib/config";
 import { db } from "../lib/db";
 import { Session, type SessionVariables } from "../lib/session";
 
-const OPEN_PATHS = new Set(["/healthz"]);
+const OPEN_PATHS = new Set(["/healthz", "/api/email-events"]);
 
 const session: MiddlewareHandler<{ Variables: SessionVariables }> = async (
   c,

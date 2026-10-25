@@ -47,6 +47,15 @@ export const emailAddresses = pgTable(
 export const EMAIL_STATES = ["submitted", "sending", "sent", "failed"] as const;
 export type EmailState = (typeof EMAIL_STATES)[number];
 
+export const STATE_RANK: Record<EmailState, number> = {
+  submitted: 0,
+  sending: 1,
+  sent: 2,
+  failed: 2,
+};
+
+export const TERMINAL: ReadonlySet<EmailState> = new Set(["sent", "failed"]);
+
 export const emails = pgTable(
   "emails",
   {
