@@ -22,7 +22,12 @@ let sends: { url: string; init: RequestInit }[];
 let sendRes: () => Response;
 
 mock.module("../src/lib/config", () => ({
-  config: { MAILER_URL: "http://test-mailer", MAILER_TOKEN: "test-token" },
+  config: {
+    MAILER_URL: "http://test-mailer",
+    MAILER_TOKEN: "test-token",
+    LOG_LEVEL: "info",
+    LOG_PRETTY: false,
+  },
 }));
 mock.module("../src/lib/templates", () => ({
   templates: { "verification-code": null },
@@ -117,7 +122,7 @@ describe("Verification.requestCode", () => {
       "tag",
       "to",
     ]);
-    expect(body.lane).toBe("king");
+    expect(body.lane).toBe("mailpace");
     expect(body.to).toBe(ADDRESS);
     expect(body.subject).toBe("Your 2pm verification code");
     expect(body.tag).toBe(`2pm-web:verification:${EMAIL_ID}`);

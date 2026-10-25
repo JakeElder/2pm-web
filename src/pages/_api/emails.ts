@@ -1,3 +1,4 @@
+import { SpanStatusCode } from "@opentelemetry/api";
 import { Value } from "@sinclair/typebox/value";
 import { parse } from "hono/utils/cookie";
 import { db } from "../../lib/db";
@@ -5,6 +6,7 @@ import { CreateEmail } from "../../lib/schemas";
 import { AppError } from "../../lib/errors";
 import { Logger } from "../../lib/log";
 import { Session } from "../../lib/session";
+import { initTrace, tracer } from "../../lib/trace";
 import { Verification } from "../../lib/verification";
 
 // 202: the producer enqueues rather than sending synchronously.
@@ -17,8 +19,19 @@ export const POST = async (req: Request) => {
   // the session from the cookie (reuse branch: one select, no cookie write)
   const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
   const { id: sessionId } = await Session.ensure(db, presented);
+  await initTrace();
   try {
-    await Verification.requestCode(db, sessionId, body.email);
+    await tracer.startActiveSpan("emails.request-code", async (span) => {
+      try {
+        await Verification.requestCode(db, sessionId, body.email);
+      } catch (err) {
+        span.recordException(err as Error);
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        throw err;
+      } finally {
+        span.end();
+      }
+    });
   } catch (err) {
     Logger.warn(
       {

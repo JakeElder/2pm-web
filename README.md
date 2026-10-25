@@ -11,12 +11,27 @@ auto-syncs).
 ## Config
 
 Env-only (envalid, src/lib/config.ts). Required in every environment:
-`PG_DSN`, `COOKIE_SECURE`, `MAILER_URL`, `MAILER_TOKEN`,
-`EMAIL_EVENTS_TOKEN`, `TELLER_URL`,
-`SCTK_VERIFY_ROOT_JSON_URL`, `SCTK_VERIFY_GITHUB_PAT`,
-`X_2PM_SU_TOKEN`, `X_2PM_PRIVATE_KEY_B64`. `LOG_LEVEL` defaults to info,
-`LOG_PRETTY` to false. Dev:
-`set -a; source <(pass show env/2pm-web/dev); set +a; bun run dev`.
+
+- `PG_DSN`
+- `COOKIE_SECURE`
+- `MAILER_URL`
+- `MAILER_TOKEN`
+- `EMAIL_EVENTS_TOKEN`
+- `TELLER_URL`
+- `SCTK_VERIFY_ROOT_JSON_URL`
+- `SCTK_VERIFY_GITHUB_PAT`
+- `X_2PM_SU_TOKEN`
+- `X_2PM_PRIVATE_KEY_B64`
+- `OTEL_EXPORTER_OTLP_ENDPOINT`
+
+Optional (defaulted):
+
+- `LOG_LEVEL` - info
+- `LOG_PRETTY` - false
+- `OTEL_ENABLED` - false (stdout-only logs, no spans)
+- `OTEL_SERVICE_NAME` - `2pm-web`
+
+Dev: `set -a; source <(pass show env/2pm-web/dev); set +a; bun run dev`.
 `NPM_READ_TOKEN` (gitea npm read) is needed at install time for the private
 `@infra` scope (bunfig.toml).
 
@@ -29,6 +44,12 @@ path, status, ms, su) log at debug - silent at the default info level,
 logged. Operational failures throw `AppError` (src/lib/errors.ts): message
 is a greppable `ErrorCode`, facts live in `context` (urls, statuses -
 never tokens), routes spread context into the warn line.
+
+## Tracing
+
+OTLP/HTTP to the collector gateway via src/lib/trace.ts, gated on
+`OTEL_ENABLED` (off in dev). Span names: lowercase, dots for namespacing,
+dashes for multi-word components (`emails.request-code`).
 
 ## Comments
 

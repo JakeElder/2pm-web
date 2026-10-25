@@ -1,6 +1,7 @@
 import { config } from "./config";
 import { AppError, ErrorCode } from "./errors";
 import { render, templates } from "./templates";
+import { injectTrace } from "./trace";
 
 type Lane = "mailpace" | "king";
 
@@ -28,12 +29,15 @@ export class Email {
     const url = `${config.MAILER_URL}/send`;
     let res: Response;
     try {
+      const headers = {
+        "content-type": "application/json",
+        authorization: `Bearer ${config.MAILER_TOKEN}`,
+      };
+      // traceparent rides to the producer; it extracts and continues the trace
+      injectTrace(headers);
       res = await fetch(url, {
         method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: `Bearer ${config.MAILER_TOKEN}`,
-        },
+        headers,
         body: JSON.stringify(msg),
       });
     } catch (err) {
@@ -53,8 +57,9 @@ export class Email {
   /**
    * Renders and sends the 6-digit verification code email.
    *
-   * The lane is fixed "king" pending the A/B placement decision. The tag
-   * correlates this send with webhook delivery events.
+   * The lane is fixed "mailpace": the only lane whose delivery webhooks
+   * feed the status lifecycle. The tag correlates this send with those
+   * webhook events.
    */
   static async sendVerificationCode(
     to: string,
@@ -63,7 +68,7 @@ export class Email {
   ): Promise<void> {
     const html = await render(templates["verification-code"], { code });
     await Email.send({
-      lane: "king",
+      lane: "mailpace",
       to,
       subject: "Your 2pm verification code",
       html,
