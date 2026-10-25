@@ -20,8 +20,8 @@ Env-only (envalid, src/lib/config.ts). Required in every environment:
 - `TELLER_URL`
 - `SCTK_VERIFY_ROOT_JSON_URL`
 - `SCTK_VERIFY_GITHUB_PAT`
-- `X_2PM_SU_TOKEN`
-- `X_2PM_PRIVATE_KEY_B64`
+- `X_2PM_WEB_SU_TOKEN`
+- `X_2PM_WEB_PRIVATE_KEY_B64`
 - `OTEL_EXPORTER_OTLP_ENDPOINT`
 
 Optional (defaulted):
