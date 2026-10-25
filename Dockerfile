@@ -18,6 +18,9 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 COPY --from=build /src/dist ./dist
+# the otel preload runs outside the bundle, from source
+COPY src/instrument.ts ./src/instrument.ts
+COPY src/lib/config.ts ./src/lib/config.ts
 USER bun
 EXPOSE 8080
 ENV NODE_ENV=production PORT=8080

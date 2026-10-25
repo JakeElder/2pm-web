@@ -47,9 +47,15 @@ never tokens), routes spread context into the warn line.
 
 ## Tracing
 
-OTLP/HTTP to the collector gateway via src/lib/trace.ts, gated on
-`OTEL_ENABLED` (off in dev). Span names: lowercase, dots for namespacing,
-dashes for multi-word components (`emails.request-code`).
+OTLP/HTTP to the collector gateway, gated on `OTEL_ENABLED` (off in dev).
+The SDK boots via `bun --preload ./src/instrument.ts` (dev/start scripts),
+registering before vite loads any app module; `src/lib/otel.ts` holds the
+no-op-until-registered tracer and `wrapFetch` (CLIENT spans for outbound
+fetch - bun's fetch is a native builtin no module instrumentation can see).
+pg is auto-instrumented (`PgInstrumentation`, requireParentSpan); the db
+driver is node-postgres loaded via createRequire so the patch engages
+(src/lib/db/index.ts). Span names: lowercase, dots for namespacing, dashes
+for multi-word components (`emails.request-code`).
 
 ## Comments
 

@@ -2,7 +2,7 @@ import { Value } from "@sinclair/typebox/value";
 import { parse } from "hono/utils/cookie";
 import { validate as isUuid } from "uuid";
 import { config } from "../../../lib/config";
-import { db, sql } from "../../../lib/db";
+import { db, listen } from "../../../lib/db";
 import { STATE_RANK, TERMINAL, type EmailState } from "../../../lib/db/schema";
 import {
   EmailDelivery,
@@ -90,7 +90,7 @@ export const GET = async (req: Request) => {
       };
       // LISTEN before the snapshot: NOTIFY only reaches live listeners, so
       // a transition landing mid-snapshot would otherwise be lost.
-      sub = await sql.listen(EMAIL_STATUS_CHANNEL, onNotify);
+      sub = await listen(EMAIL_STATUS_CHANNEL, onNotify);
       // idle streams die silently behind proxies; the ping also bounds a
       // reconnect gap on the LISTEN connection
       heartbeat = setInterval(() => {

@@ -1,18 +1,47 @@
-import type { SQL as SQLClient } from "bun";
-import { drizzle, type BunSQLDatabase } from "drizzle-orm/bun-sql";
+import { createRequire } from "node:module";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { config } from "../config";
 import * as schema from "./schema";
 
-export type Db = BunSQLDatabase<typeof schema>;
+export type Db = NodePgDatabase<typeof schema>;
 
-// "bun" must not be a static import here: vite's dep scanner and the
-// node-based build cannot resolve it. getBuiltinModule leaves nothing to
-// resolve; the runtime (bun) provides the module.
-const { SQL } = process.getBuiltinModule("bun") as {
-  SQL: new (dsn: string) => SQLClient;
+// pg loads through require so the otel pg instrumentation patches it: an
+// ESM import of a CJS package bypasses the loader hook (same seam as
+// templates.ts; vite's dep scanner also cannot resolve a builtin-style
+// import here).
+const { Pool, Client } = createRequire(import.meta.url)(
+  "pg",
+) as typeof import("pg");
+
+// The pool serves all drizzle queries; one per process.
+export const db = drizzle({
+  client: new Pool({ connectionString: config.PG_DSN }),
+  schema,
+});
+
+/**
+ * LISTEN on a channel; the callback gets each notification payload.
+ * LISTEN needs a dedicated connection outside the pool, held lazily for
+ * the process lifetime.
+ */
+export const listen = async (
+  channel: string,
+  cb: (payload: string) => void,
+): Promise<{ unlisten: () => Promise<void> }> => {
+  const client = new Client({ connectionString: config.PG_DSN });
+  await client.connect();
+  await client.query(`LISTEN ${channel}`);
+  const handler = (msg: { channel: string; payload?: string }) => {
+    if (msg.channel === channel && msg.payload !== undefined) {
+      cb(msg.payload);
+    }
+  };
+  client.on("notification", handler);
+  return {
+    unlisten: async () => {
+      client.off("notification", handler);
+      await client.query(`UNLISTEN ${channel}`);
+      await client.end();
+    },
+  };
 };
-
-// Bun.SQL pools internally - one client per process. The schema import
-// wires db.query.<table> (relational API) alongside db.select().
-export const sql = new SQL(config.PG_DSN);
-export const db = drizzle({ client: sql, schema });

@@ -6,7 +6,7 @@ import { CreateEmail } from "../../lib/schemas";
 import { AppError } from "../../lib/errors";
 import { Logger } from "../../lib/log";
 import { Session } from "../../lib/session";
-import { initTrace, tracer } from "../../lib/trace";
+import { tracer } from "../../lib/otel";
 import { Verification } from "../../lib/verification";
 
 // 202: the producer enqueues rather than sending synchronously.
@@ -19,7 +19,6 @@ export const POST = async (req: Request) => {
   // the session from the cookie (reuse branch: one select, no cookie write)
   const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
   const { id: sessionId } = await Session.ensure(db, presented);
-  await initTrace();
   try {
     await tracer.startActiveSpan("emails.request-code", async (span) => {
       try {
