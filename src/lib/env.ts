@@ -1,0 +1,127 @@
+import { bool, cleanEnv, port, str, type ValidatorSpec } from "envalid";
+
+// Mask a credentialed URL's password, keeping user/host/path visible.
+const maskDsn = (v: string): string =>
+  v.replace(/(\/\/[^:/]+:)[^@]*@/, "$1****@");
+
+const maskToken = (v: string): string => `[set, ${v.length} chars]`;
+
+/**
+ * The envalid spec as data, with per-key maskers for check-env. A key with
+ * no masker is non-sensitive and prints in full.
+ */
+export const SPEC = {
+  PG_DSN: { validator: str(), mask: maskDsn },
+  COOKIE_SECURE: { validator: bool() },
+  TELLER_URL: { validator: str() },
+  SCTK_VERIFY_ROOT_JSON_URL: { validator: str() },
+  SCTK_VERIFY_GITHUB_PAT: { validator: str(), mask: maskToken },
+  MAILER_URL: { validator: str() },
+  MAILER_TOKEN: { validator: str(), mask: maskToken },
+  EMAIL_EVENTS_TOKEN: { validator: str(), mask: maskToken },
+  X_2PM_WEB_SU_TOKEN: { validator: str(), mask: maskToken },
+  X_2PM_WEB_PRIVATE_KEY_B64: { validator: str(), mask: maskToken },
+  OTEL_ENABLED: { validator: bool({ default: false }) },
+  OTEL_SERVICE_NAME: { validator: str({ default: "2pm-web" }) },
+  OTEL_EXPORTER_OTLP_ENDPOINT: { validator: str() },
+  PORT: { validator: port({ default: 3000 }) },
+  LOG_LEVEL: { validator: str({ default: "info" }) },
+} satisfies Record<
+  string,
+  { validator: ValidatorSpec<unknown>; mask?: (v: string) => string }
+>;
+
+export const VALIDATORS = Object.fromEntries(
+  Object.entries(SPEC).map(([k, v]) => [k, v.validator]),
+) as { [K in keyof typeof SPEC]: (typeof SPEC)[K]["validator"] };
+
+export type EnvReportRow = {
+  key: string;
+  display: string;
+  source: "env" | "default" | "missing";
+};
+
+export type EnvReport = {
+  ok: boolean;
+  rows: EnvReportRow[];
+  errors: string[];
+};
+
+/**
+ * Validates env against the config spec and renders it masked. Never throws:
+ * invalid env is the report's content, not an exception. Reads the passed
+ * object only (defaults to process.env) - deliberately decoupled from
+ * lib/config so a broken env cannot crash the reporter.
+ */
+export const buildEnvReport = (
+  env: Record<string, string | undefined> = process.env,
+): EnvReport => {
+  const errors: string[] = [];
+  try {
+    // envalid's default reporter process.exit()s - swap it for one that
+    // throws so the caller renders the failure instead of dying.
+    cleanEnv(env, VALIDATORS, {
+      reporter: ({ errors: errs }) => {
+        const msgs = Object.entries(errs).map(([k, e]) => {
+          // envalid 8's EnvMissingError.message is the string "undefined";
+          // the constructor name is the reliable signal
+          const detail =
+            e instanceof Error && e.constructor.name === "EnvMissingError"
+              ? "required but not set"
+              : e instanceof Error
+                ? e.message
+                : String(e);
+          return `${k}: ${detail}`;
+        });
+        if (msgs.length > 0) throw new Error(msgs.join("; "));
+      },
+    });
+  } catch (err) {
+    errors.push(err instanceof Error ? err.message : String(err));
+  }
+
+  const rows = Object.entries(SPEC).map(([key, entry]) => {
+    const mask = (entry as { mask?: (v: string) => string }).mask;
+    if (env[key] !== undefined) {
+      const value = env[key]!;
+      return {
+        key,
+        display: mask ? mask(value) : value,
+        source: "env" as const,
+      };
+    }
+    // Absent key: a lone-key validation run succeeds only when the spec
+    // carries a default, materializing it for display.
+    let def: unknown;
+    try {
+      def = cleanEnv({}, { [key]: entry.validator }, { reporter: () => {} })[
+        key
+      ];
+    } catch {
+      def = undefined;
+    }
+    if (def !== undefined) {
+      return { key, display: String(def), source: "default" as const };
+    }
+    return { key, display: "(not set)", source: "missing" as const };
+  });
+
+  return { ok: errors.length === 0, rows, errors };
+};
+
+// Plain by default (log-safe); the CLI passes color: true when on a TTY.
+export const renderEnvReport = (
+  report: EnvReport,
+  opts: { color?: boolean } = {},
+): string => {
+  const paint = (s: string, code: number): string =>
+    opts.color ? `\x1b[${code}m${s}\x1b[0m` : s;
+  const width = Math.max(...report.rows.map((r) => r.key.length));
+  const lines = report.rows.map((r) => {
+    const line = `${r.key.padEnd(width)}  ${r.source.padEnd(7)}  ${r.display}`;
+    if (r.source === "env") return paint(line, 34);
+    if (r.source === "default") return paint(line, 90);
+    return paint(line, 31);
+  });
+  return lines.join("\n");
+};
