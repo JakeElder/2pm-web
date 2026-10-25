@@ -1,5 +1,5 @@
 import { createHash, randomInt } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "./db";
 import { emailAddresses, emails, verificationEmails } from "./db/schema";
 import { Email } from "./email";
@@ -53,17 +53,29 @@ export class Verification {
     });
 
     try {
-      await Email.sendVerificationCode(address, code);
+      await Email.sendVerificationCode(
+        address,
+        code,
+        // the webhook correlation tag: origin:scope:id, id minted above
+        `2pm-web:verification:${email.id}`,
+      );
     } catch (err) {
+      // rank-guarded like the webhook writer: a terminal webhook landing
+      // first is never regressed by this synchronous transition
       await db
         .update(emails)
         .set({ state: "failed", stateAt: new Date() })
-        .where(eq(emails.id, email.id));
+        .where(
+          and(
+            eq(emails.id, email.id),
+            inArray(emails.state, ["submitted", "sending"]),
+          ),
+        );
       throw err;
     }
     await db
       .update(emails)
       .set({ state: "sending", stateAt: new Date() })
-      .where(eq(emails.id, email.id));
+      .where(and(eq(emails.id, email.id), eq(emails.state, "submitted")));
   }
 }

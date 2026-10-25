@@ -11,7 +11,8 @@ auto-syncs).
 ## Config
 
 Env-only (envalid, src/lib/config.ts). Required in every environment:
-`PG_DSN`, `COOKIE_SECURE`, `MAILER_URL`, `MAILER_TOKEN`, `TELLER_URL`,
+`PG_DSN`, `COOKIE_SECURE`, `MAILER_URL`, `MAILER_TOKEN`,
+`EMAIL_EVENTS_TOKEN`, `TELLER_URL`,
 `SCTK_VERIFY_ROOT_JSON_URL`, `SCTK_VERIFY_GITHUB_PAT`,
 `X_2PM_SU_TOKEN`, `X_2PM_PRIVATE_KEY_B64`. `LOG_LEVEL` defaults to info,
 `LOG_PRETTY` to false. Dev:

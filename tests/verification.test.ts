@@ -110,10 +110,17 @@ describe("Verification.requestCode", () => {
     const headers = init.headers as Record<string, string>;
     expect(headers.authorization).toBe("Bearer test-token");
     const body = JSON.parse(init.body as string);
-    expect(Object.keys(body).sort()).toEqual(["html", "lane", "subject", "to"]);
+    expect(Object.keys(body).sort()).toEqual([
+      "html",
+      "lane",
+      "subject",
+      "tag",
+      "to",
+    ]);
     expect(body.lane).toBe("king");
     expect(body.to).toBe(ADDRESS);
     expect(body.subject).toBe("Your 2pm verification code");
+    expect(body.tag).toBe(`2pm-web:verification:${EMAIL_ID}`);
     expect(body.html).toContain(rendered[0].code);
   });
 

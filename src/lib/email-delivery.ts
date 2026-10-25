@@ -1,0 +1,69 @@
+import { and, desc, eq, sql } from "drizzle-orm";
+import type { Db } from "./db";
+import {
+  emailAddresses,
+  emails,
+  STATE_RANK,
+  type EmailState,
+} from "./db/schema";
+
+/** The pg channel carrying { sessionId, emailId, state } on applied transitions. */
+export const EMAIL_STATUS_CHANNEL = "email_status";
+
+/** The emails send lifecycle: webhook-driven state machine plus SSE reads. */
+export class EmailDelivery {
+  /**
+   * Applies a webhook event to one send row, rank-guarded, in one tx with
+   * the pg_notify - the notification commits or rolls back with the update.
+   *
+   * @param db - database handle; a tx handle drops in as the same shape
+   * @returns "applied" | "stale" (redelivery, dropped) | "unknown" (tag id)
+   */
+  static async recordEvent(
+    db: Db,
+    id: string,
+    state: EmailState,
+    at: Date,
+  ): Promise<"applied" | "stale" | "unknown"> {
+    return db.transaction(async (tx) => {
+      const [row] = await tx
+        .select({ state: emails.state, sessionId: emailAddresses.sessionId })
+        .from(emails)
+        .innerJoin(emailAddresses, eq(emails.addressId, emailAddresses.id))
+        .where(eq(emails.id, id))
+        // of: narrows the lock to the emails row, not the joined address
+        .for("update", { of: emails });
+      if (!row) return "unknown";
+      if (STATE_RANK[state] <= STATE_RANK[row.state]) return "stale";
+      await tx
+        .update(emails)
+        .set({ state, stateAt: at })
+        .where(eq(emails.id, id));
+      await tx.execute(
+        sql`select pg_notify(${EMAIL_STATUS_CHANNEL}, ${JSON.stringify({ sessionId: row.sessionId, emailId: id, state })})`,
+      );
+      return "applied";
+    });
+  }
+
+  /** Latest verification send for a session; the SSE snapshot. */
+  static async latestForSession(
+    db: Db,
+    sessionId: string,
+  ): Promise<{ id: string; state: EmailState } | null> {
+    const [row] = await db
+      .select({ id: emails.id, state: emails.state })
+      .from(emails)
+      .innerJoin(emailAddresses, eq(emails.addressId, emailAddresses.id))
+      .where(
+        and(
+          eq(emailAddresses.sessionId, sessionId),
+          eq(emails.kind, "verification"),
+        ),
+      )
+      // id desc breaks same-ms resubmit ties (uuidv7 is time-ordered)
+      .orderBy(desc(emails.createdAt), desc(emails.id))
+      .limit(1);
+    return row ?? null;
+  }
+}

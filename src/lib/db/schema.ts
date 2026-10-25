@@ -54,8 +54,19 @@ export const emailAddresses = pgTable(
 export const EMAIL_STATES = ["submitted", "sending", "sent", "failed"] as const;
 export type EmailState = (typeof EMAIL_STATES)[number];
 
+/** Forward-only transition rank; sent and failed are terminal. */
+export const STATE_RANK: Record<EmailState, number> = {
+  submitted: 0,
+  sending: 1,
+  sent: 2,
+  failed: 2,
+};
+
+/** States a send never leaves. */
+export const TERMINAL: ReadonlySet<EmailState> = new Set(["sent", "failed"]);
+
 // A send event: one row per message that left the building. The id doubles
-// as the webhook correlation tag ("2pm-web:<kind>:" || id). History is a
+// as the webhook correlation tag ("2pm-web:<scope>:" || id). History is a
 // future append table; state/state_at track only the current transition.
 export const emails = pgTable(
   "emails",

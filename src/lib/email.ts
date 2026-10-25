@@ -7,8 +7,9 @@ type Lane = "mailpace" | "king";
 /**
  * Pure transport to the infra-mail-producer.
  *
- * /send accepts only fully rendered html and rejects unknown fields, so
- * the body is exactly lane/to/subject/html.
+ * /send accepts only fully rendered html plus an optional webhook
+ * correlation tag, and rejects unknown fields, so the body is exactly
+ * lane/to/subject/html(/tag).
  */
 export class Email {
   /**
@@ -22,6 +23,7 @@ export class Email {
     to: string;
     subject: string;
     html: string;
+    tag?: string;
   }): Promise<void> {
     const url = `${config.MAILER_URL}/send`;
     let res: Response;
@@ -51,15 +53,21 @@ export class Email {
   /**
    * Renders and sends the 6-digit verification code email.
    *
-   * The lane is fixed "king" pending the A/B placement decision.
+   * The lane is fixed "king" pending the A/B placement decision. The tag
+   * correlates this send with webhook delivery events.
    */
-  static async sendVerificationCode(to: string, code: string): Promise<void> {
+  static async sendVerificationCode(
+    to: string,
+    code: string,
+    tag: string,
+  ): Promise<void> {
     const html = await render(templates["verification-code"], { code });
     await Email.send({
       lane: "king",
       to,
       subject: "Your 2pm verification code",
       html,
+      tag,
     });
   }
 }
