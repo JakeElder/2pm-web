@@ -5,6 +5,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -18,46 +19,103 @@ export const sessions = pgTable("sessions", {
     .defaultNow(),
 });
 
-export const emails = pgTable("emails", {
+export const emailAddresses = pgTable(
+  "email_addresses",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => sessions.id),
+    address: text("address").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    expiredAt: timestamp("expired_at", { withTimezone: true }),
+  },
+  (t) => [
+    unique("email_addresses_session_id_address_unique").on(
+      t.sessionId,
+      t.address,
+    ),
+    index("email_addresses_address_idx").on(t.address),
+  ],
+);
+
+export const EMAIL_STATES = ["submitted", "sending", "sent", "failed"] as const;
+export type EmailState = (typeof EMAIL_STATES)[number];
+
+export const emails = pgTable(
+  "emails",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    addressId: uuid("address_id")
+      .notNull()
+      .references(() => emailAddresses.id),
+    kind: text("kind").notNull(),
+    state: text("state", { enum: EMAIL_STATES }).notNull().default("submitted"),
+    stateAt: timestamp("state_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("emails_address_id_idx").on(t.addressId)],
+);
+
+export const verificationEmails = pgTable("verification_emails", {
   id: uuid("id")
     .primaryKey()
     .default(sql`uuidv7()`),
-  address: text("address").notNull().unique(),
-  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  emailId: uuid("email_id")
+    .notNull()
+    .unique()
+    .references(() => emails.id),
+  codeHash: text("code_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
 });
 
-export const verificationCodes = pgTable(
-  "verification_codes",
-  {
-    id: uuid("id")
-      .primaryKey()
-      .default(sql`uuidv7()`),
-    emailId: uuid("email_id")
-      .notNull()
-      .references(() => emails.id),
-    codeHash: text("code_hash").notNull(),
-    attempts: integer("attempts").notNull().default(0),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    consumedAt: timestamp("consumed_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (t) => [index("verification_codes_email_id_idx").on(t.emailId)],
-);
-
-export const emailsRelations = relations(emails, ({ many }) => ({
-  verificationCodes: many(verificationCodes),
+export const sessionsRelations = relations(sessions, ({ many }) => ({
+  emailAddresses: many(emailAddresses),
 }));
 
-export const verificationCodesRelations = relations(
-  verificationCodes,
+export const emailAddressesRelations = relations(
+  emailAddresses,
+  ({ one, many }) => ({
+    session: one(sessions, {
+      fields: [emailAddresses.sessionId],
+      references: [sessions.id],
+    }),
+    emails: many(emails),
+  }),
+);
+
+export const emailsRelations = relations(emails, ({ one }) => ({
+  address: one(emailAddresses, {
+    fields: [emails.addressId],
+    references: [emailAddresses.id],
+  }),
+  verificationEmail: one(verificationEmails, {
+    fields: [emails.id],
+    references: [verificationEmails.emailId],
+  }),
+}));
+
+export const verificationEmailsRelations = relations(
+  verificationEmails,
   ({ one }) => ({
     email: one(emails, {
-      fields: [verificationCodes.emailId],
+      fields: [verificationEmails.emailId],
       references: [emails.id],
     }),
   }),

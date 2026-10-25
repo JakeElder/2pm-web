@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
-let calls: { address: string }[];
+let calls: { sessionId: string; address: string }[];
 let impl: () => Promise<void>;
 
 mock.module("../src/lib/db", () => ({ db: null }));
@@ -9,10 +9,22 @@ mock.module("../src/lib/log", () => ({
     static warn(): void {}
   },
 }));
+mock.module("../src/lib/session", () => ({
+  Session: class {
+    static readonly COOKIE = "2pm_session_id";
+    static async ensure(): Promise<{ id: string }> {
+      return { id: "test-session" };
+    }
+  },
+}));
 mock.module("../src/lib/verification", () => ({
   Verification: class {
-    static async requestCode(_db: unknown, address: string): Promise<void> {
-      calls.push({ address });
+    static async requestCode(
+      _db: unknown,
+      sessionId: string,
+      address: string,
+    ): Promise<void> {
+      calls.push({ sessionId, address });
       return impl();
     }
   },
@@ -38,7 +50,9 @@ describe("POST /emails", () => {
   test("accepts a valid email with 202", async () => {
     const res = await post({ email: "jake@2pm.io" });
     expect(res.status).toBe(202);
-    expect(calls).toEqual([{ address: "jake@2pm.io" }]);
+    expect(calls).toEqual([
+      { sessionId: "test-session", address: "jake@2pm.io" },
+    ]);
   });
 
   test("rejects malformed bodies with 400 and never touches verification", async () => {

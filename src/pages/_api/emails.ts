@@ -1,8 +1,10 @@
 import { Value } from "@sinclair/typebox/value";
+import { parse } from "hono/utils/cookie";
 import { db } from "../../lib/db";
 import { CreateEmail } from "../../lib/schemas";
 import { AppError } from "../../lib/errors";
 import { Logger } from "../../lib/log";
+import { Session } from "../../lib/session";
 import { Verification } from "../../lib/verification";
 
 export const POST = async (req: Request) => {
@@ -10,8 +12,10 @@ export const POST = async (req: Request) => {
   if (!Value.Check(CreateEmail, body)) {
     return new Response("bad request", { status: 400 });
   }
+  const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
+  const { id: sessionId } = await Session.ensure(db, presented);
   try {
-    await Verification.requestCode(db, body.email);
+    await Verification.requestCode(db, sessionId, body.email);
   } catch (err) {
     Logger.warn(
       {
