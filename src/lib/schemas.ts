@@ -5,7 +5,7 @@ export const CreateEmail = Type.Object({
 });
 
 // The infra-mail-hooks ingress contract. The tag pattern pins
-// origin:scope:id (TypeBox format checks are inert without a
+// origin:kind:id (TypeBox format checks are inert without a
 // FormatRegistry - pattern only, so `at` is validated at the route).
 export const EmailEvent = Type.Object({
   tag: Type.String({ pattern: "^2pm-web:verification:[0-9a-f-]{36}$" }),

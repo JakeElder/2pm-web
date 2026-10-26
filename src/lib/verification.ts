@@ -58,7 +58,7 @@ export class Verification {
       await Email.sendVerificationCode(
         address,
         code,
-        // the webhook correlation tag: origin:scope:id, id minted above
+        // the webhook correlation tag: origin:kind:id, id minted above
         `2pm-web:verification:${email.id}`,
       );
     } catch (err) {

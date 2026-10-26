@@ -66,7 +66,7 @@ export const STATE_RANK: Record<EmailState, number> = {
 export const TERMINAL: ReadonlySet<EmailState> = new Set(["sent", "failed"]);
 
 // A send event: one row per message that left the building. The id doubles
-// as the webhook correlation tag ("2pm-web:<scope>:" || id). History is a
+// as the webhook correlation tag ("2pm-web:<kind>:" || id). History is a
 // future append table; state/state_at track only the current transition.
 export const emails = pgTable(
   "emails",
