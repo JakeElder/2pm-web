@@ -53,6 +53,11 @@ describe("buildEnvReport", () => {
       source: "default",
     });
     expect(rows.LOG_LEVEL.display).toBe("info");
+    expect(rows.OTEL_RESOURCE_ATTRIBUTES).toEqual({
+      key: "OTEL_RESOURCE_ATTRIBUTES",
+      display: "",
+      source: "default",
+    });
     expect(report.errors.join()).not.toContain("undefined");
   });
 

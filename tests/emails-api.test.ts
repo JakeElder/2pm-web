@@ -1,33 +1,24 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { EVENTS, type EventName } from "../src/lib/events";
 
 let calls: { sessionId: string; address: string }[];
 let impl: () => Promise<void>;
 let logs: { level: string; fields: Record<string, unknown>; msg: string }[];
 
-const withEvent = (
-  fields: Record<string, unknown>,
-  event?: string,
-): Record<string, unknown> =>
-  event ? { "event.name": event, ...fields } : fields;
-
 mock.module("../src/lib/db", () => ({ db: null }));
 mock.module("../src/lib/log", () => ({
   Logger: class {
     static debug(): void {}
-    static info(
-      fields: Record<string, unknown>,
-      msg: string,
-      event?: string,
-    ): void {
-      logs.push({ level: "info", fields: withEvent(fields, event), msg });
-    }
+    static info(): void {}
     static warn(): void {}
-    static error(
-      fields: Record<string, unknown>,
-      msg: string,
-      event?: string,
-    ): void {
-      logs.push({ level: "error", fields: withEvent(fields, event), msg });
+    static error(): void {}
+    static event(name: EventName, fields: object): void {
+      const def = EVENTS[name];
+      logs.push({
+        level: def.level,
+        fields: { "event.name": name, ...fields },
+        msg: def.message,
+      });
     }
   },
 }));
@@ -80,7 +71,11 @@ describe("POST /emails", () => {
     expect(logs).toHaveLength(1);
     expect(logs[0]).toMatchObject({
       level: "info",
-      fields: { "event.name": "email.submitted", emailId: "test-email" },
+      fields: {
+        "event.name": "email.submission.accepted",
+        emailId: "test-email",
+      },
+      msg: EVENTS["email.submission.accepted"].message,
     });
   });
 
@@ -98,7 +93,7 @@ describe("POST /emails", () => {
     expect(res.status).toBe(502);
     expect(logs[0]).toMatchObject({
       level: "error",
-      fields: { "event.name": "email.submission-failed" },
+      fields: { "event.name": "email.submission.failed" },
     });
   });
 });

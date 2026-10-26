@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import type { Logger as PinoLogger } from "pino";
 import PinoPretty from "pino-pretty";
 import { config } from "./config";
+import { EVENTS, type EventName, type EventPayload } from "./events";
 
 const create = (): PinoLogger => {
   const { pino } = createRequire(import.meta.url)(
@@ -35,23 +36,26 @@ const get = (): PinoLogger => (instance ??= create());
 
 type LogFields = Record<string, unknown>;
 
-const withEvent = (fields: LogFields, event: string | undefined): LogFields =>
-  event ? { "event.name": event, ...fields } : fields;
-
 export class Logger {
-  static debug(fields: LogFields, msg: string, event?: string): void {
-    get().debug(withEvent(fields, event), msg);
+  static debug(fields: LogFields, msg: string): void {
+    get().debug(fields, msg);
   }
 
-  static info(fields: LogFields, msg: string, event?: string): void {
-    get().info(withEvent(fields, event), msg);
+  static info(fields: LogFields, msg: string): void {
+    get().info(fields, msg);
   }
 
-  static warn(fields: LogFields, msg: string, event?: string): void {
-    get().warn(withEvent(fields, event), msg);
+  static warn(fields: LogFields, msg: string): void {
+    get().warn(fields, msg);
   }
 
-  static error(fields: LogFields, msg: string, event?: string): void {
-    get().error(withEvent(fields, event), msg);
+  static error(fields: LogFields, msg: string): void {
+    get().error(fields, msg);
+  }
+
+  static event<K extends EventName>(name: K, payload: EventPayload<K>): void {
+    const def = EVENTS[name];
+    const fields: LogFields = { "event.name": name, ...payload };
+    get()[def.level](fields, def.message);
   }
 }

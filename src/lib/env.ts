@@ -19,6 +19,7 @@ export const SPEC = {
   OTEL_ENABLED: { validator: bool({ default: false }) },
   OTEL_SERVICE_NAME: { validator: str({ default: "2pm-web" }) },
   OTEL_EXPORTER_OTLP_ENDPOINT: { validator: str() },
+  OTEL_RESOURCE_ATTRIBUTES: { validator: str({ default: "" }) },
   PORT: { validator: port({ default: 3000 }) },
   LOG_LEVEL: { validator: str({ default: "info" }) },
 } satisfies Record<

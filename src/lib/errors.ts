@@ -4,10 +4,16 @@ export const ErrorCode = {
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 
+export type AppErrorContext = {
+  url: string;
+  status?: number;
+  cause?: string;
+};
+
 export class AppError extends Error {
   constructor(
     readonly code: ErrorCode,
-    readonly context: Record<string, unknown> = {},
+    readonly context: AppErrorContext,
   ) {
     super(code);
     this.name = "AppError";

@@ -30,6 +30,7 @@ mock.module("../src/lib/log", () => ({
     static info(): void {}
     static warn(): void {}
     static error(): void {}
+    static event(): void {}
   },
 }));
 mock.module("../src/lib/db", () => ({
