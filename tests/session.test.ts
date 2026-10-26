@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Hono } from "hono";
+import { t } from "../src/lib/i18n/t";
 import { Session, type SessionVariables } from "../src/lib/session";
 
 const VALID_ID = "019a1f2e-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
@@ -9,13 +10,21 @@ const LIVE = { expiresAt: new Date("2026-11-01T00:00:00Z") };
 const EXPIRED = { expiresAt: new Date("2026-10-01T00:00:00Z") };
 
 let selectResult: unknown[];
+let selectError: Error | null;
 let inserted: Record<string, unknown>[];
 
-mock.module("../src/lib/config", () => ({ config: { COOKIE_SECURE: true } }));
+mock.module("../src/lib/config", () => ({
+  config: { COOKIE_SECURE: true, LOG_LEVEL: "info" },
+}));
 mock.module("../src/lib/db", () => ({
   db: {
     select: () => ({
-      from: () => ({ where: () => Promise.resolve(selectResult) }),
+      from: () => ({
+        where: () =>
+          selectError
+            ? Promise.reject(selectError)
+            : Promise.resolve(selectResult),
+      }),
     }),
     insert: () => ({
       values: (v: Record<string, unknown>) => {
@@ -91,6 +100,7 @@ describe("Session.decide", () => {
 describe("session middleware", () => {
   beforeEach(() => {
     selectResult = [];
+    selectError = null;
     inserted = [];
   });
 
@@ -145,6 +155,16 @@ describe("session middleware", () => {
     );
     expect(inserted).toHaveLength(1);
     expect(inserted[0].id).toBeUndefined();
+  });
+
+  test("a session database failure returns a generic 500", async () => {
+    selectError = new Error("db down");
+    const res = await app.request("/probe", {
+      headers: { cookie: `${Session.COOKIE}=${VALID_ID}` },
+    });
+    expect(res.status).toBe(500);
+    expect(await res.text()).toBe(t("failure.response.internal-error"));
+    expect(inserted).toHaveLength(0);
   });
 
   test("a malformed cookie mints and sets the cookie", async () => {
