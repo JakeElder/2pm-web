@@ -30,7 +30,7 @@ export default async function HomePage() {
       Buffer.from(config.X_2PM_WEB_PRIVATE_KEY_B64, "base64").toString(),
     );
   } catch (err) {
-    Logger.error({ err: String(err) }, "claim failed", "claim.failed");
+    Logger.event("email.claim.failed", { err: String(err) });
     payload = { error: "claim failed" };
   }
 

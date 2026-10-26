@@ -28,19 +28,15 @@ export const POST = async (req: Request) => {
           body.email,
         );
         span.setAttribute("email.id", emailId);
-        Logger.info({ emailId }, "email submitted", "email.submitted");
+        Logger.event("email.submission.accepted", { emailId });
       } catch (err) {
         span.recordException(err as Error);
         span.setStatus({ code: SpanStatusCode.ERROR });
         // inside the span so the line carries the trace context
-        Logger.error(
-          {
-            err: String(err),
-            ...(err instanceof AppError ? err.context : {}),
-          },
-          "email submission failed",
-          "email.submission-failed",
-        );
+        Logger.event("email.submission.failed", {
+          err: String(err),
+          ...(err instanceof AppError ? err.context : {}),
+        });
         throw err;
       } finally {
         span.end();

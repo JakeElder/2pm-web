@@ -31,6 +31,7 @@ COPY --from=build /src/dist ./dist
 COPY src/instrument.ts ./src/instrument.ts
 COPY src/lib/config.ts ./src/lib/config.ts
 COPY src/lib/env.ts ./src/lib/env.ts
+COPY src/lib/events.ts ./src/lib/events.ts
 COPY src/lib/log.ts ./src/lib/log.ts
 COPY src/lib/otel.ts ./src/lib/otel.ts
 USER bun

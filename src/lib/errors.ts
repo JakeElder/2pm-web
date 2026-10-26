@@ -5,6 +5,13 @@ export const ErrorCode = {
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
 
+/** Non-secret operational facts attached to an {@link AppError}. */
+export type AppErrorContext = {
+  url: string;
+  status?: number;
+  cause?: string;
+};
+
 /**
  * Operational failure carrying a code for log filtering.
  *
@@ -18,7 +25,7 @@ export class AppError extends Error {
    */
   constructor(
     readonly code: ErrorCode,
-    readonly context: Record<string, unknown> = {},
+    readonly context: AppErrorContext,
   ) {
     super(code);
     this.name = "AppError";

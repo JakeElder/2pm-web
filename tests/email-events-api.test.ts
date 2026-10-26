@@ -32,6 +32,7 @@ mock.module("../src/lib/log", () => ({
     static info(): void {}
     static warn(): void {}
     static error(): void {}
+    static event(): void {}
   },
 }));
 // The real Session and EmailDelivery run against this fake drizzle
