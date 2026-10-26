@@ -17,6 +17,11 @@ export const EVENTS = {
     message: "email submission failed",
     payload: {} as { err: string } & Partial<AppErrorContext>,
   },
+  "server.request.failed": {
+    level: "error",
+    message: "request failed",
+    payload: {} as { err: string },
+  },
   "email.claim.failed": {
     level: "error",
     message: "claim failed",

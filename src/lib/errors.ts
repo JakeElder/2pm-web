@@ -10,10 +10,26 @@ export type AppErrorContext = {
   cause?: string;
 };
 
-export class AppError extends Error {
+type ErrorDefinition = {
+  event: string;
+  status: number;
+  clientMessage: string;
+  context: object;
+};
+
+export const ERRORS = {
+  [ErrorCode.MAILER_POST_FAILED]: {
+    event: "email.submission.failed",
+    status: 502,
+    clientMessage: "send failed",
+    context: {} as AppErrorContext,
+  },
+} as const satisfies Record<ErrorCode, ErrorDefinition>;
+
+export class AppError<C extends ErrorCode = ErrorCode> extends Error {
   constructor(
-    readonly code: ErrorCode,
-    readonly context: AppErrorContext,
+    readonly code: C,
+    readonly context: (typeof ERRORS)[C]["context"],
   ) {
     super(code);
     this.name = "AppError";

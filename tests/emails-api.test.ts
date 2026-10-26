@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { AppError, ErrorCode } from "../src/lib/errors";
 import { EVENTS, type EventName } from "../src/lib/events";
+import { t } from "../src/lib/i18n/t";
 
 let calls: { sessionId: string; address: string }[];
 let impl: () => Promise<void>;
@@ -88,12 +90,33 @@ describe("POST /emails", () => {
   });
 
   test("maps a send failure to 502", async () => {
-    impl = () => Promise.reject(new Error("mailer down"));
+    impl = () =>
+      Promise.reject(
+        new AppError(ErrorCode.MAILER_POST_FAILED, {
+          url: "http://test-mailer/send",
+          cause: "mailer down",
+        }),
+      );
     const res = await post({ email: "jake@2pm.io" });
     expect(res.status).toBe(502);
     expect(logs[0]).toMatchObject({
       level: "error",
-      fields: { "event.name": "email.submission.failed" },
+      fields: {
+        "event.name": "email.submission.failed",
+        err: ErrorCode.MAILER_POST_FAILED,
+        url: "http://test-mailer/send",
+      },
+    });
+  });
+
+  test("maps an unexpected failure to a generic 500", async () => {
+    impl = () => Promise.reject(new Error("unexpected"));
+    const res = await post({ email: "jake@2pm.io" });
+    expect(res.status).toBe(500);
+    expect(await res.text()).toBe(t("failure.response.internal-error"));
+    expect(logs[0]).toMatchObject({
+      level: "error",
+      fields: { "event.name": "server.request.failed" },
     });
   });
 });
