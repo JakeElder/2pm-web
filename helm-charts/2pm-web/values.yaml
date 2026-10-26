@@ -24,6 +24,8 @@ env:
     value: "http://infra-mail-producer-svc.mail.svc.cluster.local"
   - name: COOKIE_SECURE
     value: "true"
+  - name: TZ
+    value: "Asia/Bangkok"
   # non-secret otel config lives here; only secret-bearing values go in web-env
   - name: OTEL_ENABLED
     value: "true"
