@@ -22,6 +22,8 @@ env:
     value: "http://infra-mail-producer-svc.mail.svc.cluster.local"
   - name: COOKIE_SECURE
     value: "true"
+  - name: TZ
+    value: "Asia/Bangkok"
   - name: OTEL_ENABLED
     value: "true"
   - name: OTEL_EXPORTER_OTLP_ENDPOINT
