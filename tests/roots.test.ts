@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { ErrorCode } from "../src/lib/errors";
 import { RootsCache } from "../src/lib/roots";
 
 const URL = "https://test/roots.json";
@@ -64,7 +65,10 @@ describe("RootsCache.get", () => {
     global.fetch = mock(() =>
       Promise.resolve(new Response("nope", { status: 403 })),
     ) as unknown as typeof fetch;
-    expect(RootsCache.get(URL, PAT)).rejects.toThrow("403");
+    await expect(RootsCache.get(URL, PAT)).rejects.toMatchObject({
+      code: ErrorCode.ROOTS_FETCH_FAILED,
+      context: { status: 403 },
+    });
   });
 
   test("throws on a bad body shape", async () => {
@@ -84,7 +88,10 @@ describe("RootsCache.get", () => {
         ? Promise.resolve(good())
         : Promise.resolve(new Response("boom", { status: 500 }));
     }) as unknown as typeof fetch;
-    await expect(RootsCache.get(URL, PAT)).rejects.toThrow("500");
+    await expect(RootsCache.get(URL, PAT)).rejects.toMatchObject({
+      code: ErrorCode.ROOTS_FETCH_FAILED,
+      context: { status: 500 },
+    });
     ok = true;
     expect(await RootsCache.get(URL, PAT)).toEqual(ROOTS);
     expect(calls).toHaveLength(2);

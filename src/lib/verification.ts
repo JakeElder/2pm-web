@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "./db";
 import { emailAddresses, emails, verificationEmails } from "./db/schema";
 import { Email } from "./email";
+import { AppError, ErrorCode } from "./errors";
 
 export class Verification {
   static readonly CODE_TTL_MS = 10 * 60 * 1000;
@@ -44,15 +45,30 @@ export class Verification {
         `2pm-web:verification:${email.id}`,
       );
     } catch (err) {
-      await db
-        .update(emails)
-        .set({ state: "failed", stateAt: new Date() })
-        .where(
-          and(
-            eq(emails.id, email.id),
-            inArray(emails.state, ["submitted", "sending"]),
-          ),
-        );
+      try {
+        await db
+          .update(emails)
+          .set({ state: "failed", stateAt: new Date() })
+          .where(
+            and(
+              eq(emails.id, email.id),
+              inArray(emails.state, ["submitted", "sending"]),
+            ),
+          );
+      } catch (compensation) {
+        if (
+          err instanceof AppError &&
+          err.code === ErrorCode.MAILER_POST_FAILED
+        ) {
+          throw new AppError(ErrorCode.MAILER_POST_FAILED, {
+            ...err.context,
+            compensationCause:
+              compensation instanceof Error
+                ? compensation.name
+                : String(compensation),
+          });
+        }
+      }
       throw err;
     }
     await db

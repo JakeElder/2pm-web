@@ -8,6 +8,7 @@ import {
   EmailDelivery,
   EMAIL_STATUS_CHANNEL,
 } from "../../../lib/email-delivery";
+import { logFailure, withFailureBoundary } from "../../../lib/failure";
 import { Logger } from "../../../lib/log";
 import { EmailEvent } from "../../../lib/schemas";
 import { Session } from "../../../lib/session";
@@ -22,30 +23,40 @@ export const POST = async (req: Request) => {
   ) {
     return new Response("unauthorized", { status: 401 });
   }
-  const body: unknown = await req.json().catch(() => null);
-  if (!Value.Check(EmailEvent, body)) {
-    return new Response("bad request", { status: 400 });
-  }
-  const at = new Date(body.at);
-  const id = body.tag.slice(body.tag.lastIndexOf(":") + 1);
-  if (Number.isNaN(at.getTime()) || !isUuid(id)) {
-    return new Response("bad request", { status: 400 });
-  }
-  const result = await EmailDelivery.recordEvent(db, id, body.event, at);
-  if (result === "unknown") {
-    return new Response("unknown tag", { status: 404 });
-  }
-  Logger.event("email.delivery.received", {
-    tag: body.tag,
-    state: body.event,
-    result,
+  return withFailureBoundary("email.delivery.receive", async () => {
+    const body: unknown = await req.json().catch(() => null);
+    if (!Value.Check(EmailEvent, body)) {
+      return new Response("bad request", { status: 400 });
+    }
+    const at = new Date(body.at);
+    const id = body.tag.slice(body.tag.lastIndexOf(":") + 1);
+    if (Number.isNaN(at.getTime()) || !isUuid(id)) {
+      return new Response("bad request", { status: 400 });
+    }
+    const result = await EmailDelivery.recordEvent(db, id, body.event, at);
+    if (result === "unknown") {
+      Logger.event("email.delivery.rejected", {
+        tag: body.tag,
+        reason: "unknown_tag",
+      });
+      return new Response("unknown tag", { status: 404 });
+    }
+    Logger.event("email.delivery.received", {
+      tag: body.tag,
+      state: body.event,
+      result,
+    });
+    return new Response(null, { status: 204 });
   });
-  return new Response(null, { status: 204 });
 };
 
 export const GET = async (req: Request) => {
   const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
-  const { id: sessionId } = await Session.ensure(db, presented);
+  const resolved = await withFailureBoundary("email.delivery.stream", () =>
+    Session.ensure(db, presented),
+  );
+  if (resolved instanceof Response) return resolved;
+  const { id: sessionId } = resolved;
   const enc = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
@@ -87,7 +98,14 @@ export const GET = async (req: Request) => {
         if (!closed) controller.enqueue(enc.encode(": ping\n\n"));
       }, 25_000);
       req.signal.addEventListener("abort", close);
-      const snap = await EmailDelivery.latestForSession(db, sessionId);
+      let snap: Awaited<ReturnType<typeof EmailDelivery.latestForSession>>;
+      try {
+        snap = await EmailDelivery.latestForSession(db, sessionId);
+      } catch (err) {
+        logFailure(err);
+        close();
+        return;
+      }
       if (!snap) {
         close();
         return;

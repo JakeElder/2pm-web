@@ -1,5 +1,6 @@
 import { Type, type Static } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
+import { AppError, ErrorCode } from "./errors";
 import { Merkle, Proof } from "./merkle";
 import { RootsCache } from "./roots";
 import { Script } from "./script";
@@ -21,11 +22,23 @@ export type SignedClaim = Claim & { script: string; sig: string };
 
 export class Teller {
   private static async fetchClaim(tellerUrl: string): Promise<Claim> {
-    const res = await fetch(`${tellerUrl}/claim`);
-    if (!res.ok) {
-      throw new Error(`teller claim: HTTP ${res.status}`);
+    const url = `${tellerUrl}/claim`;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) {
+        throw new AppError(ErrorCode.TELLER_CLAIM_FAILED, {
+          url,
+          status: res.status,
+        });
+      }
+      return Value.Decode(Claim, await res.json());
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      throw new AppError(ErrorCode.TELLER_CLAIM_FAILED, {
+        url,
+        cause: String(err),
+      });
     }
-    return Value.Decode(Claim, await res.json());
   }
 
   static async claim(source: ClaimSource): Promise<Claim> {
@@ -36,7 +49,9 @@ export class Teller {
     }
     RootsCache.clear();
     if (!Merkle.verify(claim.addr, claim.proof, await roots())) {
-      throw new Error("claim failed merkle verification");
+      throw new AppError(ErrorCode.CLAIM_VERIFICATION_FAILED, {
+        cause: "claim failed merkle verification",
+      });
     }
     return claim;
   }
@@ -46,10 +61,16 @@ export class Teller {
     armoredKey: string,
   ): Promise<SignedClaim> {
     const claim = await Teller.claim(source);
-    return {
-      ...claim,
-      script: Script.fromAddress(claim.addr).toString("hex"),
-      sig: await Sign.claim(armoredKey, claim.addr),
-    };
+    try {
+      return {
+        ...claim,
+        script: Script.fromAddress(claim.addr).toString("hex"),
+        sig: await Sign.claim(armoredKey, claim.addr),
+      };
+    } catch (err) {
+      throw new AppError(ErrorCode.CLAIM_SIGNING_FAILED, {
+        cause: String(err),
+      });
+    }
   }
 }

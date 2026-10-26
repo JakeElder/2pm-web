@@ -15,6 +15,31 @@ const ENV = {
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector",
 };
 
+test("the process backstop logs an unhandled rejection and exits nonzero", () => {
+  const proc = Bun.spawnSync(
+    [
+      "bun",
+      "--bun",
+      "--preload",
+      "./src/instrument.ts",
+      "-e",
+      "Promise.reject(new Error('boom'))",
+    ],
+    {
+      cwd: `${import.meta.dir}/..`,
+      env: { ...process.env, ...ENV, NODE_ENV: "test" },
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+  );
+  const stdout = proc.stdout.toString();
+  expect(proc.stderr.toString()).toBe("");
+  expect(proc.exitCode).toBe(1);
+  expect(stdout).toContain(EVENTS["process.promise.rejected"].message);
+  expect(stdout).toContain("process.promise.rejected");
+  expect(stdout).toContain("boom");
+});
+
 test("Logger.event emits through pino with the registered level and fields", () => {
   const script = `
     const { Logger } = await import("./src/lib/log.ts");

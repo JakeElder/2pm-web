@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import * as openpgp from "openpgp";
+import { ErrorCode } from "../src/lib/errors";
 import { Teller } from "../src/lib/teller";
 import { RootsCache } from "../src/lib/roots";
 
@@ -76,7 +77,10 @@ describe("Teller.claim", () => {
 
   test("throws when teller fails", async () => {
     tellerRes = () => new Response(null, { status: 500 });
-    expect(Teller.claim(SOURCE)).rejects.toThrow("500");
+    await expect(Teller.claim(SOURCE)).rejects.toMatchObject({
+      code: ErrorCode.TELLER_CLAIM_FAILED,
+      context: { status: 500 },
+    });
   });
 
   test("throws on a bad claim shape", async () => {
@@ -92,7 +96,9 @@ describe("Teller.claim", () => {
       new Response(JSON.stringify(["00".repeat(32)]), {
         status: 200,
       });
-    expect(Teller.claim(SOURCE)).rejects.toThrow("merkle");
+    await expect(Teller.claim(SOURCE)).rejects.toMatchObject({
+      code: ErrorCode.CLAIM_VERIFICATION_FAILED,
+    });
     expect(rootsCalls).toBe(2);
   });
 
@@ -129,6 +135,8 @@ describe("Teller.claimSigned", () => {
       new Response(JSON.stringify(["00".repeat(32)]), {
         status: 200,
       });
-    expect(Teller.claimSigned(SOURCE, armoredKey)).rejects.toThrow("merkle");
+    await expect(Teller.claimSigned(SOURCE, armoredKey)).rejects.toMatchObject({
+      code: ErrorCode.CLAIM_VERIFICATION_FAILED,
+    });
   });
 });

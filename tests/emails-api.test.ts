@@ -5,6 +5,7 @@ import { t } from "../src/lib/i18n/t";
 
 let calls: { sessionId: string; address: string }[];
 let impl: () => Promise<void>;
+let sessionError: unknown;
 let logs: { level: string; fields: Record<string, unknown>; msg: string }[];
 
 mock.module("../src/lib/db", () => ({ db: null }));
@@ -28,6 +29,7 @@ mock.module("../src/lib/session", () => ({
   Session: class {
     static readonly COOKIE = "2pm_session_id";
     static async ensure(): Promise<{ id: string }> {
+      if (sessionError) throw sessionError;
       return { id: "test-session" };
     }
   },
@@ -61,6 +63,7 @@ describe("POST /emails", () => {
   beforeEach(() => {
     calls = [];
     impl = () => Promise.resolve();
+    sessionError = undefined;
     logs = [];
   });
 
@@ -105,6 +108,23 @@ describe("POST /emails", () => {
         "event.name": "email.submission.failed",
         err: ErrorCode.MAILER_POST_FAILED,
         url: "http://test-mailer/send",
+      },
+    });
+  });
+
+  test("maps a session database failure to a generic 500", async () => {
+    sessionError = new AppError(ErrorCode.DB_OPERATION_FAILED, {
+      operation: "session.ensure",
+      cause: "Error",
+    });
+    const res = await post({ email: "jake@2pm.io" });
+    expect(res.status).toBe(500);
+    expect(calls).toHaveLength(0);
+    expect(logs[0]).toMatchObject({
+      fields: {
+        "event.name": "server.request.failed",
+        code: ErrorCode.DB_OPERATION_FAILED,
+        operation: "session.ensure",
       },
     });
   });

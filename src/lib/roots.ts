@@ -1,22 +1,34 @@
 import memoize, { type CacheItem } from "memoize";
 import { Value } from "@sinclair/typebox/value";
+import { AppError, ErrorCode } from "./errors";
 import { Roots } from "./merkle";
 
 export class RootsCache {
   private static cache = new Map<string, CacheItem<Promise<Roots>>>();
 
   static async fetch(url: string, pat: string): Promise<Roots> {
-    const res = await fetch(url, {
-      headers: {
-        authorization: `Bearer ${pat}`,
-        accept: "application/vnd.github.raw+json",
-        "x-github-api-version": "2022-11-28",
-      },
-    });
-    if (!res.ok) {
-      throw new Error(`roots fetch: HTTP ${res.status}`);
+    try {
+      const res = await fetch(url, {
+        headers: {
+          authorization: `Bearer ${pat}`,
+          accept: "application/vnd.github.raw+json",
+          "x-github-api-version": "2022-11-28",
+        },
+      });
+      if (!res.ok) {
+        throw new AppError(ErrorCode.ROOTS_FETCH_FAILED, {
+          url,
+          status: res.status,
+        });
+      }
+      return Value.Decode(Roots, await res.json());
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      throw new AppError(ErrorCode.ROOTS_FETCH_FAILED, {
+        url,
+        cause: String(err),
+      });
     }
-    return Value.Decode(Roots, await res.json());
   }
 
   static get = memoize(
