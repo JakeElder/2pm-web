@@ -1,68 +1,255 @@
 # 2pm-web
 
-2pm web app (waku + bun).
+Consumer web app for 2pm, built with Waku, React, Bun, drizzle, and
+node-postgres. It has two product flows:
 
-CI: Gitea Actions on a self-hosted host-mode runner builds + pushes the
-image to the gitea OCI registry and bumps the chart tag. CD: Argo CD (k3s,
-ovh-sg-1) syncs the chart from this repo - pull model, CI never touches
-the cluster (the release push fires a gitea webhook; argo refreshes +
-auto-syncs).
+- Request a six-digit email verification code and follow the send's delivery
+  state live. Code submission and verification are a later unit.
+- Claim a teller-issued pool address, verify its merkle proof against the
+  pinned sctk-verify roots, and clearsign it with the service PGP key.
+
+The app renders email templates and submits them to `infra-mail-producer`.
+Delivery events arrive through `infra-mail-hooks`; this app owns per-send
+state, while suppression is producer-side.
+
+## Development
+
+Prerequisites: Bun, Docker, PostgreSQL 18, and access to the dev secrets and
+private gitea npm registry.
+
+```bash
+set -a; source <(pass show env/2pm-web/dev); set +a
+bun install
+bun run db:push
+bun run dev
+```
+
+`NPM_READ_TOKEN` from that environment authorizes `@infra` package installs.
+The dev database is the local `2pm-web-postgres` Docker container; its data
+directory is gitignored. Schema uses db-minted `uuidv7()` ids, hence pg18.
+`db:push` is the current schema-apply path; `db:generate` and `db:migrate`
+are available for the future migrations workflow.
+
+Useful commands:
+
+| Command             | Purpose                                           |
+| ------------------- | ------------------------------------------------- |
+| `bun run dev`       | Dev server on port 3000, with the otel preload    |
+| `bun run build`     | Production Waku build                             |
+| `bun run start`     | Production server; the image listens on port 8080 |
+| `bun test`          | Unit and route tests                              |
+| `bun run typecheck` | Strict TypeScript check, including tests          |
+| `bun run format`    | Prettier over `src` and `tests`                   |
+| `bun run check-env` | Print the masked environment report               |
+
+`check-env --strict` exits nonzero on invalid env; setting `CI` enables the
+same gate when the command is invoked.
+
+## Application shape
+
+Waku serves pages from `src/pages` and raw `Request` handlers from
+`src/pages/_api`. Route paths strip the first `_api` segment:
+
+| Surface                  | Contract                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| `POST /emails`           | Validate, create a send, and return 202 once the producer accepts it                    |
+| `POST /api/email-events` | Bearer-authenticated delivery webhook; 204 for applied or stale, 404 for an unknown tag |
+| `GET /api/email-events`  | Session-scoped SSE stream of the latest verification send                               |
+| `GET /claim`             | SU-only verified and signed address claim                                               |
+| `GET /healthz`           | Probe-only health response                                                              |
+
+Responses are terse text or empty bodies. Client-safe failure messages come
+from the error registry; internal details stay in telemetry.
+
+The numbered hono middleware chain is `00-log -> 01-su -> 02-gate ->
+03-session`. The gate is intentionally open pre-launch; `/claim` checks SU
+itself. Pages that depend on middleware or auth use `render: "dynamic"`
+because static assets bypass middleware. `_api` handlers receive a raw
+Request rather than the hono context, so they re-resolve sessions from the
+cookie when required.
+
+### Sessions
+
+Every visitor has a session row. Cookie resolution is a single decision
+table: absent/malformed -> mint; unknown uuid -> adopt; live -> reuse;
+expired -> mint. Expired ids are never resurrected, adopt races are safe,
+and a database outage never silently mints a replacement. Cookies are
+HttpOnly, SameSite=Lax, and Secure in production, written after `next()`
+because rendering can replace the Response. Probes and webhooks mint none.
+
+### Email send lifecycle
+
+`Verification.requestCode` upserts the address, inserts one send, stores
+only a sha-256 of the code, and submits the rendered email with correlation
+tag `2pm-web:verification:<emailId>`. The four-table model separates
+sessions, address identity, sends, and verification mechanics. Send states
+are `submitted`, `sending`, `sent`, and `failed`, forward-only by rank;
+both writers guard against regression and terminal states are final.
+
+Webhook update and `pg_notify` commit in one transaction. SSE LISTENs
+before its snapshot so no transition falls between them. The session, not
+an id on the wire, selects the streamed send. Streams deduplicate by rank,
+close on terminal states, and heartbeat while idle.
+
+### Address claims
+
+`Teller.claimSigned` keeps fetch -> verify -> sign in one place. External
+responses are TypeBox-decoded, the script derives from the address itself,
+and the proof must land on a pinned root. Failed root fetches are evicted;
+failed verification retries once with fresh roots. An unverifiable claim
+is never signed.
+
+## Library conventions
+
+- `src/lib` uses stateless classes as static-only namespaces. Database
+  handles are injected as the first argument so tests and transactions use
+  the same shape; there is no DI container.
+- TypeBox validates external input at the boundary. Request bodies, webhook
+  payloads, teller responses, and roots are not trusted by shape alone.
+- `createRequire` is deliberate for pg and pino so otel patches the real CJS
+  modules, and for the template render stack to escape Vite's RSC export
+  conditions. Do not replace these seams with static imports casually.
+- Registry modules own cross-cutting contracts. Add events, error codes,
+  and env keys there rather than creating parallel conventions at call
+  sites.
 
 ## Config
 
-Env-only (envalid, src/lib/config.ts). Required in every environment:
+`src/lib/env.ts` is the single declaration site. `SPEC` combines envalid
+validators with per-key maskers; runtime validation and display therefore
+cannot drift apart. `src/lib/config.ts` performs fail-fast validation.
+
+Required in every environment:
 
 - `PG_DSN`
 - `COOKIE_SECURE`
-- `MAILER_URL`
-- `MAILER_TOKEN`
-- `EMAIL_EVENTS_TOKEN`
 - `TELLER_URL`
 - `SCTK_VERIFY_ROOT_JSON_URL`
 - `SCTK_VERIFY_GITHUB_PAT`
+- `MAILER_URL`
+- `MAILER_TOKEN`
+- `EMAIL_EVENTS_TOKEN`
 - `X_2PM_WEB_SU_TOKEN`
 - `X_2PM_WEB_PRIVATE_KEY_B64`
 - `OTEL_EXPORTER_OTLP_ENDPOINT`
 
-Optional (defaulted):
+Optional, with defaults:
 
-- `LOG_LEVEL` - info
-- `LOG_PRETTY` - false
-- `OTEL_ENABLED` - false (stdout-only logs, no spans)
-- `OTEL_SERVICE_NAME` - `2pm-web`
+| Key                        | Default   |
+| -------------------------- | --------- |
+| `LOG_LEVEL`                | `info`    |
+| `PORT`                     | `3000`    |
+| `OTEL_ENABLED`             | `false`   |
+| `OTEL_SERVICE_NAME`        | `2pm-web` |
+| `OTEL_RESOURCE_ATTRIBUTES` | empty     |
 
-Dev: `set -a; source <(pass show env/2pm-web/dev); set +a; bun run dev`.
-`NPM_READ_TOKEN` (gitea npm read) is needed at install time for the private
-`@infra` scope (bunfig.toml).
+Invalid env renders a masked table and exits before the server starts.
+`bun run check-env` prints the same report on demand, and every boot logs
+it. DSN passwords are replaced with `****`; tokens show only `[set, N
+chars]`. Filled squares mark explicit values and empty squares mark
+defaults. `OTEL_RESOURCE_ATTRIBUTES` is consumed by the otel SDK, not app
+code; it appears here so its value and provenance are visible.
 
-## Logging
+Only secret-bearing values belong in the `web-env` Secret, including
+credentialed URLs. Plain config lives in chart values. The deployment uses
+one `secretKeyRef` per required key instead of `envFrom`, making the env
+contract and any missing key visible in the manifest.
 
-pino to stdout via `Logger` (src/lib/log.ts). JSON everywhere by default;
-`LOG_PRETTY=true` opts into human output (dev). Request lines (method,
-path, status, ms, su) log at debug - silent at the default info level,
-`LOG_LEVEL=debug` restores them. `/healthz` is skipped. Headers are never
-logged. Operational failures throw `AppError` (src/lib/errors.ts): message
-is a greppable `ErrorCode`, facts live in `context` (urls, statuses -
-never tokens), routes spread context into the warn line.
+## Logging and events
 
-## Tracing
+One logical record has two destinations: human-readable pino-pretty on
+stdout, and a structured OTLP record with source severity and active trace
+context. pino loads through `createRequire` and initializes lazily so the
+preloaded SDK can patch it before first use.
 
-OTLP/HTTP to the collector gateway, gated on `OTEL_ENABLED` (off in dev).
-The SDK boots via `bun --preload ./src/instrument.ts` (dev/start scripts),
-registering before vite loads any app module; `src/lib/otel.ts` holds the
-no-op-until-registered tracer and `wrapFetch` (CLIENT spans for outbound
-fetch - bun's fetch is a native builtin no module instrumentation can see).
-pg is auto-instrumented (`PgInstrumentation`, requireParentSpan); the db
-driver is node-postgres loaded via createRequire so the patch engages
-(src/lib/db/index.ts). Span names: lowercase, dots for namespacing, dashes
-for multi-word components (`emails.request-code`).
+Operational lines use `Logger.debug/info/warn/error`; request lines are
+debug-level, skip `/healthz`, and never include headers. Named occurrences
+use the registry instead:
+
+```ts
+Logger.event("email.submission.accepted", { emailId });
+```
+
+`src/lib/events.ts` defines each event's level, message, and exact payload.
+Names are low-cardinality dot-separated snake_case:
+`domain.entity.action-or-outcome`, with one meaning and schema per name.
+Span names are separate operation labels, for example
+`emails.request-code`.
+
+Payloads carry opaque handles and operational facts only. In this app,
+addresses, message contents, codes, tokens, and keys never enter telemetry.
+Correlate an `emailId` with its address through the access-controlled
+database. New payload fields receive the same PII review as new names.
+
+## Failure handling
+
+`src/lib/errors.ts` is the registry of known failure modes. Each `ErrorCode`
+defines its event, HTTP status, client-safe message, and exact non-secret
+context. `AppError` is one generic class, not a hierarchy of subclasses;
+its code is the discriminator and its message is the machine-readable code.
+
+Adapters translate technical failures and do not log them. Database errors
+carry an operation and error class, never SQL or parameter values.
+`src/lib/failure.ts` owns the boundary:
+
+- `withFailureBoundary` opens a span, records the exception, sets `ERROR`,
+  and emits one event inside that span.
+- `failureResponse` returns the registered status and client message.
+- `logFailure` covers non-HTTP boundaries such as the claim page.
+- Unknown failures emit `server.request.failed` and return a generic 500.
+
+One failure has one owner and one event, not a log at every layer. If a
+compensation also fails, the original error remains primary and carries
+`compensationCause` as secondary context.
+
+## Tracing and runtime recovery
+
+`src/instrument.ts` preloads the SDK, context manager, and W3C propagator
+before Waku loads app modules. With `OTEL_ENABLED=true`, traces and logs
+ship over OTLP/HTTP. `src/lib/otel.ts` wraps native Bun fetch for CLIENT
+spans and `traceparent` injection; pg uses `requireParentSpan` so
+background queries stay out of request traces.
+
+Resources include `service.name`, `deployment.environment.name` from
+`NODE_ENV`, and `oo.stream=apps`. Detectors run host, process, then env, so
+`OTEL_RESOURCE_ATTRIBUTES` wins (for example `host.name=m5.local`).
+OpenObserve renders dotted fields with underscores.
+
+Background resources own recovery: pool errors are logged without
+crashing, and LISTEN connections reconnect with non-throwing cleanup.
+Uncaught exceptions and unhandled rejections emit one fatal event, flush
+the SDK, and exit nonzero.
+
+## Tests
+
+Tests are env-independent and database-free, using drizzle fakes and
+module-boundary mocks. `mock.module` registrations are process-global, so
+factories must satisfy every consumer. The global otel provider has one
+registration site; logger and process-fatal behavior uses isolated child
+processes. CI runs frozen install, tests, and typecheck in the pinned Bun
+image. Run `bun run format` before committing.
+
+## Image and release
+
+The two-stage Dockerfile has three important sync contracts:
+
+- Build ARG placeholders satisfy config while Waku evaluates page modules;
+  they track `SPEC` and never reach the runtime image.
+- The runtime preload runs from source, so its Dockerfile COPY list tracks
+  `src/instrument.ts`'s import graph.
+- `bunfig.toml` and `NPM_READ_TOKEN` are present for both installs.
+
+CI verifies, computes the next version from conventional commits, builds
+and pushes the image, then updates the changelog and chart tag. The image
+exists before git can reference it. Release commits use `[skip ci]`; their
+push triggers Argo CD's refresh and auto-sync. CI never mutates the
+cluster directly.
 
 ## Comments
 
-TSDoc on exported classes and members; `//` line comments for inline
-notes. Doc blocks state present-tense invariants the code cannot say
-(branch tables, security contracts, why-nots) - never history, never
-signature restating. `@param` only when it adds semantics, `@throws`
-contracts where they exist, at most one `@example` per lib. Types live at
-module level with a one-line doc each; class-static libs close their doc
-block with the static-only-namespace note.
+TSDoc documents exported classes and members; `//` comments cover inline
+notes. Doc blocks state present-tense invariants the code cannot express:
+branch tables, security contracts, and why-nots, not history or signature
+restating. `@param` and `@throws` appear only when they add semantics.
+Detailed payload shapes and operational mechanics belong in these code
+comments and the registries, not duplicated here.
