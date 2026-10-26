@@ -2,8 +2,8 @@ import { SpanStatusCode } from "@opentelemetry/api";
 import { Value } from "@sinclair/typebox/value";
 import { parse } from "hono/utils/cookie";
 import { db } from "../../lib/db";
+import { failureResponse } from "../../lib/failure";
 import { CreateEmail } from "../../lib/schemas";
-import { AppError } from "../../lib/errors";
 import { Logger } from "../../lib/log";
 import { Session } from "../../lib/session";
 import { tracer } from "../../lib/otel";
@@ -19,31 +19,23 @@ export const POST = async (req: Request) => {
   // the session from the cookie (reuse branch: one select, no cookie write)
   const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
   const { id: sessionId } = await Session.ensure(db, presented);
-  try {
-    await tracer.startActiveSpan("emails.request-code", async (span) => {
-      try {
-        const { emailId } = await Verification.requestCode(
-          db,
-          sessionId,
-          body.email,
-        );
-        span.setAttribute("email.id", emailId);
-        Logger.event("email.submission.accepted", { emailId });
-      } catch (err) {
-        span.recordException(err as Error);
-        span.setStatus({ code: SpanStatusCode.ERROR });
-        // inside the span so the line carries the trace context
-        Logger.event("email.submission.failed", {
-          err: String(err),
-          ...(err instanceof AppError ? err.context : {}),
-        });
-        throw err;
-      } finally {
-        span.end();
-      }
-    });
-  } catch {
-    return new Response("send failed", { status: 502 });
-  }
-  return new Response(null, { status: 202 });
+  return tracer.startActiveSpan("emails.request-code", async (span) => {
+    try {
+      const { emailId } = await Verification.requestCode(
+        db,
+        sessionId,
+        body.email,
+      );
+      span.setAttribute("email.id", emailId);
+      Logger.event("email.submission.accepted", { emailId });
+      return new Response(null, { status: 202 });
+    } catch (err) {
+      span.recordException(err as Error);
+      span.setStatus({ code: SpanStatusCode.ERROR });
+      // inside the span so the line carries the trace context
+      return failureResponse(err);
+    } finally {
+      span.end();
+    }
+  });
 };

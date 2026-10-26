@@ -33,6 +33,12 @@ export const EVENTS = {
     message: "email submission failed",
     payload: {} as { err: string } & Partial<AppErrorContext>,
   },
+  /** An unexpected request failure; details stay out of the client response. */
+  "server.request.failed": {
+    level: "error",
+    message: "request failed",
+    payload: {} as { err: string },
+  },
   /** The claim page could not sign its payload with the configured key. */
   "email.claim.failed": {
     level: "error",
