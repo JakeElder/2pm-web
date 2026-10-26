@@ -6,6 +6,12 @@ type EventDefinition = {
   payload: object;
 };
 
+type FailurePayload = {
+  err: string;
+  code?: string;
+  operation?: string;
+} & Partial<AppErrorContext>;
+
 /**
  * The logging event taxonomy. Each entry is the complete contract for one
  * OTel event.name: severity, human message, and exact structured payload.
@@ -31,19 +37,43 @@ export const EVENTS = {
   "email.submission.failed": {
     level: "error",
     message: "email submission failed",
-    payload: {} as { err: string } & Partial<AppErrorContext>,
+    payload: {} as FailurePayload,
   },
   /** An unexpected request failure; details stay out of the client response. */
   "server.request.failed": {
     level: "error",
     message: "request failed",
+    payload: {} as FailurePayload,
+  },
+  /** A background pg pool client failed; the pool remains available. */
+  "database.pool.failed": {
+    level: "error",
+    message: "database pool client failed",
     payload: {} as { err: string },
   },
-  /** The claim page could not sign its payload with the configured key. */
+  /** The dedicated LISTEN connection failed or could not be established. */
+  "database.listener.failed": {
+    level: "error",
+    message: "database listener failed",
+    payload: {} as { err: string },
+  },
+  /** The dedicated LISTEN connection was restored after a failure. */
+  "database.listener.reconnected": {
+    level: "info",
+    message: "database listener reconnected",
+    payload: {} as Record<string, never>,
+  },
+  /** The claim pipeline failed at fetch, verification, or signing. */
   "email.claim.failed": {
     level: "error",
     message: "claim failed",
-    payload: {} as { err: string },
+    payload: {} as FailurePayload,
+  },
+  /** A verified delivery event referenced an unknown send tag. */
+  "email.delivery.rejected": {
+    level: "warn",
+    message: "email event rejected",
+    payload: {} as { tag: string; reason: "unknown_tag" },
   },
   /** A delivery event was applied or was an idempotent stale redelivery. */
   "email.delivery.received": {
@@ -54,6 +84,18 @@ export const EVENTS = {
       state: "sent" | "failed";
       result: "applied" | "stale";
     },
+  },
+  /** An uncaught exception reached the fatal process backstop. */
+  "process.exception.fatal": {
+    level: "error",
+    message: "uncaught process exception",
+    payload: {} as { err: string },
+  },
+  /** An unhandled rejection reached the fatal process backstop. */
+  "process.promise.rejected": {
+    level: "error",
+    message: "unhandled promise rejection",
+    payload: {} as { err: string },
   },
 } satisfies Record<string, EventDefinition>;
 

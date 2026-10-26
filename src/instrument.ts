@@ -2,7 +2,12 @@ import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { PgInstrumentation } from "@opentelemetry/instrumentation-pg";
 import { PinoInstrumentation } from "@opentelemetry/instrumentation-pino";
-import { resourceFromAttributes } from "@opentelemetry/resources";
+import {
+  envDetector,
+  hostDetector,
+  processDetector,
+  resourceFromAttributes,
+} from "@opentelemetry/resources";
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { wrapFetch } from "./lib/otel";
 import { config } from "./lib/config";
@@ -15,10 +20,11 @@ import { Logger } from "./lib/log";
 // global provider, ALS context manager, and W3C propagator - all three are
 // required for inject/extract to work. Export failures are silent without
 // a diag logger.
+let sdk: NodeSDK | undefined;
 if (config.OTEL_ENABLED) {
   diag.setLogger(new DiagConsoleLogger(), DiagLogLevel.ERROR);
   wrapFetch();
-  new NodeSDK({
+  sdk = new NodeSDK({
     resource: resourceFromAttributes({
       "service.name": config.OTEL_SERVICE_NAME,
       "deployment.environment.name": process.env.NODE_ENV ?? "development",
@@ -26,6 +32,9 @@ if (config.OTEL_ENABLED) {
       // contract); unstamped signals would land in the default catch-all
       "oo.stream": "apps",
     }),
+    // Later detectors win: env last so OTEL_RESOURCE_ATTRIBUTES overrides
+    // host.name without discarding detected host/process metadata.
+    resourceDetectors: [hostDetector, processDetector, envDetector],
     traceExporter: new OTLPTraceExporter({
       url: `${config.OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces`,
     }),
@@ -37,12 +46,39 @@ if (config.OTEL_ENABLED) {
       new PgInstrumentation({ requireParentSpan: true }),
       new PinoInstrumentation(),
     ],
-  }).start();
+  });
+  sdk.start();
   Logger.info(
     { endpoint: config.OTEL_EXPORTER_OTLP_ENDPOINT },
     "otel traces enabled",
   );
 }
+
+let fatalStarted = false;
+const fatal = (
+  event: "process.exception.fatal" | "process.promise.rejected",
+  err: unknown,
+): void => {
+  if (fatalStarted) return;
+  fatalStarted = true;
+  process.exitCode = 1;
+  const timeout = setTimeout(() => process.exit(1), 3_000);
+  const done = () => {
+    clearTimeout(timeout);
+    process.exit(1);
+  };
+  try {
+    Logger.event(event, { err: String(err) });
+  } catch {
+    // the fatal path must still exit if logging itself is broken
+  }
+  if (sdk) void sdk.shutdown().then(done, done);
+  else setTimeout(done, 25);
+};
+process.on("uncaughtException", (err) => fatal("process.exception.fatal", err));
+process.on("unhandledRejection", (err) =>
+  fatal("process.promise.rejected", err),
+);
 
 // The boot line, carrying the masked env summary (an invalid env never gets
 // this far: lib/config renders the table and exits at import). waku's own

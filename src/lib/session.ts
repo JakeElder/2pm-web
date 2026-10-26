@@ -2,6 +2,7 @@ import { eq, type InferSelectModel as Row } from "drizzle-orm";
 import { validate as isUuid } from "uuid";
 import type { Db } from "./db";
 import { sessions } from "./db/schema";
+import { databaseError } from "./errors";
 
 export type SessionRow = Row<typeof sessions>;
 export type SessionVariables = { sessionId: string };
@@ -102,19 +103,23 @@ export class Session {
     db: Db,
     presented: string | undefined,
   ): Promise<{ id: string }> {
-    const existing =
-      presented && isUuid(presented)
-        ? await Session.retrieve(db, presented)
-        : null;
-    const decision = Session.decide(presented, existing);
-    if (decision.kind === "reuse") {
-      return { id: decision.id };
+    try {
+      const existing =
+        presented && isUuid(presented)
+          ? await Session.retrieve(db, presented)
+          : null;
+      const decision = Session.decide(presented, existing);
+      if (decision.kind === "reuse") {
+        return { id: decision.id };
+      }
+      const expiresAt = new Date(Date.now() + Session.TTL_MS);
+      const id = await Session.insert(db, {
+        id: decision.kind === "adopt" ? decision.id : undefined,
+        expiresAt,
+      });
+      return { id };
+    } catch (err) {
+      throw databaseError("session.ensure", err);
     }
-    const expiresAt = new Date(Date.now() + Session.TTL_MS);
-    const id = await Session.insert(db, {
-      id: decision.kind === "adopt" ? decision.id : undefined,
-      expiresAt,
-    });
-    return { id };
   }
 }

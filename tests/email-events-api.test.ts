@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { emails } from "../src/lib/db/schema";
+import { EVENTS, type EventName } from "../src/lib/events";
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
@@ -14,6 +15,8 @@ let updateSets: Record<string, unknown>[];
 let notifies: unknown[];
 let snapshotRows: { id: string; state: string }[];
 let notify: ((payload: string) => void) | null;
+let transactionError: Error | null;
+let logs: { level: string; fields: Record<string, unknown>; msg: string }[];
 
 // Field supersets: module mocks can leak across files in one bun process,
 // so a factory must satisfy every consumer if it wins the registry.
@@ -32,7 +35,14 @@ mock.module("../src/lib/log", () => ({
     static info(): void {}
     static warn(): void {}
     static error(): void {}
-    static event(): void {}
+    static event(name: EventName, fields: object): void {
+      const def = EVENTS[name];
+      logs.push({
+        level: def.level,
+        fields: { "event.name": name, ...fields },
+        msg: def.message,
+      });
+    }
   },
 }));
 // The real Session and EmailDelivery run against this fake drizzle
@@ -54,30 +64,34 @@ mock.module("../src/lib/db", () => ({
           : { where: () => Promise.resolve([LIVE]) },
     }),
     transaction: (cb: (tx: unknown) => Promise<unknown>) =>
-      cb({
-        select: () => ({
-          from: () => ({
-            innerJoin: () => ({
-              where: (w: unknown) => {
-                txWhereParams.push(new PgDialect().sqlToQuery(w as SQL).params);
-                return { for: () => Promise.resolve(txRows) };
-              },
+      transactionError
+        ? Promise.reject(transactionError)
+        : cb({
+            select: () => ({
+              from: () => ({
+                innerJoin: () => ({
+                  where: (w: unknown) => {
+                    txWhereParams.push(
+                      new PgDialect().sqlToQuery(w as SQL).params,
+                    );
+                    return { for: () => Promise.resolve(txRows) };
+                  },
+                }),
+              }),
             }),
-          }),
-        }),
-        update: () => ({
-          set: (s: Record<string, unknown>) => ({
-            where: () => {
-              updateSets.push(s);
+            update: () => ({
+              set: (s: Record<string, unknown>) => ({
+                where: () => {
+                  updateSets.push(s);
+                  return Promise.resolve();
+                },
+              }),
+            }),
+            execute: (s: unknown) => {
+              notifies.push(s);
               return Promise.resolve();
             },
           }),
-        }),
-        execute: (s: unknown) => {
-          notifies.push(s);
-          return Promise.resolve();
-        },
-      }),
   },
   listen: (_channel: string, cb: (payload: string) => void) => {
     notify = cb;
@@ -108,6 +122,8 @@ beforeEach(() => {
   notifies = [];
   snapshotRows = [];
   notify = null;
+  transactionError = null;
+  logs = [];
 });
 
 describe("POST /api/email-events", () => {
@@ -144,6 +160,27 @@ describe("POST /api/email-events", () => {
     expect(updateSets).toHaveLength(0);
     txRows = [];
     expect((await post(valid)).status).toBe(404);
+    expect(logs.at(-1)).toMatchObject({
+      level: "warn",
+      fields: {
+        "event.name": "email.delivery.rejected",
+        reason: "unknown_tag",
+      },
+    });
+  });
+
+  test("maps a database failure to a correlated generic 500", async () => {
+    transactionError = new Error("db down");
+    const res = await post(valid);
+    expect(res.status).toBe(500);
+    expect(logs[0]).toMatchObject({
+      level: "error",
+      fields: {
+        "event.name": "server.request.failed",
+        code: "DB_OPERATION_FAILED",
+        operation: "email-delivery.record-event",
+      },
+    });
   });
 });
 

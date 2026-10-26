@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "./db";
 import { emailAddresses, emails, verificationEmails } from "./db/schema";
 import { Email } from "./email";
+import { AppError, ErrorCode } from "./errors";
 
 /** Email verification codes: minted here, stored hashed, delivered by Email. */
 export class Verification {
@@ -63,15 +64,30 @@ export class Verification {
     } catch (err) {
       // rank-guarded like the webhook writer: a terminal webhook landing
       // first is never regressed by this synchronous transition
-      await db
-        .update(emails)
-        .set({ state: "failed", stateAt: new Date() })
-        .where(
-          and(
-            eq(emails.id, email.id),
-            inArray(emails.state, ["submitted", "sending"]),
-          ),
-        );
+      try {
+        await db
+          .update(emails)
+          .set({ state: "failed", stateAt: new Date() })
+          .where(
+            and(
+              eq(emails.id, email.id),
+              inArray(emails.state, ["submitted", "sending"]),
+            ),
+          );
+      } catch (compensation) {
+        if (
+          err instanceof AppError &&
+          err.code === ErrorCode.MAILER_POST_FAILED
+        ) {
+          throw new AppError(ErrorCode.MAILER_POST_FAILED, {
+            ...err.context,
+            compensationCause:
+              compensation instanceof Error
+                ? compensation.name
+                : String(compensation),
+          });
+        }
+      }
       throw err;
     }
     await db

@@ -20,6 +20,7 @@ let stateSets: Record<string, unknown>[];
 let rendered: { code: string }[];
 let sends: { url: string; init: RequestInit }[];
 let sendRes: () => Response;
+let updateError: Error | null;
 
 mock.module("../src/lib/config", () => ({
   config: {
@@ -63,7 +64,7 @@ const fakeDb = {
     set: (s: Record<string, unknown>) => ({
       where: () => {
         stateSets.push(s);
-        return Promise.resolve();
+        return updateError ? Promise.reject(updateError) : Promise.resolve();
       },
     }),
   }),
@@ -76,6 +77,7 @@ beforeEach(() => {
   stateSets = [];
   rendered = [];
   sends = [];
+  updateError = null;
   sendRes = () => new Response(null, { status: 202 });
   global.fetch = mock((url: unknown, init: unknown) => {
     sends.push({ url: String(url), init: init as RequestInit });
@@ -143,5 +145,21 @@ describe("Verification.requestCode", () => {
       status: 500,
     });
     expect(stateSets).toEqual([{ state: "failed", stateAt: expect.any(Date) }]);
+  });
+
+  test("preserves the mailer failure when the failed-state update also fails", async () => {
+    sendRes = () => new Response("boom", { status: 500 });
+    updateError = new Error("db down");
+    const err = await Verification.requestCode(
+      fakeDb,
+      SESSION_ID,
+      ADDRESS,
+    ).catch((e) => e);
+    expect(err).toBeInstanceOf(AppError);
+    expect(err.code).toBe(ErrorCode.MAILER_POST_FAILED);
+    expect(err.context).toMatchObject({
+      status: 500,
+      compensationCause: "Error",
+    });
   });
 });
