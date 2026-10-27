@@ -9,7 +9,7 @@ import { EmailEvent } from "./schemas";
 import { tokenEquals } from "./su";
 
 export const receiveEmailEvent = async (req: Request) =>
-  withServerBoundary("email.delivery.receive", req, async () => {
+  withServerBoundary("POST /api/email-events", req, async () => {
     if (
       !tokenEquals(
         `Bearer ${config.EMAIL_EVENTS_BEARER_AUTH_TOKEN}`,

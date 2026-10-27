@@ -4,6 +4,7 @@ import {
   SpanKind,
   SpanStatusCode,
   type Span,
+  type SpanOptions,
 } from "@opentelemetry/api";
 import { AppError, ERRORS, type ErrorCode } from "./errors";
 import { t } from "./i18n/t";
@@ -37,8 +38,9 @@ export const failureResponse = (err: unknown): Response => {
 export const withFailureBoundary = <T>(
   name: string,
   work: (span: Span) => Promise<T>,
+  options: SpanOptions = {},
 ): Promise<T | Response> =>
-  tracer.startActiveSpan(name, async (span) => {
+  tracer.startActiveSpan(name, options, async (span) => {
     try {
       return await work(span);
     } catch (err) {
