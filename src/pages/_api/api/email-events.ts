@@ -1,7 +1,4 @@
-import { Value } from "@sinclair/typebox/value";
 import { parse } from "hono/utils/cookie";
-import { validate as isUuid } from "uuid";
-import { config } from "../../../lib/config";
 import { db, listen } from "../../../lib/db";
 import { STATE_RANK, TERMINAL, type EmailState } from "../../../lib/db/schema";
 import {
@@ -9,46 +6,10 @@ import {
   EMAIL_STATUS_CHANNEL,
 } from "../../../lib/email-delivery";
 import { logFailure, withFailureBoundary } from "../../../lib/failure";
-import { Logger } from "../../../lib/log";
-import { EmailEvent } from "../../../lib/schemas";
 import { Session } from "../../../lib/session";
-import { tokenEquals } from "../../../lib/su";
 
-export const POST = async (req: Request) => {
-  if (
-    !tokenEquals(
-      `Bearer ${config.EMAIL_EVENTS_BEARER_AUTH_TOKEN}`,
-      req.headers.get("authorization"),
-    )
-  ) {
-    return new Response("unauthorized", { status: 401 });
-  }
-  return withFailureBoundary("email.delivery.receive", async () => {
-    const body: unknown = await req.json().catch(() => null);
-    if (!Value.Check(EmailEvent, body)) {
-      return new Response("bad request", { status: 400 });
-    }
-    const at = new Date(body.at);
-    const id = body.tag.slice(body.tag.lastIndexOf(":") + 1);
-    if (Number.isNaN(at.getTime()) || !isUuid(id)) {
-      return new Response("bad request", { status: 400 });
-    }
-    const result = await EmailDelivery.recordEvent(db, id, body.event, at);
-    if (result === "unknown") {
-      Logger.event("email.delivery.rejected", {
-        tag: body.tag,
-        reason: "unknown_tag",
-      });
-      return new Response("unknown tag", { status: 404 });
-    }
-    Logger.event("email.delivery.received", {
-      tag: body.tag,
-      state: body.event,
-      result,
-    });
-    return new Response(null, { status: 204 });
-  });
-};
+export const POST = (_req: Request) =>
+  new Response("not found", { status: 404 });
 
 export const GET = async (req: Request) => {
   const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];

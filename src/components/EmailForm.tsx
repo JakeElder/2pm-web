@@ -24,6 +24,7 @@ export const EmailForm = () => {
   const [state, setState] = useState<EmailState | null>(null);
 
   const onSubmit = async (values: FormValues) => {
+    setState("sending");
     const res = await fetch("/emails", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -43,9 +44,19 @@ export const EmailForm = () => {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register("email")} />
-      <button type="submit">{t("email-form.action.submit")}</button>
-      {state && <p>{t(statusKeys[state])}</p>}
+      <input {...register("email")} data-testid="email-address" />
+      <button
+        type="submit"
+        data-testid="email-submit"
+        disabled={state === "sending"}
+      >
+        {t("email-form.action.submit")}
+      </button>
+      {state && (
+        <p role="status" data-testid="email-state" data-state={state}>
+          {t(statusKeys[state])}
+        </p>
+      )}
     </form>
   );
 };

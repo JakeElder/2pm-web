@@ -1,21 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
-import { context, propagation, trace } from "@opentelemetry/api";
-import { W3CTraceContextPropagator } from "@opentelemetry/core";
-import {
-  InMemorySpanExporter,
-  SimpleSpanProcessor,
-  TracerProvider,
-} from "@opentelemetry/sdk-trace";
 import { tracer, wrapFetch } from "../src/lib/otel";
-
-const memory = new InMemorySpanExporter();
-const provider = new TracerProvider({
-  spanProcessors: [new SimpleSpanProcessor({ exporter: memory })],
-});
-trace.setGlobalTracerProvider(provider);
-context.setGlobalContextManager(new AsyncLocalStorageContextManager());
-propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+import { memory, provider } from "./tracing";
 
 let calls: { url: string; headers: Headers }[];
 let responder: () => Response;

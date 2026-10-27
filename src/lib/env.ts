@@ -14,6 +14,7 @@ export const SPEC = {
   MAILER_URL: { validator: str() },
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
+  EMAIL_EVENTS_PORT: { validator: port({ default: 8081 }) },
   X_2PM_WEB_SU_TOKEN: { validator: str(), mask: maskToken },
   X_2PM_WEB_PRIVATE_KEY_B64: { validator: str(), mask: maskToken },
   OTEL_ENABLED: { validator: bool({ default: false }) },

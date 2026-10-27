@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { emails } from "../src/lib/db/schema";
 import { EVENTS, type EventName } from "../src/lib/events";
+import { memory } from "./tracing";
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
@@ -17,6 +19,7 @@ let snapshotRows: { id: string; state: string }[];
 let notify: ((payload: string) => void) | null;
 let transactionError: Error | null;
 let logs: { level: string; fields: Record<string, unknown>; msg: string }[];
+let logSpanIds: (string | undefined)[];
 
 mock.module("../src/lib/config", () => ({
   config: {
@@ -34,6 +37,7 @@ mock.module("../src/lib/log", () => ({
     static warn(): void {}
     static error(): void {}
     static event(name: EventName, fields: object): void {
+      logSpanIds.push(trace.getActiveSpan()?.spanContext().spanId);
       const def = EVENTS[name];
       logs.push({
         level: def.level,
@@ -95,15 +99,18 @@ mock.module("../src/lib/db", () => ({
   },
 }));
 
-const { POST, GET } = await import("../src/pages/_api/api/email-events");
+const { handleInternalEmailEvent, receiveEmailEvent } =
+  await import("../src/lib/email-events-http");
+const { GET, POST } = await import("../src/pages/_api/api/email-events");
 
-const post = (body: unknown, token = "test-token") =>
-  POST(
+const post = (body: unknown, token = "test-token", traceparent?: string) =>
+  receiveEmailEvent(
     new Request("http://test/api/email-events", {
       method: "POST",
       headers: {
         authorization: `Bearer ${token}`,
         "content-type": "application/json",
+        ...(traceparent ? { traceparent } : {}),
       },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
@@ -120,6 +127,8 @@ beforeEach(() => {
   notify = null;
   transactionError = null;
   logs = [];
+  logSpanIds = [];
+  memory.reset();
 });
 
 describe("POST /api/email-events", () => {
@@ -150,6 +159,30 @@ describe("POST /api/email-events", () => {
     expect(notifies).toHaveLength(1);
   });
 
+  test("continues traceparent in a SERVER span with correlated logs", async () => {
+    const traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+    const parentSpanId = "00f067aa0ba902b7";
+    txRows = [{ state: "sending", sessionId: SESSION_ID }];
+
+    await post(valid, "test-token", `00-${traceId}-${parentSpanId}-01`);
+
+    const span = memory
+      .getFinishedSpans()
+      .find((s) => s.name === "email.delivery.receive");
+    expect(span).toBeDefined();
+    expect(span!.kind).toBe(SpanKind.SERVER);
+    expect(span!.parentSpanContext).toMatchObject({
+      traceId,
+      spanId: parentSpanId,
+    });
+    expect(span!.attributes).toMatchObject({
+      "http.request.method": "POST",
+      "http.route": "/api/email-events",
+      "http.response.status_code": 204,
+    });
+    expect(logSpanIds).toEqual([span!.spanContext().spanId]);
+  });
+
   test("answers stale redeliveries 204 and unknown tags 404", async () => {
     txRows = [{ state: "sent", sessionId: SESSION_ID }];
     expect((await post(valid)).status).toBe(204);
@@ -177,6 +210,47 @@ describe("POST /api/email-events", () => {
         operation: "email-delivery.record-event",
       },
     });
+    const span = memory
+      .getFinishedSpans()
+      .find((s) => s.name === "email.delivery.receive");
+    expect(span).toBeDefined();
+    expect(span!.status.code).toBe(SpanStatusCode.ERROR);
+    expect(span!.attributes).toMatchObject({
+      "http.response.status_code": 500,
+    });
+    expect(logSpanIds).toEqual([span!.spanContext().spanId]);
+  });
+});
+
+describe("internal email event listener", () => {
+  test("routes only exact POST webhook requests", async () => {
+    const request = (method: string, path: string) =>
+      new Request(`http://test${path}`, { method });
+
+    expect(
+      (await handleInternalEmailEvent(request("POST", "/api/email-events")))
+        .status,
+    ).toBe(401);
+    expect(
+      (await handleInternalEmailEvent(request("GET", "/api/email-events")))
+        .status,
+    ).toBe(404);
+    expect(
+      (await handleInternalEmailEvent(request("POST", "/api/email-events/")))
+        .status,
+    ).toBe(404);
+    expect(
+      (await handleInternalEmailEvent(request("POST", "/other"))).status,
+    ).toBe(404);
+  });
+});
+
+describe("public email event listener", () => {
+  test("does not accept delivery webhooks", async () => {
+    const res = await POST(
+      new Request("http://test/api/email-events", { method: "POST" }),
+    );
+    expect(res.status).toBe(404);
   });
 });
 
