@@ -13,6 +13,7 @@ import { wrapFetch } from "./lib/otel";
 import { config } from "./lib/config";
 import { buildEnvReport } from "./lib/env";
 import { Logger } from "./lib/log";
+import { closeRuntimeConfig, startRuntimeConfig } from "./lib/runtime-config";
 
 // Preloaded ahead of waku (bun --preload in dev/start): the SDK registers
 // before vite loads any app module. fetch and Bun.serve are bun builtins
@@ -79,6 +80,15 @@ process.on("uncaughtException", (err) => fatal("process.exception.fatal", err));
 process.on("unhandledRejection", (err) =>
   fatal("process.promise.rejected", err),
 );
+process.once("SIGTERM", () => {
+  const timeout = setTimeout(() => process.exit(1), 3_000);
+  void closeRuntimeConfig().finally(() => {
+    clearTimeout(timeout);
+    process.exit(0);
+  });
+});
+
+await startRuntimeConfig();
 
 // The boot line, carrying the masked env summary (an invalid env never gets
 // this far: lib/config renders the table and exits at import). waku's own

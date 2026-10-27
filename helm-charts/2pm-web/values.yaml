@@ -11,6 +11,7 @@ secretEnv:
   - X_2PM_WEB_SU_TOKEN
   - SCTK_VERIFY_GITHUB_PAT
   - PG_DSN
+  - RUNTIME_CONFIG_REDIS_DSN
   - MAIL_PRODUCER_BEARER_AUTH_TOKEN
   - EMAIL_EVENTS_BEARER_AUTH_TOKEN
   - X_2PM_WEB_PRIVATE_KEY_B64
@@ -24,6 +25,8 @@ env:
     value: "http://infra-mail-producer-svc.mail.svc.cluster.local"
   - name: COOKIE_SECURE
     value: "true"
+  - name: RUNTIME_CONFIG_BACKEND
+    value: "redis"
   - name: TZ
     value: "Asia/Bangkok"
   # non-secret otel config lives here; only secret-bearing values go in web-env

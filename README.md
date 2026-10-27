@@ -33,16 +33,16 @@ are available for the future migrations workflow.
 
 Useful commands:
 
-| Command             | Purpose                                           |
-| ------------------- | ------------------------------------------------- |
-| `bun run dev`       | Dev servers on ports 3000 and 8081                |
-| `bun run build`     | Production Waku and internal-listener bundles     |
-| `bun run start`     | Production servers on ports 8080 and 8081         |
-| `bun test`          | Unit and route tests                              |
-| `bun run test:e2e`  | Headless Chromium browser flow                    |
-| `bun run typecheck` | Strict TypeScript check, including tests          |
-| `bun run format`    | Prettier over `src` and `tests`                   |
-| `bun run check-env` | Print the masked environment report               |
+| Command             | Purpose                                       |
+| ------------------- | --------------------------------------------- |
+| `bun run dev`       | Dev servers on ports 3000 and 8081            |
+| `bun run build`     | Production Waku and internal-listener bundles |
+| `bun run start`     | Production servers on ports 8080 and 8081     |
+| `bun test`          | Unit and route tests                          |
+| `bun run test:e2e`  | Headless Chromium browser flow                |
+| `bun run typecheck` | Strict TypeScript check, including tests      |
+| `bun run format`    | Prettier over `src` and `tests`               |
+| `bun run check-env` | Print the masked environment report           |
 
 `check-env --strict` exits nonzero on invalid env; setting `CI` enables the
 same gate when the command is invoked.
@@ -52,13 +52,13 @@ same gate when the command is invoked.
 Waku serves pages from `src/pages` and raw `Request` handlers from
 `src/pages/_api`. Route paths strip the first `_api` segment:
 
-| Surface                  | Contract                                                                                |
-| ------------------------ | --------------------------------------------------------------------------------------- |
-| `POST /emails`           | Validate, create a send, and return 202 once the producer accepts it                    |
+| Surface                       | Contract                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| `POST /emails`                | Validate, create a send, and return 202 once the producer accepts it            |
 | `POST :8081/api/email-events` | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale |
 | `GET /api/email-events`       | Session-scoped SSE stream of the latest verification send                       |
-| `GET /claim`             | SU-only verified and signed address claim                                               |
-| `GET /healthz`           | Probe-only health response                                                              |
+| `GET /claim`                  | SU-only verified and signed address claim                                       |
+| `GET /healthz`                | Probe-only health response                                                      |
 
 The webhook POST runs on a separate same-process listener with no public
 HTTPRoute. Its transactional `pg_notify` drives the public SSE stream.
@@ -67,8 +67,11 @@ Responses are terse text or empty bodies. Client-safe failure messages come
 from the error registry; internal details stay in telemetry.
 
 The numbered hono middleware chain is `00-log -> 01-su -> 02-gate ->
-03-session`. The gate is intentionally open pre-launch; `/claim` checks SU
-itself. Pages that depend on middleware or auth use `render: "dynamic"`
+02-maintenance -> 03-session`. The gate is intentionally open pre-launch;
+`/claim` checks SU itself. Maintenance mode returns `503` with `Retry-After:
+60` and body `maintenance` before session creation. `/healthz` stays open,
+and the separate internal email-events listener remains available. Pages
+that depend on middleware or auth use `render: "dynamic"`
 because static assets bypass middleware. `_api` handlers receive a raw
 Request rather than the hono context, so they re-resolve sessions from the
 cookie when required.
@@ -140,13 +143,22 @@ Required in every environment:
 
 Optional, with defaults:
 
-| Key                        | Default   |
-| -------------------------- | --------- |
-| `LOG_LEVEL`                | `info`    |
-| `PORT`                     | `3000`    |
-| `OTEL_ENABLED`             | `false`   |
-| `OTEL_SERVICE_NAME`        | `2pm-web` |
-| `OTEL_RESOURCE_ATTRIBUTES` | empty     |
+| Key                        | Default                     |
+| -------------------------- | --------------------------- |
+| `LOG_LEVEL`                | `info`                      |
+| `PORT`                     | `3000`                      |
+| `OTEL_ENABLED`             | `false`                     |
+| `OTEL_SERVICE_NAME`        | `2pm-web`                   |
+| `OTEL_RESOURCE_ATTRIBUTES` | empty                       |
+| `RUNTIME_CONFIG_BACKEND`   | `file`                      |
+| `RUNTIME_CONFIG_FILE`      | `./tmp/runtime-config.json` |
+| `RUNTIME_CONFIG_REDIS_DSN` | empty                       |
+
+`RUNTIME_CONFIG_REDIS_DSN` is required only when the backend is `redis`.
+Local development defaults to a JSON file; editing it updates the app without
+Redis. Production uses the read-only `2pm-web` Redis identity. Startup fails
+if initial hydration fails; later backend failures retain the last known good
+values. See `@infra/runtime-config` for the storage and notification contract.
 
 Invalid env renders a masked table and exits before the server starts.
 `bun run check-env` prints the same report on demand, and every boot logs
