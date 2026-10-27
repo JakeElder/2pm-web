@@ -174,6 +174,24 @@ describe("session middleware", () => {
       "http.request.method": "POST",
       "http.route": "/emails",
       "url.path": "/emails",
+      "http.response.status_code": 200,
+    });
+  });
+
+  test("names unknown middleware paths unmatched with the request path", async () => {
+    const res = await app.request("/probe");
+    expect(res.status).toBe(200);
+    const root = memory
+      .getFinishedSpans()
+      .find((span) => span.name === "GET unmatched");
+    expect(root).toBeDefined();
+    expect(root!.kind).toBe(SpanKind.SERVER);
+    expect(root!.parentSpanContext).toBeUndefined();
+    expect(root!.attributes).toMatchObject({
+      "http.request.method": "GET",
+      "http.route": "unmatched",
+      "url.path": "/probe",
+      "http.response.status_code": 200,
     });
   });
 

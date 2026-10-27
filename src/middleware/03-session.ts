@@ -1,4 +1,4 @@
-import { SpanKind } from "@opentelemetry/api";
+import { SpanKind, SpanStatusCode } from "@opentelemetry/api";
 import type { MiddlewareHandler } from "hono";
 import { generateCookie, getCookie } from "hono/cookie";
 import { config } from "../lib/config";
@@ -20,10 +20,14 @@ const session: MiddlewareHandler<{ Variables: SessionVariables }> = async (
   const route = ROUTES.has(c.req.path) ? c.req.path : "unmatched";
   return withFailureBoundary(
     `${c.req.method} ${route}`,
-    async () => {
+    async (span) => {
       const { id } = await Session.ensure(db, presented);
       c.set("sessionId", id);
       await next();
+      span.setAttribute("http.response.status_code", c.res.status);
+      if (c.res.status >= 500) {
+        span.setStatus({ code: SpanStatusCode.ERROR });
+      }
       if (id !== presented) {
         const headers = new Headers(c.res.headers);
         headers.append(
