@@ -20,7 +20,7 @@ import { tokenEquals } from "../../../lib/su";
 export const POST = async (req: Request) => {
   if (
     !tokenEquals(
-      `Bearer ${config.EMAIL_EVENTS_TOKEN}`,
+      `Bearer ${config.EMAIL_EVENTS_BEARER_AUTH_TOKEN}`,
       req.headers.get("authorization"),
     )
   ) {

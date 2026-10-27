@@ -8,8 +8,8 @@ const VALID = {
   SCTK_VERIFY_ROOT_JSON_URL: "https://example.com/roots.json",
   SCTK_VERIFY_GITHUB_PAT: "github_pat_test",
   MAILER_URL: "http://producer",
-  MAILER_TOKEN: "a".repeat(32),
-  EMAIL_EVENTS_TOKEN: "b".repeat(32),
+  MAIL_PRODUCER_BEARER_AUTH_TOKEN: "a".repeat(32),
+  EMAIL_EVENTS_BEARER_AUTH_TOKEN: "b".repeat(32),
   X_2PM_WEB_SU_TOKEN: "c".repeat(32),
   X_2PM_WEB_PRIVATE_KEY_B64: "ZGV2LWtleQ==",
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://10.10.0.141:4318",
@@ -24,7 +24,9 @@ describe("buildEnvReport", () => {
     expect(rows.PG_DSN.display).toBe(
       "postgres://2pm_web:****@10.10.0.30:5432/2pm_web?sslmode=disable",
     );
-    expect(rows.MAILER_TOKEN.display).toBe("[set, 32 chars]");
+    expect(rows.MAIL_PRODUCER_BEARER_AUTH_TOKEN.display).toBe(
+      "[set, 32 chars]",
+    );
     expect(rows.TELLER_URL.display).toBe(
       "http://teller-svc.teller.svc.cluster.local",
     );

@@ -25,7 +25,7 @@ let updateError: Error | null;
 mock.module("../src/lib/config", () => ({
   config: {
     MAILER_URL: "http://test-mailer",
-    MAILER_TOKEN: "test-token",
+    MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
     LOG_LEVEL: "info",
   },
 }));
