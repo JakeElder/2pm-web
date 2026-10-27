@@ -8,6 +8,8 @@ import type { EmailState } from "../lib/db/schema";
 import { CreateEmail } from "../lib/schemas";
 
 type FormValues = { email: string };
+type CollectorState = EmailState | "idle";
+type OnSubmit = (values: FormValues) => Promise<void>;
 
 const statusKeys = {
   submitted: "email-form.status.submitted",
@@ -16,12 +18,40 @@ const statusKeys = {
   failed: "email-form.status.failed",
 } as const satisfies Record<EmailState, string>;
 
-export const EmailForm = () => {
+const EmailForm = ({
+  state,
+  onSubmit,
+}: {
+  state: Exclude<CollectorState, "sent">;
+  onSubmit: OnSubmit;
+}) => {
   const { t } = useTranslation();
   const { register, handleSubmit } = useForm<FormValues>({
     resolver: typeboxResolver(CreateEmail),
   });
-  const [state, setState] = useState<EmailState | null>(null);
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input {...register("email")} data-testid="email-address" />
+      <button
+        type="submit"
+        data-testid="email-submit"
+        disabled={state === "sending"}
+      >
+        {t("email-form.action.submit")}
+      </button>
+      {state !== "idle" && <p role="status">{t(statusKeys[state])}</p>}
+    </form>
+  );
+};
+
+const EmailSent = () => {
+  const { t } = useTranslation();
+  return <p role="status">{t(statusKeys.sent)}</p>;
+};
+
+export const EmailCollector = () => {
+  const [state, setState] = useState<CollectorState>("idle");
 
   const onSubmit = async (values: FormValues) => {
     setState("sending");
@@ -43,20 +73,12 @@ export const EmailForm = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register("email")} data-testid="email-address" />
-      <button
-        type="submit"
-        data-testid="email-submit"
-        disabled={state === "sending"}
-      >
-        {t("email-form.action.submit")}
-      </button>
-      {state && (
-        <p role="status" data-testid="email-state" data-state={state}>
-          {t(statusKeys[state])}
-        </p>
+    <div data-testid="email-collector" data-state={state}>
+      {state === "sent" ? (
+        <EmailSent />
+      ) : (
+        <EmailForm state={state} onSubmit={onSubmit} />
       )}
-    </form>
+    </div>
   );
 };
