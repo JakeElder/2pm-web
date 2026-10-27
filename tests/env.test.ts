@@ -3,6 +3,7 @@ import { buildEnvReport, renderEnvReport } from "../src/lib/env";
 
 const VALID = {
   PG_DSN: "postgres://test:test@10.10.0.30:5432/2pm_web?sslmode=disable",
+  RUNTIME_CONFIG_REDIS_DSN: "redis://test:test@10.10.0.160:6379/0",
   COOKIE_SECURE: "true",
   TELLER_URL: "http://teller-svc.teller.svc.cluster.local",
   SCTK_VERIFY_ROOT_JSON_URL: "https://example.com/roots.json",
@@ -27,6 +28,10 @@ describe("buildEnvReport", () => {
     expect(rows.MAIL_PRODUCER_BEARER_AUTH_TOKEN.display).toBe(
       "[set, 32 chars]",
     );
+    expect(rows.RUNTIME_CONFIG_REDIS_DSN.display).toBe(
+      "redis://test:****@10.10.0.160:6379/0",
+    );
+    expect(rows.RUNTIME_CONFIG_BACKEND.display).toBe("file");
     expect(rows.TELLER_URL.display).toBe(
       "http://teller-svc.teller.svc.cluster.local",
     );
@@ -68,6 +73,10 @@ describe("buildEnvReport", () => {
     const dsnCredentials = VALID.PG_DSN.match(/\/\/([^@]+)@/)![1];
     expect(out).not.toContain(dsnCredentials);
     expect(out).not.toContain("github_pat_test");
+    const redisCredentials = VALID.RUNTIME_CONFIG_REDIS_DSN.match(
+      /\/\/([^@]+)@/,
+    )![1];
+    expect(out).not.toContain(redisCredentials);
     expect(out).not.toContain("ZGV2LWtleQ==");
     expect(out).toContain("postgres://test:****@10.10.0.30");
   });
