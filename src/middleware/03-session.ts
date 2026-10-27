@@ -53,6 +53,7 @@ const session: MiddlewareHandler<{ Variables: SessionVariables }> = async (
       attributes: {
         "http.request.method": c.req.method,
         "http.route": route,
+        "url.path": c.req.path,
       },
     },
   );

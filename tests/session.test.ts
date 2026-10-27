@@ -176,6 +176,7 @@ describe("session middleware", () => {
     expect(root!.attributes).toMatchObject({
       "http.request.method": "POST",
       "http.route": "/emails",
+      "url.path": "/emails",
     });
   });
 
