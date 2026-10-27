@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { SpanKind } from "@opentelemetry/api";
 import { Hono } from "hono";
 import { Session, type SessionVariables } from "../src/lib/session";
+import { memory } from "./tracing";
 
 const VALID_ID = "019a1f2e-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
 const MINTED_ID = "019a1f2e-ffff-7e5f-8a9b-0c1d2e3f4a5b";
@@ -46,6 +48,7 @@ const app = new Hono<{ Variables: SessionVariables }>();
 app.use(sessionMiddleware());
 // /probe exists only to wrap the middleware and echo the session id
 app.get("/probe", (c) => c.json({ sid: c.get("sessionId") ?? null }));
+app.post("/emails", (c) => c.text("ok"));
 app.get("/healthz", () => new Response(null, { status: 200 }));
 
 describe("Session.decide", () => {
@@ -104,6 +107,7 @@ describe("session middleware", () => {
     selectResult = [];
     selectError = null;
     inserted = [];
+    memory.reset();
   });
 
   test("exempt path does no session work", async () => {
@@ -158,6 +162,21 @@ describe("session middleware", () => {
     // mint only - the expired row is left for GC, never resurrected
     expect(inserted).toHaveLength(1);
     expect(inserted[0].id).toBeUndefined();
+  });
+
+  test("names the root span with the HTTP route and SERVER kind", async () => {
+    const res = await app.request("/emails", { method: "POST" });
+    expect(res.status).toBe(200);
+    const root = memory
+      .getFinishedSpans()
+      .find((span) => span.name === "POST /emails");
+    expect(root).toBeDefined();
+    expect(root!.kind).toBe(SpanKind.SERVER);
+    expect(root!.parentSpanContext).toBeUndefined();
+    expect(root!.attributes).toMatchObject({
+      "http.request.method": "POST",
+      "http.route": "/emails",
+    });
   });
 
   test("a session database failure returns a generic 500", async () => {

@@ -1,3 +1,4 @@
+import { SpanKind } from "@opentelemetry/api";
 import type { MiddlewareHandler } from "hono";
 import { generateCookie, getCookie } from "hono/cookie";
 import { config } from "../lib/config";
@@ -7,6 +8,7 @@ import { Session, type SessionVariables } from "../lib/session";
 
 // The email-events GET re-resolves the session in its handler.
 const OPEN_PATHS = new Set(["/healthz", "/api/email-events"]);
+const ROUTES = new Set(["/", "/emails", "/claim"]);
 
 // Set-Cookie is appended after next(): downstream page renders produce a
 // fresh Response, so a cookie set beforehand never reaches the wire.
@@ -20,29 +22,40 @@ const session: MiddlewareHandler<{ Variables: SessionVariables }> = async (
     return next();
   }
   const presented = getCookie(c, Session.COOKIE);
-  return withFailureBoundary("session.middleware", async () => {
-    const { id } = await Session.ensure(db, presented);
-    c.set("sessionId", id);
-    await next();
-    if (id !== presented) {
-      const headers = new Headers(c.res.headers);
-      headers.append(
-        "set-cookie",
-        generateCookie(Session.COOKIE, id, {
-          httpOnly: true,
-          sameSite: "Lax",
-          secure: config.COOKIE_SECURE,
-          path: "/",
-          maxAge: Session.TTL_MS / 1000,
-        }),
-      );
-      c.res = new Response(c.res.body, {
-        status: c.res.status,
-        statusText: c.res.statusText,
-        headers,
-      });
-    }
-  });
+  const route = ROUTES.has(c.req.path) ? c.req.path : "unmatched";
+  return withFailureBoundary(
+    `${c.req.method} ${route}`,
+    async () => {
+      const { id } = await Session.ensure(db, presented);
+      c.set("sessionId", id);
+      await next();
+      if (id !== presented) {
+        const headers = new Headers(c.res.headers);
+        headers.append(
+          "set-cookie",
+          generateCookie(Session.COOKIE, id, {
+            httpOnly: true,
+            sameSite: "Lax",
+            secure: config.COOKIE_SECURE,
+            path: "/",
+            maxAge: Session.TTL_MS / 1000,
+          }),
+        );
+        c.res = new Response(c.res.body, {
+          status: c.res.status,
+          statusText: c.res.statusText,
+          headers,
+        });
+      }
+    },
+    {
+      kind: SpanKind.SERVER,
+      attributes: {
+        "http.request.method": c.req.method,
+        "http.route": route,
+      },
+    },
+  );
 };
 
 export default () => session;

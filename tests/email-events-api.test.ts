@@ -172,7 +172,7 @@ describe("POST /api/email-events", () => {
 
     const span = memory
       .getFinishedSpans()
-      .find((s) => s.name === "email.delivery.receive");
+      .find((s) => s.name === "POST /api/email-events");
     expect(span).toBeDefined();
     expect(span!.kind).toBe(SpanKind.SERVER);
     expect(span!.parentSpanContext).toMatchObject({
@@ -216,7 +216,7 @@ describe("POST /api/email-events", () => {
     });
     const span = memory
       .getFinishedSpans()
-      .find((s) => s.name === "email.delivery.receive");
+      .find((s) => s.name === "POST /api/email-events");
     expect(span).toBeDefined();
     expect(span!.status.code).toBe(SpanStatusCode.ERROR);
     expect(span!.attributes).toMatchObject({
@@ -275,6 +275,16 @@ describe("GET /api/email-events", () => {
     const chunk = await reader.read();
     expect(dec.decode(chunk.value)).toBe('data: {"state":"sent"}\n\n');
     expect((await reader.read()).done).toBe(true);
+    const span = memory
+      .getFinishedSpans()
+      .find((s) => s.name === "GET /api/email-events");
+    expect(span).toBeDefined();
+    expect(span!.kind).toBe(SpanKind.SERVER);
+    expect(span!.attributes).toMatchObject({
+      "http.request.method": "GET",
+      "http.route": "/api/email-events",
+      "http.response.status_code": 200,
+    });
   });
 
   test("pushes live notifies for the tracked send only", async () => {

@@ -11,7 +11,7 @@ import { tokenEquals } from "./su";
 // 204 for stale as well as applied: redelivery is expected and idempotent.
 // A well-formed but unknown tag id is a 404 so the caller can log a misroute.
 export const receiveEmailEvent = async (req: Request) =>
-  withServerBoundary("email.delivery.receive", req, async () => {
+  withServerBoundary("POST /api/email-events", req, async () => {
     if (
       !tokenEquals(
         `Bearer ${config.EMAIL_EVENTS_BEARER_AUTH_TOKEN}`,

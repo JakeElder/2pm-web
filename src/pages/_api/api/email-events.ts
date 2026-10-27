@@ -5,7 +5,7 @@ import {
   EmailDelivery,
   EMAIL_STATUS_CHANNEL,
 } from "../../../lib/email-delivery";
-import { logFailure, withFailureBoundary } from "../../../lib/failure";
+import { logFailure, withServerBoundary } from "../../../lib/failure";
 import { Session } from "../../../lib/session";
 
 export const POST = (_req: Request) =>
@@ -14,83 +14,80 @@ export const POST = (_req: Request) =>
 // GET: session-scoped stream of one send's lifecycle. No id on the wire -
 // the session decides which row, so an arbitrary id is never an existence
 // oracle.
-export const GET = async (req: Request) => {
-  const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
-  const resolved = await withFailureBoundary("email.delivery.stream", () =>
-    Session.ensure(db, presented),
-  );
-  if (resolved instanceof Response) return resolved;
-  const { id: sessionId } = resolved;
-  const enc = new TextEncoder();
-  const stream = new ReadableStream({
-    async start(controller) {
-      let last = -1;
-      let closed = false;
-      let tracked: string | null = null;
-      let sub: { unlisten: () => Promise<void> } | null = null;
-      let heartbeat: ReturnType<typeof setInterval> | null = null;
-      const close = () => {
-        if (closed) return;
-        closed = true;
-        if (heartbeat) clearInterval(heartbeat);
-        controller.close();
-        void sub?.unlisten();
-      };
-      const push = (state: EmailState) => {
-        if (closed || STATE_RANK[state] <= last) return; // dedupe vs snapshot
-        last = STATE_RANK[state];
-        controller.enqueue(
-          enc.encode(`data: ${JSON.stringify({ state })}\n\n`),
-        );
-        if (TERMINAL.has(state)) close();
-      };
-      // a throwing onnotify is an uncaught exception process-wide, so the
-      // callback never throws: closed-guarded, parse-guarded
-      const onNotify = (payload: string) => {
-        try {
-          const n = JSON.parse(payload) as {
-            sessionId: string;
-            emailId: string;
-            state: EmailState;
-          };
-          if (n.sessionId === sessionId && n.emailId === tracked) {
-            push(n.state);
+export const GET = async (req: Request) =>
+  withServerBoundary("GET /api/email-events", req, async () => {
+    const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
+    const { id: sessionId } = await Session.ensure(db, presented);
+    const enc = new TextEncoder();
+    const stream = new ReadableStream({
+      async start(controller) {
+        let last = -1;
+        let closed = false;
+        let tracked: string | null = null;
+        let sub: { unlisten: () => Promise<void> } | null = null;
+        let heartbeat: ReturnType<typeof setInterval> | null = null;
+        const close = () => {
+          if (closed) return;
+          closed = true;
+          if (heartbeat) clearInterval(heartbeat);
+          controller.close();
+          void sub?.unlisten();
+        };
+        const push = (state: EmailState) => {
+          if (closed || STATE_RANK[state] <= last) return; // dedupe vs snapshot
+          last = STATE_RANK[state];
+          controller.enqueue(
+            enc.encode(`data: ${JSON.stringify({ state })}\n\n`),
+          );
+          if (TERMINAL.has(state)) close();
+        };
+        // a throwing onnotify is an uncaught exception process-wide, so the
+        // callback never throws: closed-guarded, parse-guarded
+        const onNotify = (payload: string) => {
+          try {
+            const n = JSON.parse(payload) as {
+              sessionId: string;
+              emailId: string;
+              state: EmailState;
+            };
+            if (n.sessionId === sessionId && n.emailId === tracked) {
+              push(n.state);
+            }
+          } catch {
+            // malformed payloads are dropped
           }
-        } catch {
-          // malformed payloads are dropped
+        };
+        // LISTEN before the snapshot: NOTIFY only reaches live listeners, so
+        // a transition landing mid-snapshot would otherwise be lost.
+        sub = await listen(EMAIL_STATUS_CHANNEL, onNotify);
+        // idle streams die silently behind proxies; the ping also bounds a
+        // reconnect gap on the LISTEN connection
+        heartbeat = setInterval(() => {
+          if (!closed) controller.enqueue(enc.encode(": ping\n\n"));
+        }, 25_000);
+        req.signal.addEventListener("abort", close);
+        let snap: Awaited<ReturnType<typeof EmailDelivery.latestForSession>>;
+        try {
+          snap = await EmailDelivery.latestForSession(db, sessionId);
+        } catch (err) {
+          logFailure(err);
+          close();
+          return;
         }
-      };
-      // LISTEN before the snapshot: NOTIFY only reaches live listeners, so
-      // a transition landing mid-snapshot would otherwise be lost.
-      sub = await listen(EMAIL_STATUS_CHANNEL, onNotify);
-      // idle streams die silently behind proxies; the ping also bounds a
-      // reconnect gap on the LISTEN connection
-      heartbeat = setInterval(() => {
-        if (!closed) controller.enqueue(enc.encode(": ping\n\n"));
-      }, 25_000);
-      req.signal.addEventListener("abort", close);
-      let snap: Awaited<ReturnType<typeof EmailDelivery.latestForSession>>;
-      try {
-        snap = await EmailDelivery.latestForSession(db, sessionId);
-      } catch (err) {
-        logFailure(err);
-        close();
-        return;
-      }
-      // no send row yet: close rather than hold the connection open
-      if (!snap) {
-        close();
-        return;
-      }
-      tracked = snap.id;
-      push(snap.state);
-    },
+        // no send row yet: close rather than hold the connection open
+        if (!snap) {
+          close();
+          return;
+        }
+        tracked = snap.id;
+        push(snap.state);
+      },
+    });
+    return new Response(stream, {
+      headers: {
+        "content-type": "text/event-stream",
+        "cache-control": "no-cache",
+        connection: "keep-alive",
+      },
+    });
   });
-  return new Response(stream, {
-    headers: {
-      "content-type": "text/event-stream",
-      "cache-control": "no-cache",
-      connection: "keep-alive",
-    },
-  });
-};
