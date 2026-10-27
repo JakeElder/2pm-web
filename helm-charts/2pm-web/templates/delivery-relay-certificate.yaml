@@ -1,0 +1,13 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: infra-mail-delivery-relay-tls
+  namespace: {{ .Release.Namespace }}
+spec:
+  secretName: infra-mail-delivery-relay-tls
+  dnsNames:
+    - {{ .Values.deliveryRelay.gateway.host | quote }}
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: {{ .Values.deliveryRelay.clusterIssuer }}

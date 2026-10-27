@@ -1,0 +1,37 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: infra-mail-delivery-relay
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: infra-mail-delivery-relay-depl
+spec:
+  parentRefs:
+    - name: {{ .Values.deliveryRelay.gateway.name }}
+      namespace: {{ .Values.deliveryRelay.gateway.namespace }}
+      sectionName: {{ .Values.deliveryRelay.gateway.httpsListener }}
+  hostnames:
+    - {{ .Values.deliveryRelay.gateway.host | quote }}
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: {{ .Values.deliveryRelay.gateway.path | quote }}
+      backendRefs:
+        - name: infra-mail-delivery-relay-svc
+          port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: infra-mail-delivery-relay-tls
+  namespace: {{ .Release.Namespace }}
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      namespace: {{ .Values.deliveryRelay.gateway.namespace }}
+  to:
+    - group: ""
+      kind: Secret
+      name: infra-mail-delivery-relay-tls
