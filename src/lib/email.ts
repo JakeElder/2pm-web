@@ -18,7 +18,7 @@ export class Email {
     try {
       const headers = {
         "content-type": "application/json",
-        authorization: `Bearer ${config.MAILER_TOKEN}`,
+        authorization: `Bearer ${config.MAIL_PRODUCER_BEARER_AUTH_TOKEN}`,
       };
       res = await fetch(url, {
         method: "POST",
