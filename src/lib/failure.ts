@@ -1,4 +1,10 @@
-import { SpanStatusCode, type Span } from "@opentelemetry/api";
+import {
+  context,
+  propagation,
+  SpanKind,
+  SpanStatusCode,
+  type Span,
+} from "@opentelemetry/api";
 import { AppError, ERRORS, type ErrorCode } from "./errors";
 import { Logger } from "./log";
 import { tracer } from "./otel";
@@ -48,3 +54,43 @@ export const withFailureBoundary = <T>(
       span.end();
     }
   });
+
+export const withServerBoundary = (
+  name: string,
+  req: Request,
+  work: (span: Span) => Promise<Response>,
+): Promise<Response> => {
+  const parent = propagation.extract(
+    context.active(),
+    Object.fromEntries(req.headers),
+  );
+  return tracer.startActiveSpan(
+    name,
+    {
+      kind: SpanKind.SERVER,
+      attributes: {
+        "http.request.method": req.method,
+        "http.route": new URL(req.url).pathname,
+      },
+    },
+    parent,
+    async (span) => {
+      try {
+        const response = await work(span);
+        span.setAttribute("http.response.status_code", response.status);
+        if (response.status >= 500) {
+          span.setStatus({ code: SpanStatusCode.ERROR });
+        }
+        return response;
+      } catch (err) {
+        span.recordException(err as Error);
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        const response = failureResponse(err);
+        span.setAttribute("http.response.status_code", response.status);
+        return response;
+      } finally {
+        span.end();
+      }
+    },
+  );
+};

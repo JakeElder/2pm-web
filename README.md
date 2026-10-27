@@ -34,10 +34,11 @@ Useful commands:
 
 | Command             | Purpose                                           |
 | ------------------- | ------------------------------------------------- |
-| `bun run dev`       | Dev server on port 3000, with the otel preload    |
-| `bun run build`     | Production Waku build                             |
-| `bun run start`     | Production server; the image listens on port 8080 |
+| `bun run dev`       | Dev servers on ports 3000 and 8081                |
+| `bun run build`     | Production Waku and internal-listener bundles     |
+| `bun run start`     | Production servers on ports 8080 and 8081         |
 | `bun test`          | Unit and route tests                              |
+| `bun run test:e2e`  | Headless Chromium browser flow                    |
 | `bun run typecheck` | Strict TypeScript check, including tests          |
 | `bun run format`    | Prettier over `src` and `tests`                   |
 | `bun run check-env` | Print the masked environment report               |
@@ -53,10 +54,13 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | Surface                  | Contract                                                                                |
 | ------------------------ | --------------------------------------------------------------------------------------- |
 | `POST /emails`           | Validate, create a send, and return 202 once the producer accepts it                    |
-| `POST /api/email-events` | Bearer-authenticated delivery webhook; 204 for applied or stale, 404 for an unknown tag |
-| `GET /api/email-events`  | Session-scoped SSE stream of the latest verification send                               |
+| `POST :8081/api/email-events` | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale |
+| `GET /api/email-events`       | Session-scoped SSE stream of the latest verification send                       |
 | `GET /claim`             | SU-only verified and signed address claim                                               |
 | `GET /healthz`           | Probe-only health response                                                              |
+
+The webhook POST runs on a separate same-process listener with no public
+HTTPRoute. Its transactional `pg_notify` drives the public SSE stream.
 
 Responses are terse text or empty bodies. Client-safe failure messages come
 from the error registry; internal details stay in telemetry.

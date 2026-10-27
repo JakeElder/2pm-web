@@ -41,7 +41,10 @@ spec:
           resources: {{- toYaml . | nindent 12 }}
           {{- end }}
           ports:
-            - containerPort: 8080
+            - name: http
+              containerPort: 8080
+            - name: email-events
+              containerPort: 8081
           readinessProbe:
             httpGet:
               path: /healthz

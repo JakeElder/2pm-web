@@ -5,9 +5,7 @@ import { db } from "../lib/db";
 import { withFailureBoundary } from "../lib/failure";
 import { Session, type SessionVariables } from "../lib/session";
 
-// /api/email-events POSTs arrive cookie-less from the hooks service and
-// must not mint a session row per event; its GET re-resolves the session
-// in the handler.
+// The email-events GET re-resolves the session in its handler.
 const OPEN_PATHS = new Set(["/healthz", "/api/email-events"]);
 
 // Set-Cookie is appended after next(): downstream page renders produce a
