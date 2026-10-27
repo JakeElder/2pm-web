@@ -4,7 +4,7 @@ export const CreateEmail = Type.Object({
   email: Type.String({ pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" }),
 });
 
-// The infra-mail-hooks ingress contract. The tag pattern pins
+// The infra-mail-delivery-relay target contract. The tag pattern pins
 // origin:kind:id (TypeBox format checks are inert without a
 // FormatRegistry - pattern only, so `at` is validated at the route).
 export const EmailEvent = Type.Object({

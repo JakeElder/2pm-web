@@ -48,3 +48,34 @@ tolerations:
   - key: node-role.kubernetes.io/workloads
     operator: Exists
     effect: NoSchedule
+
+deliveryRelay:
+  image:
+    repository: 10.10.0.31:3000/infra/infra-mail-delivery-relay
+    tag: "0.5.0"
+  acceptOrigin: "2pm-web"
+  targetUrl: "http://x-2pm-web:8081/api/email-events"
+  mailPacePublicKey: "C16FscrMqeUoMF6EElNSdAF8UnIFcVKHs7mM6aPR7W4="
+  env:
+    - name: TZ
+      value: "Asia/Bangkok"
+    - name: NODE_ENV
+      value: "production"
+    - name: OTEL_ENABLED
+      value: "true"
+    - name: OTEL_EXPORTER_OTLP_ENDPOINT
+      value: "http://10.10.0.141:4318"
+  replicas: 1
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+  gateway:
+    name: traefik
+    namespace: kube-system
+    httpsListener: infra-https
+    host: infra.2pm.io
+    path: /webhooks/mailpace
+  clusterIssuer: letsencrypt-prod

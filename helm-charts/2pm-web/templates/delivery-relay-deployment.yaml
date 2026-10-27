@@ -1,0 +1,60 @@
+{{- $tag := required "deliveryRelay.image.tag is required" .Values.deliveryRelay.image.tag -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: infra-mail-delivery-relay-depl
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: infra-mail-delivery-relay-depl
+spec:
+  replicas: {{ .Values.deliveryRelay.replicas }}
+  selector:
+    matchLabels:
+      app: infra-mail-delivery-relay-depl
+  template:
+    metadata:
+      labels:
+        app: infra-mail-delivery-relay-depl
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: infra-mail-delivery-relay
+          image: "{{ .Values.deliveryRelay.image.repository }}:{{ $tag }}"
+          env:
+            - name: ACCEPT_ORIGIN
+              value: {{ .Values.deliveryRelay.acceptOrigin | quote }}
+            - name: TARGET_URL
+              value: {{ .Values.deliveryRelay.targetUrl | quote }}
+            - name: TARGET_BEARER_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: web-env
+                  key: EMAIL_EVENTS_BEARER_AUTH_TOKEN
+            - name: MAILPACE_PUBLIC_KEY
+              value: {{ .Values.deliveryRelay.mailPacePublicKey | quote }}
+            {{- with .Values.deliveryRelay.env }}{{ toYaml . | nindent 12 }}{{- end }}
+          {{- with .Values.deliveryRelay.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 10

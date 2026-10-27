@@ -9,8 +9,9 @@ node-postgres. It has two product flows:
   pinned sctk-verify roots, and clearsign it with the service PGP key.
 
 The app renders email templates and submits them to `infra-mail-producer`.
-Delivery events arrive through `infra-mail-hooks`; this app owns per-send
-state, while suppression is producer-side.
+Delivery events arrive through its `infra-mail-delivery-relay` instance;
+this app owns per-send state, while suppression is producer-side. The chart
+owns that instance's target configuration and independently built image tag.
 
 ## Development
 
