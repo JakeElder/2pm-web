@@ -182,6 +182,7 @@ describe("POST /api/email-events", () => {
     expect(span!.attributes).toMatchObject({
       "http.request.method": "POST",
       "http.route": "/api/email-events",
+      "url.path": "/api/email-events",
       "http.response.status_code": 204,
     });
     expect(logSpanIds).toEqual([span!.spanContext().spanId]);
@@ -283,6 +284,7 @@ describe("GET /api/email-events", () => {
     expect(span!.attributes).toMatchObject({
       "http.request.method": "GET",
       "http.route": "/api/email-events",
+      "url.path": "/api/email-events",
       "http.response.status_code": 200,
     });
   });

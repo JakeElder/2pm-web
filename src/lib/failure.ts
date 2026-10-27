@@ -66,13 +66,16 @@ export const withServerBoundary = (
     context.active(),
     Object.fromEntries(req.headers),
   );
+  const { pathname } = new URL(req.url);
   return tracer.startActiveSpan(
     name,
     {
       kind: SpanKind.SERVER,
       attributes: {
         "http.request.method": req.method,
-        "http.route": new URL(req.url).pathname,
+        // both handlers serve one exact path, so the pathname is the route
+        "http.route": pathname,
+        "url.path": pathname,
       },
     },
     parent,
