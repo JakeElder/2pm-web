@@ -226,12 +226,17 @@ the SDK, and exit nonzero.
 
 ## Tests
 
-Tests are env-independent and database-free, using drizzle fakes and
-module-boundary mocks. `mock.module` registrations are process-global, so
-factories must satisfy every consumer. The global otel provider has one
-registration site; logger and process-fatal behavior uses isolated child
-processes. CI runs frozen install, tests, and typecheck in the pinned Bun
-image. Run `bun run format` before committing.
+Unit and route tests are env-independent and database-free, using drizzle
+fakes and module-boundary mocks. `mock.module` registrations are
+process-global, so factories must satisfy every consumer. The global otel
+provider has one registration site; logger and process-fatal behavior uses
+isolated child processes.
+
+The Playwright E2E uses the loaded development environment and real
+PostgreSQL, internal delivery listener, and SSE path. Only the external
+producer is mocked. It starts isolated app and listener ports and never
+reuses a development server. CI runs frozen install, tests, and typecheck in
+the pinned Bun image. Run `bun run format` before committing.
 
 ## Image and release
 

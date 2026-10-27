@@ -7,12 +7,39 @@ import type { EmailState } from "../lib/db/schema";
 import { CreateEmail } from "../lib/schemas";
 
 type FormValues = { email: string };
+type CollectorState = EmailState | "idle";
+type OnSubmit = (values: FormValues) => Promise<void>;
 
-export const EmailForm = () => {
+const EmailForm = ({
+  state,
+  onSubmit,
+}: {
+  state: Exclude<CollectorState, "sent">;
+  onSubmit: OnSubmit;
+}) => {
   const { register, handleSubmit } = useForm<FormValues>({
     resolver: typeboxResolver(CreateEmail),
   });
-  const [state, setState] = useState<EmailState | null>(null);
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input {...register("email")} data-testid="email-address" />
+      <button
+        type="submit"
+        data-testid="email-submit"
+        disabled={state === "sending"}
+      >
+        Submit
+      </button>
+      {state !== "idle" && <p role="status">{state}</p>}
+    </form>
+  );
+};
+
+const EmailSent = () => <p role="status">sent</p>;
+
+export const EmailCollector = () => {
+  const [state, setState] = useState<CollectorState>("idle");
 
   const onSubmit = async (values: FormValues) => {
     setState("sending");
@@ -35,20 +62,12 @@ export const EmailForm = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register("email")} data-testid="email-address" />
-      <button
-        type="submit"
-        data-testid="email-submit"
-        disabled={state === "sending"}
-      >
-        Submit
-      </button>
-      {state && (
-        <p role="status" data-testid="email-state" data-state={state}>
-          {state}
-        </p>
+    <div data-testid="email-collector" data-state={state}>
+      {state === "sent" ? (
+        <EmailSent />
+      ) : (
+        <EmailForm state={state} onSubmit={onSubmit} />
       )}
-    </form>
+    </div>
   );
 };

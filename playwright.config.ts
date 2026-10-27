@@ -1,16 +1,24 @@
 import { defineConfig } from "@playwright/test";
+import { APP_PORT, EMAIL_EVENTS_PORT, PRODUCER_PORT } from "./e2e/constants";
+
+const appUrl = `http://localhost:${APP_PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.e2e.ts",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: appUrl,
     browserName: "chromium",
     headless: true,
   },
   webServer: {
     command: "bun run dev",
-    url: "http://localhost:3000/healthz",
-    reuseExistingServer: !process.env.CI,
+    url: `${appUrl}/healthz`,
+    reuseExistingServer: false,
+    env: {
+      PORT: String(APP_PORT),
+      EMAIL_EVENTS_PORT: String(EMAIL_EVENTS_PORT),
+      MAILER_URL: `http://127.0.0.1:${PRODUCER_PORT}`,
+    },
   },
 });
