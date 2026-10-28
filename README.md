@@ -314,8 +314,9 @@ submission has the span shape `POST /email-addresses` ->
 plus `arcjet.protect` -> database and producer spans. Both protection CLIENT
 spans record duration and outcomes without secrets. Arcjet spans carry the
 decision id, conclusion, IP provenance, and normalized failure details; their
-error events are emitted inside the Arcjet span. Normal denials are not span
-errors. Cap does not consume the injected trace context; the client span is
+error events are emitted inside the Arcjet span. Arcjet fail-open leaves span
+status `UNSET` while preserving its error attributes and warning event; Cap
+fail-closed sets `ERROR`. Cap does not consume the injected trace context; the client span is
 the visibility boundary. Cap browser metrics and pod logs remain separate from
 application events and traces.
 
