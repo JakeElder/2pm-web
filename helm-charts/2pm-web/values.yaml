@@ -25,7 +25,7 @@ env:
     value: "http://teller-svc.teller.svc.cluster.local"
   - name: SCTK_VERIFY_ROOT_JSON_URL
     value: "https://api.github.com/repos/JakeElder/sctk-verify/contents/roots.json"
-  - name: MAILER_URL
+  - name: MAIL_PRODUCER_URL
     value: "http://infra-mail-producer-svc.mail.svc.cluster.local"
   - name: COOKIE_SECURE
     value: "true"

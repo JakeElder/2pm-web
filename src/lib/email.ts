@@ -27,7 +27,7 @@ export class Email {
     html: string;
     tag?: string;
   }): Promise<void> {
-    const url = `${config.MAILER_URL}/send`;
+    const url = `${config.MAIL_PRODUCER_URL}/send`;
     let res: Response;
     try {
       const headers = {

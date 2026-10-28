@@ -9,7 +9,7 @@ const VALID = {
   TELLER_URL: "http://teller-svc.teller.svc.cluster.local",
   SCTK_VERIFY_ROOT_JSON_URL: "https://example.com/roots.json",
   SCTK_VERIFY_GITHUB_PAT: "github_pat_test",
-  MAILER_URL: "http://producer",
+  MAIL_PRODUCER_URL: "http://producer",
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: "a".repeat(32),
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "b".repeat(32),
   EMAIL_CAP_ENABLED: "true",

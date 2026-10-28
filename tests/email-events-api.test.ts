@@ -34,7 +34,7 @@ mock.module("../src/lib/config", () => ({
   config: {
     EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test-token",
     COOKIE_SECURE: true,
-    MAILER_URL: "http://test-mailer",
+    MAIL_PRODUCER_URL: "http://test-mailer",
     MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
     LOG_LEVEL: "info",
   },

@@ -37,7 +37,7 @@ let lane: "mailpace" | "king";
 
 mock.module("../src/lib/config", () => ({
   config: {
-    MAILER_URL: "http://test-mailer",
+    MAIL_PRODUCER_URL: "http://test-mailer",
     MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
     LOG_LEVEL: "info",
   },
