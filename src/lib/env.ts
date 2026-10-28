@@ -30,6 +30,10 @@ export const SPEC = {
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
   EMAIL_EVENTS_PORT: { validator: port({ default: 8081 }) },
+  EMAIL_CAP_ENABLED: { validator: bool({ default: true }) },
+  CAP_API_ENDPOINT: { validator: str({ default: "" }) },
+  CAP_SITEVERIFY_URL: { validator: str({ default: "" }) },
+  CAP_SECRET: { validator: str({ default: "" }), mask: maskToken },
   X_2PM_WEB_SU_TOKEN: { validator: str(), mask: maskToken },
   X_2PM_WEB_PRIVATE_KEY_B64: { validator: str(), mask: maskToken },
   OTEL_ENABLED: { validator: bool({ default: false }) },
@@ -46,6 +50,19 @@ export const SPEC = {
 export const VALIDATORS = Object.fromEntries(
   Object.entries(SPEC).map(([k, v]) => [k, v.validator]),
 ) as { [K in keyof typeof SPEC]: (typeof SPEC)[K]["validator"] };
+
+export const validatorsFor = (env: Record<string, string | undefined>) => {
+  const disabled = ["false", "f", "no", "off", "0"].includes(
+    env.EMAIL_CAP_ENABLED ?? "",
+  );
+  const capString = () => (disabled ? str({ default: "" }) : str());
+  return {
+    ...VALIDATORS,
+    CAP_API_ENDPOINT: capString(),
+    CAP_SITEVERIFY_URL: capString(),
+    CAP_SECRET: capString(),
+  };
+};
 
 export type EnvReportRow = {
   key: string;
@@ -69,10 +86,11 @@ export const buildEnvReport = (
   env: Record<string, string | undefined> = process.env,
 ): EnvReport => {
   const errors: string[] = [];
+  const validators = validatorsFor(env);
   try {
     // envalid's default reporter process.exit()s - swap it for one that
     // throws so the caller renders the failure instead of dying.
-    cleanEnv(env, VALIDATORS, {
+    cleanEnv(env, validators, {
       reporter: ({ errors: errs }) => {
         const msgs = Object.entries(errs).map(([k, e]) => {
           // envalid 8's EnvMissingError.message is the string "undefined";
@@ -106,9 +124,11 @@ export const buildEnvReport = (
     // carries a default, materializing it for display.
     let def: unknown;
     try {
-      def = cleanEnv({}, { [key]: entry.validator }, { reporter: () => {} })[
-        key
-      ];
+      def = cleanEnv(
+        {},
+        { [key]: validators[key as keyof typeof validators] },
+        { reporter: () => {} },
+      )[key];
     } catch {
       def = undefined;
     }

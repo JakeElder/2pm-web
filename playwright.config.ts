@@ -20,6 +20,7 @@ export default defineConfig({
       PORT: String(APP_PORT),
       EMAIL_EVENTS_PORT: String(EMAIL_EVENTS_PORT),
       MAILER_URL: `http://127.0.0.1:${PRODUCER_PORT}`,
+      EMAIL_CAP_ENABLED: "false",
     },
   },
 });

@@ -20,6 +20,7 @@ private gitea npm registry.
 
 ```bash
 set -a; source <(pass show env/2pm-web/dev); set +a
+export EMAIL_CAP_ENABLED=false
 bun install
 bun run db:push
 bun run dev
@@ -54,7 +55,7 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 
 | Surface                       | Contract                                                                        |
 | ----------------------------- | ------------------------------------------------------------------------------- |
-| `POST /emails`                | Validate, create a send, and return 202 once the producer accepts it            |
+| `POST /emails`                | Verify Cap, create a send, and return 202 once the producer accepts it          |
 | `POST :8081/api/email-events` | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale |
 | `GET /api/email-events`       | Session-scoped SSE stream of the latest verification send                       |
 | `GET /api/runtime-config`     | Public runtime-config snapshots and changes over SSE                            |
@@ -88,6 +89,18 @@ HttpOnly, SameSite=Lax, and Secure in production, written after `next()`
 because rendering can replace the Response. Probes and webhooks mint none.
 
 ### Email send lifecycle
+
+Cap protects only `POST /emails`. The browser solves programmatically on each
+attempt and adds a fresh `capToken` at the request boundary; the form schema
+remains email-only. The public Cap endpoint is passed from the server page,
+and both WASM assets load from that same Cap origin rather than jsDelivr.
+The site secret and internal verification URL remain server-only.
+
+The route verifies the token before address, email, or producer work. Missing,
+malformed, invalid, expired, and replayed tokens return 400 and emit
+`email.submission.rejected` with `{ reason: "cap_invalid" }`. Provider
+failures fail closed with `CAP_VERIFY_FAILED`, a client-safe 502, and
+`email.submission.failed`. Sessions and all other routes are unchanged.
 
 `Verification.requestCode` upserts the address, inserts one send, stores
 only a sha-256 of the code, and submits the rendered email with correlation
@@ -143,10 +156,24 @@ Required in every environment:
 - `X_2PM_WEB_PRIVATE_KEY_B64`
 - `OTEL_EXPORTER_OTLP_ENDPOINT`
 
+Cap is enabled by default. When `EMAIL_CAP_ENABLED=true`, these settings are
+also required:
+
+| Key                  | Purpose                                         |
+| -------------------- | ----------------------------------------------- |
+| `CAP_API_ENDPOINT`   | Public browser endpoint, including the site key |
+| `CAP_SITEVERIFY_URL` | Cluster-internal verification endpoint          |
+| `CAP_SECRET`         | Site secret used only by the server verifier    |
+
+Local development can set `EMAIL_CAP_ENABLED=false` to skip both browser
+solving and server verification without defining those settings. Production
+sets the switch explicitly to true.
+
 Optional, with defaults:
 
 | Key                        | Default                     |
 | -------------------------- | --------------------------- |
+| `EMAIL_CAP_ENABLED`        | `true`                      |
 | `LOG_LEVEL`                | `info`                      |
 | `PORT`                     | `3000`                      |
 | `OTEL_ENABLED`             | `false`                     |
@@ -180,7 +207,7 @@ defaults. `OTEL_RESOURCE_ATTRIBUTES` is consumed by the otel SDK, not app
 code; it appears here so its value and provenance are visible.
 
 Only secret-bearing values belong in the `web-env` Secret, including
-credentialed URLs. Plain config lives in chart values. The deployment uses
+`CAP_SECRET` and credentialed URLs. Plain config lives in chart values. The deployment uses
 one `secretKeyRef` per required key instead of `envFrom`, making the env
 contract and any missing key visible in the manifest.
 
@@ -242,7 +269,12 @@ background queries stay out of request traces.
 Resources include `service.name`, `deployment.environment.name` from
 `NODE_ENV`, and `oo.stream=apps`. Detectors run host, process, then env, so
 `OTEL_RESOURCE_ATTRIBUTES` wins (for example `host.name=m5.local`).
-OpenObserve renders dotted fields with underscores.
+OpenObserve renders dotted fields with underscores. A successful email
+submission has the span shape `POST /emails` -> `emails.request-code` ->
+`http.post` for `siteverify` -> database and producer spans. Cap does not emit
+its own spans or consume the injected trace context; the client span is the
+visibility boundary. Cap browser metrics and pod logs remain separate from
+application events and traces.
 
 Background resources own recovery: pool errors are logged without
 crashing, and LISTEN connections reconnect with non-throwing cleanup.
@@ -252,7 +284,9 @@ the SDK, and exit nonzero.
 ## Tests
 
 Unit and route tests are env-independent and database-free, using drizzle
-fakes and module-boundary mocks. `mock.module` registrations are
+fakes and module-boundary mocks. Cap tests cover token rejection, provider
+failure, disabled development mode, response validation, secret exclusion,
+and trace parentage. `mock.module` registrations are
 process-global, so factories must satisfy every consumer. The global otel
 provider has one registration site; logger and process-fatal behavior uses
 isolated child processes.

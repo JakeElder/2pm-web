@@ -33,6 +33,12 @@ export const EVENTS = {
     message: "email submitted",
     payload: {} as { emailId: string },
   },
+  /** Cap rejected a submission before any address or email work. */
+  "email.submission.rejected": {
+    level: "info",
+    message: "email submission rejected",
+    payload: {} as { reason: "cap_invalid" },
+  },
   /** A verification send failed; error context excludes request payloads. */
   "email.submission.failed": {
     level: "error",

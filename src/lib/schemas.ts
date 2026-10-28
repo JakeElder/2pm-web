@@ -4,6 +4,11 @@ export const CreateEmail = Type.Object({
   email: Type.String({ pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" }),
 });
 
+export const CreateEmailRequest = Type.Intersect([
+  CreateEmail,
+  Type.Object({ capToken: Type.String({ minLength: 1 }) }),
+]);
+
 // The infra-mail-delivery-relay target contract. The tag pattern pins
 // origin:kind:id (TypeBox format checks are inert without a
 // FormatRegistry - pattern only, so `at` is validated at the route).

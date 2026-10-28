@@ -1,6 +1,7 @@
 /** Machine-readable failure codes; the union type for {@link AppError}. */
 export const ErrorCode = {
   MAILER_POST_FAILED: "MAILER_POST_FAILED",
+  CAP_VERIFY_FAILED: "CAP_VERIFY_FAILED",
   DB_OPERATION_FAILED: "DB_OPERATION_FAILED",
   TELLER_CLAIM_FAILED: "TELLER_CLAIM_FAILED",
   ROOTS_FETCH_FAILED: "ROOTS_FETCH_FAILED",
@@ -43,6 +44,12 @@ export const ERRORS = {
     event: "email.submission.failed",
     status: 502,
     clientMessage: "send failed",
+    context: {} as AppErrorContext,
+  },
+  [ErrorCode.CAP_VERIFY_FAILED]: {
+    event: "email.submission.failed",
+    status: 502,
+    clientMessage: "verification failed",
     context: {} as AppErrorContext,
   },
   [ErrorCode.DB_OPERATION_FAILED]: {
