@@ -10,6 +10,7 @@ const ENV = {
   MAILER_URL: "http://mailer",
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test",
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test",
+  EMAIL_CAP_ENABLED: "false",
   X_2PM_WEB_SU_TOKEN: "test",
   X_2PM_WEB_PRIVATE_KEY_B64: "dGVzdA==",
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector",

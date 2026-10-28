@@ -11,6 +11,11 @@ const VALID = {
   MAILER_URL: "http://producer",
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: "a".repeat(32),
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "b".repeat(32),
+  EMAIL_CAP_ENABLED: "true",
+  CAP_API_ENDPOINT: "https://cap.2pm.io/8f97254ef5/",
+  CAP_SITEVERIFY_URL:
+    "http://cap-standalone.cap.svc.cluster.local:3000/8f97254ef5/siteverify",
+  CAP_SECRET: "test-cap-secret",
   X_2PM_WEB_SU_TOKEN: "c".repeat(32),
   X_2PM_WEB_PRIVATE_KEY_B64: "ZGV2LWtleQ==",
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://10.10.0.141:4318",
@@ -68,6 +73,37 @@ describe("buildEnvReport", () => {
     expect(report.errors.join()).not.toContain("undefined");
   });
 
+  test("defaults Cap on and requires its settings when enabled", () => {
+    const env: Record<string, string> = { ...VALID };
+    delete env.EMAIL_CAP_ENABLED;
+    delete env.CAP_API_ENDPOINT;
+    delete env.CAP_SITEVERIFY_URL;
+    delete env.CAP_SECRET;
+    const report = buildEnvReport(env);
+    const rows = Object.fromEntries(report.rows.map((row) => [row.key, row]));
+    expect(report.ok).toBe(false);
+    expect(rows.EMAIL_CAP_ENABLED.display).toBe("true");
+    expect(rows.CAP_API_ENDPOINT.source).toBe("missing");
+    expect(rows.CAP_SITEVERIFY_URL.source).toBe("missing");
+    expect(rows.CAP_SECRET.source).toBe("missing");
+  });
+
+  test("allows an explicit development opt-out without Cap settings", () => {
+    const env: Record<string, string> = {
+      ...VALID,
+      EMAIL_CAP_ENABLED: "false",
+    };
+    delete env.CAP_API_ENDPOINT;
+    delete env.CAP_SITEVERIFY_URL;
+    delete env.CAP_SECRET;
+    const report = buildEnvReport(env);
+    const rows = Object.fromEntries(report.rows.map((row) => [row.key, row]));
+    expect(report.ok).toBe(true);
+    expect(rows.CAP_API_ENDPOINT.display).toBe("");
+    expect(rows.CAP_SITEVERIFY_URL.display).toBe("");
+    expect(rows.CAP_SECRET.display).toBe("");
+  });
+
   test("render keeps secret material out of the output", () => {
     const out = renderEnvReport(buildEnvReport(VALID));
     const dsnCredentials = VALID.PG_DSN.match(/\/\/([^@]+)@/)![1];
@@ -78,6 +114,7 @@ describe("buildEnvReport", () => {
     )![1];
     expect(out).not.toContain(redisCredentials);
     expect(out).not.toContain("ZGV2LWtleQ==");
+    expect(out).not.toContain("test-cap-secret");
     expect(out).toContain("postgres://test:****@10.10.0.30");
   });
 });

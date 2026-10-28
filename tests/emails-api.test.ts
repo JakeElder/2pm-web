@@ -4,10 +4,20 @@ import { EVENTS, type EventName } from "../src/lib/events";
 import { t } from "../src/lib/i18n/t";
 
 let calls: { sessionId: string; address: string }[];
+let capCalls: unknown[];
 let impl: () => Promise<void>;
+let capImpl: (token: unknown) => Promise<boolean>;
 let sessionError: unknown;
 let logs: { level: string; fields: Record<string, unknown>; msg: string }[];
 
+mock.module("../src/lib/cap", () => ({
+  Cap: class {
+    static async verify(token: unknown): Promise<boolean> {
+      capCalls.push(token);
+      return capImpl(token);
+    }
+  },
+}));
 mock.module("../src/lib/db", () => ({ db: null }));
 mock.module("../src/lib/log", () => ({
   Logger: class {
@@ -50,6 +60,12 @@ mock.module("../src/lib/verification", () => ({
 
 const { POST } = await import("../src/pages/_api/emails");
 
+const CAP_TOKEN = "test-cap-token";
+const validSubmission = () => ({
+  email: "jake@2pm.io",
+  capToken: CAP_TOKEN,
+});
+
 const post = (body: unknown) =>
   POST(
     new Request("http://test/emails", {
@@ -62,14 +78,17 @@ const post = (body: unknown) =>
 describe("POST /emails", () => {
   beforeEach(() => {
     calls = [];
+    capCalls = [];
     impl = () => Promise.resolve();
+    capImpl = (token) => Promise.resolve(token === CAP_TOKEN);
     sessionError = undefined;
     logs = [];
   });
 
   test("accepts a valid email with 202", async () => {
-    const res = await post({ email: "jake@2pm.io" });
+    const res = await post(validSubmission());
     expect(res.status).toBe(202);
+    expect(capCalls).toEqual([CAP_TOKEN]);
     expect(calls).toEqual([
       { sessionId: "test-session", address: "jake@2pm.io" },
     ]);
@@ -90,6 +109,76 @@ describe("POST /emails", () => {
     expect((await post({})).status).toBe(400);
     expect((await post("not json")).status).toBe(400);
     expect(calls).toHaveLength(0);
+    expect(capCalls).toHaveLength(0);
+    expect(logs).toHaveLength(0);
+  });
+
+  test("rejects missing and malformed Cap tokens without verification work", async () => {
+    for (const body of [
+      { email: "jake@2pm.io" },
+      { email: "jake@2pm.io", capToken: "" },
+      { email: "jake@2pm.io", capToken: 42 },
+    ]) {
+      const res = await post(body);
+      expect(res.status).toBe(400);
+      expect(await res.text()).toBe("cap verification failed");
+    }
+    expect(calls).toHaveLength(0);
+    expect(capCalls).toEqual([undefined, undefined, undefined]);
+    expect(logs).toEqual(
+      Array(3).fill({
+        level: "info",
+        fields: {
+          "event.name": "email.submission.rejected",
+          reason: "cap_invalid",
+        },
+        msg: EVENTS["email.submission.rejected"].message,
+      }),
+    );
+  });
+
+  test("rejects invalid, expired, and replayed tokens without verification work", async () => {
+    capImpl = () => Promise.resolve(false);
+    for (const capToken of ["invalid", "expired", "replayed"]) {
+      const res = await post({ email: "jake@2pm.io", capToken });
+      expect(res.status).toBe(400);
+    }
+    expect(calls).toHaveLength(0);
+    expect(logs.map((entry) => entry.fields)).toEqual(
+      Array(3).fill({
+        "event.name": "email.submission.rejected",
+        reason: "cap_invalid",
+      }),
+    );
+  });
+
+  test("maps a Cap provider failure to one registered 502 failure", async () => {
+    capImpl = () =>
+      Promise.reject(
+        new AppError(ErrorCode.CAP_VERIFY_FAILED, {
+          url: "http://cap.test/siteverify",
+          status: 502,
+          cause: "Error",
+        }),
+      );
+    const res = await post(validSubmission());
+    expect(res.status).toBe(502);
+    expect(await res.text()).toBe("verification failed");
+    expect(calls).toHaveLength(0);
+    expect(logs).toEqual([
+      {
+        level: "error",
+        fields: {
+          "event.name": "email.submission.failed",
+          err: ErrorCode.CAP_VERIFY_FAILED,
+          code: ErrorCode.CAP_VERIFY_FAILED,
+          url: "http://cap.test/siteverify",
+          status: 502,
+          cause: "Error",
+        },
+        msg: EVENTS["email.submission.failed"].message,
+      },
+    ]);
   });
 
   test("maps a send failure to 502", async () => {
@@ -100,7 +189,7 @@ describe("POST /emails", () => {
           cause: "mailer down",
         }),
       );
-    const res = await post({ email: "jake@2pm.io" });
+    const res = await post(validSubmission());
     expect(res.status).toBe(502);
     expect(logs[0]).toMatchObject({
       level: "error",
@@ -117,7 +206,7 @@ describe("POST /emails", () => {
       operation: "session.ensure",
       cause: "Error",
     });
-    const res = await post({ email: "jake@2pm.io" });
+    const res = await post(validSubmission());
     expect(res.status).toBe(500);
     expect(calls).toHaveLength(0);
     expect(logs[0]).toMatchObject({
@@ -131,7 +220,7 @@ describe("POST /emails", () => {
 
   test("maps an unexpected failure to a generic 500", async () => {
     impl = () => Promise.reject(new Error("unexpected"));
-    const res = await post({ email: "jake@2pm.io" });
+    const res = await post(validSubmission());
     expect(res.status).toBe(500);
     expect(await res.text()).toBe(t("failure.response.internal-error"));
     expect(logs[0]).toMatchObject({

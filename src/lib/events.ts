@@ -18,6 +18,11 @@ export const EVENTS = {
     message: "email submitted",
     payload: {} as { emailId: string },
   },
+  "email.submission.rejected": {
+    level: "info",
+    message: "email submission rejected",
+    payload: {} as { reason: "cap_invalid" },
+  },
   "email.submission.failed": {
     level: "error",
     message: "email submission failed",

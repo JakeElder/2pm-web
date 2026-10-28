@@ -1,6 +1,7 @@
 import { EmailCollector } from "../components/client/EmailCollector";
 import { I18nProvider } from "../components/I18nProvider";
 import { RuntimeConfig } from "../components/server/RuntimeConfig";
+import { config } from "../lib/config";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
 
@@ -11,7 +12,11 @@ export default function HomePage() {
   return (
     <I18nProvider locale={locale} resources={messages}>
       <RuntimeConfig />
-      <EmailCollector />
+      <EmailCollector
+        capApiEndpoint={
+          config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
+        }
+      />
     </I18nProvider>
   );
 }

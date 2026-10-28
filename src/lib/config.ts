@@ -1,7 +1,7 @@
 import { cleanEnv } from "envalid";
-import { buildEnvReport, renderEnvReport, VALIDATORS } from "./env";
+import { buildEnvReport, renderEnvReport, validatorsFor } from "./env";
 
-const build = () => cleanEnv(process.env, VALIDATORS);
+const build = () => cleanEnv(process.env, validatorsFor(process.env));
 
 const validate = (): ReturnType<typeof build> => {
   try {
