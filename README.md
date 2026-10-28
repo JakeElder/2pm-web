@@ -163,12 +163,14 @@ editing it updates the app without Redis. Production uses the read-only
 `2pm-web` Redis identity. Startup fails if initial hydration fails; later
 backend failures retain the last known good values.
 
-Server components use the typed `runtimeConfig` client directly. Public values
-can also flow through `RuntimeConfigProvider` to client components using
-`useRuntimeConfig`. `/api/runtime-config` sends the current maintenance value
-and subsequent changes; its exemption from maintenance responses lets clients
-observe recovery. See `@infra/runtime-config` for the storage, notification,
-and React contracts.
+Server components use `runtimeConfig.get()` for the complete typed snapshot or
+`get(key)` for one value. The public registry currently contains
+`maintenance-mode` and `mail-lane` (`mailpace` or `king`). Public values flow
+through `RuntimeConfigProvider` to client components using the same keyed or
+full-snapshot `useRuntimeConfig` API. `/api/runtime-config` watches every
+registered key and sends complete snapshots; its exemption from maintenance
+responses lets clients observe recovery. See `@infra/runtime-config` for the
+storage, notification, and React contracts.
 
 Invalid env renders a masked table and exits before the server starts.
 `bun run check-env` prints the same report on demand, and every boot logs

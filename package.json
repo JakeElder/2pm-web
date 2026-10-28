@@ -18,7 +18,7 @@
   "dependencies": {
     "@hookform/resolvers": "^6.0.0",
     "@infra/email-templates": "0.2.0",
-    "@infra/runtime-config": "0.2.0",
+    "@infra/runtime-config": "0.3.1",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/exporter-trace-otlp-http": "^0.300.0",
     "@opentelemetry/instrumentation-pg": "^0.77.0",

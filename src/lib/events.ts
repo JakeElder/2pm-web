@@ -43,7 +43,7 @@ export const EVENTS = {
   "runtime.config.initialized": {
     level: "info",
     message: "runtime config initialized",
-    payload: {} as { maintenanceMode: boolean },
+    payload: {} as { values: Record<string, unknown> },
   },
   /** An unexpected request failure; details stay out of the client response. */
   "server.request.failed": {

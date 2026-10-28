@@ -21,12 +21,21 @@ let rendered: { code: string }[];
 let sends: { url: string; init: RequestInit }[];
 let sendRes: () => Response;
 let updateError: Error | null;
+let lane: "mailpace" | "king";
 
 mock.module("../src/lib/config", () => ({
   config: {
     MAILER_URL: "http://test-mailer",
     MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
     LOG_LEVEL: "info",
+  },
+}));
+mock.module("../src/lib/runtime-config", () => ({
+  runtimeConfig: {
+    get: (key: string) => {
+      if (key === "mail-lane") return lane;
+      throw new Error(`Unexpected runtime config key: ${key}`);
+    },
   },
 }));
 mock.module("../src/lib/templates", () => ({
@@ -78,6 +87,7 @@ beforeEach(() => {
   rendered = [];
   sends = [];
   updateError = null;
+  lane = "mailpace";
   sendRes = () => new Response(null, { status: 202 });
   global.fetch = mock((url: unknown, init: unknown) => {
     sends.push({ url: String(url), init: init as RequestInit });
@@ -129,6 +139,13 @@ describe("Verification.requestCode", () => {
     expect(body.subject).toBe("Your 2pm verification code");
     expect(body.tag).toBe(`2pm-web:verification:${EMAIL_ID}`);
     expect(body.html).toContain(rendered[0].code);
+  });
+
+  test("uses the configured mail lane", async () => {
+    lane = "king";
+    await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
+    const body = JSON.parse(sends[0].init.body as string);
+    expect(body.lane).toBe("king");
   });
 
   test("marks the send failed and rethrows when the send fails", async () => {

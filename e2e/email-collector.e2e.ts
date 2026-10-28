@@ -47,7 +47,13 @@ test("email submission shows sending then sent", async ({ page, request }) => {
   });
 
   try {
+    const runtimeConfigResponse = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/runtime-config" &&
+        response.request().method() === "GET",
+    );
     await page.goto("/");
+    expect((await runtimeConfigResponse).status()).toBe(200);
     await page.getByTestId("email-address").fill("jake@example.com");
 
     const submissionResponse = page.waitForResponse(

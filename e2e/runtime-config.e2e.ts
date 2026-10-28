@@ -3,13 +3,14 @@ import { dirname } from "node:path";
 import { expect, test } from "@playwright/test";
 
 const path = process.env.RUNTIME_CONFIG_FILE ?? "./tmp/runtime-config.json";
-const write = async (enabled: boolean) => {
-  await writeFile(path, JSON.stringify({ "maintenance-mode": enabled }));
+const write = async (enabled: boolean, lane = "mailpace") => {
+  await writeFile(
+    path,
+    JSON.stringify({ "maintenance-mode": enabled, "mail-lane": lane }),
+  );
 };
 
-test("maintenance mode updates through the public runtime config stream", async ({
-  page,
-}) => {
+test("runtime config updates through the public stream", async ({ page }) => {
   await mkdir(dirname(path), { recursive: true });
   await write(false);
   try {
@@ -22,11 +23,13 @@ test("maintenance mode updates through the public runtime config stream", async 
     expect((await streamResponse).status()).toBe(200);
 
     const value = page.getByTestId("runtime-config");
-    await expect(value).toHaveText('{"maintenance-mode":false}');
+    await expect(value).toHaveText(/"maintenance-mode":\s*false/);
+    await expect(value).toHaveText(/"mail-lane":\s*"mailpace"/);
     await write(true);
-    await expect(value).toHaveText('{"maintenance-mode":true}');
-    await write(false);
-    await expect(value).toHaveText('{"maintenance-mode":false}');
+    await expect(value).toHaveText(/"maintenance-mode":\s*true/);
+    await write(false, "king");
+    await expect(value).toHaveText(/"maintenance-mode":\s*false/);
+    await expect(value).toHaveText(/"mail-lane":\s*"king"/);
   } finally {
     await write(false);
   }

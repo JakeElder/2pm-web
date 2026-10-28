@@ -30,14 +30,21 @@ describe("GET /api/runtime-config", () => {
     const initial = await reader.read();
     expect(initial.done).toBe(false);
     expect(decoder.decode(initial.value)).toBe(
-      'data: {"maintenance-mode":false}\n\n',
+      'data: {"maintenance-mode":false,"mail-lane":"mailpace"}\n\n',
     );
 
     adapter.set("maintenance-mode", "true");
     const changed = await reader.read();
     expect(changed.done).toBe(false);
     expect(decoder.decode(changed.value)).toBe(
-      'data: {"maintenance-mode":true}\n\n',
+      'data: {"maintenance-mode":true,"mail-lane":"mailpace"}\n\n',
+    );
+
+    adapter.set("mail-lane", '"king"');
+    const laneChanged = await reader.read();
+    expect(laneChanged.done).toBe(false);
+    expect(decoder.decode(laneChanged.value)).toBe(
+      'data: {"maintenance-mode":true,"mail-lane":"king"}\n\n',
     );
 
     abort.abort();

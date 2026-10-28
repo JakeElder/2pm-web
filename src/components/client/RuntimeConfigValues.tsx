@@ -3,10 +3,8 @@
 import { useRuntimeConfig } from "../../lib/runtime-config-react";
 
 export const RuntimeConfigValues = () => {
-  const maintenanceMode = useRuntimeConfig("maintenance-mode");
+  const values = useRuntimeConfig();
   return (
-    <pre data-testid="runtime-config">
-      {JSON.stringify({ "maintenance-mode": maintenanceMode }, null, 2)}
-    </pre>
+    <pre data-testid="runtime-config">{JSON.stringify(values, null, 2)}</pre>
   );
 };

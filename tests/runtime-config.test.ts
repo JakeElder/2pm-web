@@ -19,14 +19,23 @@ const eventually = async (assertion: () => void): Promise<void> => {
 };
 
 describe("runtime config keys", () => {
-  test("hydrates and updates maintenance mode with boolean types", async () => {
+  test("hydrates and updates the complete typed key set", async () => {
     const adapter = createMemoryAdapter();
     const client = createRuntimeConfig({ adapter, keys: runtimeConfigKeys });
     await client.start();
-    expect(client.get("maintenance-mode")).toBe(false);
+    expect(client.get()).toEqual({
+      "maintenance-mode": false,
+      "mail-lane": "mailpace",
+    });
 
     adapter.set("maintenance-mode", "true");
-    await eventually(() => expect(client.get("maintenance-mode")).toBe(true));
+    adapter.set("mail-lane", '"king"');
+    await eventually(() =>
+      expect(client.get()).toEqual({
+        "maintenance-mode": true,
+        "mail-lane": "king",
+      }),
+    );
     await client.close();
   });
 });

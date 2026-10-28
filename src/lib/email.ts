@@ -1,4 +1,5 @@
 import { config } from "./config";
+import { runtimeConfig } from "./runtime-config";
 import { AppError, ErrorCode } from "./errors";
 import { render, templates } from "./templates";
 
@@ -54,9 +55,8 @@ export class Email {
   /**
    * Renders and sends the 6-digit verification code email.
    *
-   * The lane is fixed "mailpace": the only lane whose delivery webhooks
-   * feed the status lifecycle. The tag correlates this send with those
-   * webhook events.
+   * Runtime config selects the producer lane. The tag correlates this send
+   * with its delivery webhook events.
    */
   static async sendVerificationCode(
     to: string,
@@ -65,7 +65,7 @@ export class Email {
   ): Promise<void> {
     const html = await render(templates["verification-code"], { code });
     await Email.send({
-      lane: "mailpace",
+      lane: runtimeConfig.get("mail-lane"),
       to,
       subject: "Your 2pm verification code",
       html,
