@@ -207,7 +207,7 @@ Optional, with defaults:
 | `OTEL_SERVICE_NAME`          | `2pm-web`                   |
 | `OTEL_RESOURCE_ATTRIBUTES`   | empty                       |
 | `RUNTIME_CONFIG_BACKEND`     | `file`                      |
-| `RUNTIME_CONFIG_FILE`        | `./tmp/runtime-config.json` |
+| `RUNTIME_CONFIG_FILE`        | `./runtime.config.json`     |
 | `RUNTIME_CONFIG_VALKEY_DSN`  | empty                       |
 | `RUNTIME_CONFIG_NAMESPACE`   | `2pm-web`                   |
 
