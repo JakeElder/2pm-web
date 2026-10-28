@@ -9,7 +9,7 @@ secretEnv:
   - X_2PM_WEB_SU_TOKEN
   - SCTK_VERIFY_GITHUB_PAT
   - PG_DSN
-  - RUNTIME_CONFIG_REDIS_DSN
+  - RUNTIME_CONFIG_VALKEY_DSN
   - MAIL_PRODUCER_BEARER_AUTH_TOKEN
   - EMAIL_EVENTS_BEARER_AUTH_TOKEN
   - CAP_SECRET
@@ -31,7 +31,7 @@ env:
   - name: CAP_SITEVERIFY_URL
     value: "http://cap-standalone.cap.svc.cluster.local:3000/8f97254ef5/siteverify"
   - name: RUNTIME_CONFIG_BACKEND
-    value: "redis"
+    value: "valkey"
   - name: RUNTIME_CONFIG_NAMESPACE
     value: "2pm-web"
   - name: TZ

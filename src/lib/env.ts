@@ -7,9 +7,9 @@ const maskToken = (v: string): string => `[set, ${v.length} chars]`;
 
 export const SPEC = {
   PG_DSN: { validator: str(), mask: maskDsn },
-  RUNTIME_CONFIG_REDIS_DSN: { validator: str({ default: "" }), mask: maskDsn },
+  RUNTIME_CONFIG_VALKEY_DSN: { validator: str({ default: "" }), mask: maskDsn },
   RUNTIME_CONFIG_BACKEND: {
-    validator: str({ choices: ["file", "redis"], default: "file" }),
+    validator: str({ choices: ["file", "valkey"], default: "file" }),
   },
   RUNTIME_CONFIG_FILE: {
     validator: str({ default: "./tmp/runtime-config.json" }),
