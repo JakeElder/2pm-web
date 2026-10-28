@@ -1,18 +1,29 @@
 import { runtimeConfig } from "../../../lib/runtime-config";
+import { runtimeConfigKeys } from "../../../lib/runtime-config-keys";
+
+const keys = Object.keys(
+  runtimeConfigKeys,
+) as (keyof typeof runtimeConfigKeys)[];
 
 export const GET = (req: Request) => {
   const enc = new TextEncoder();
   const stream = new ReadableStream({
     start(controller) {
       let closed = false;
-      const watcher = runtimeConfig.watch("maintenance-mode", ({ value }) => {
+      let initializing = true;
+      const send = () => {
         if (closed) return;
         controller.enqueue(
-          enc.encode(
-            `data: ${JSON.stringify({ "maintenance-mode": value })}\n\n`,
-          ),
+          enc.encode(`data: ${JSON.stringify(runtimeConfig.get())}\n\n`),
         );
-      });
+      };
+      const watchers = keys.map((key) =>
+        runtimeConfig.watch(key, () => {
+          if (!initializing) send();
+        }),
+      );
+      send();
+      initializing = false;
       const heartbeat = setInterval(() => {
         if (!closed) controller.enqueue(enc.encode(": ping\n\n"));
       }, 25_000);
@@ -20,7 +31,7 @@ export const GET = (req: Request) => {
         if (closed) return;
         closed = true;
         clearInterval(heartbeat);
-        void watcher.unwatch();
+        for (const watcher of watchers) void watcher.unwatch();
         controller.close();
       };
       req.signal.addEventListener("abort", close, { once: true });

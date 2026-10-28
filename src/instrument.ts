@@ -75,7 +75,7 @@ process.once("SIGTERM", () => {
 
 await runtimeConfig.start();
 Logger.event("runtime.config.initialized", {
-  maintenanceMode: runtimeConfig.get("maintenance-mode"),
+  values: runtimeConfig.get(),
 });
 
 const report = buildEnvReport();

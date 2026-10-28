@@ -62,7 +62,8 @@ test("startup logs the hydrated runtime config values", () => {
   expect(proc.stderr.toString()).toBe("");
   expect(proc.exitCode).toBe(0);
   expect(stdout).toContain(EVENTS["runtime.config.initialized"].message);
-  expect(stdout).toContain("maintenanceMode: false");
+  expect(stdout).toContain("maintenance-mode");
+  expect(stdout).toContain("mail-lane");
   expect(stdout).not.toContain("event.name");
 });
 

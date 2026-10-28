@@ -1,4 +1,5 @@
 import { config } from "./config";
+import { runtimeConfig } from "./runtime-config";
 import { t } from "./i18n/t";
 import { AppError, ErrorCode } from "./errors";
 import { render, templates } from "./templates";
@@ -46,7 +47,7 @@ export class Email {
   ): Promise<void> {
     const html = await render(templates["verification-code"], { code });
     await Email.send({
-      lane: "mailpace",
+      lane: runtimeConfig.get("mail-lane"),
       to,
       subject: t("verification-email.subject"),
       html,

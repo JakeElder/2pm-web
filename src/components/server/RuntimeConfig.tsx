@@ -5,9 +5,7 @@ import { RuntimeConfigProvider } from "../../lib/runtime-config-react";
 export const RuntimeConfig = () => (
   <RuntimeConfigProvider
     endpoint="/api/runtime-config"
-    initialValues={{
-      "maintenance-mode": runtimeConfig.get("maintenance-mode"),
-    }}
+    initialValues={runtimeConfig.get()}
   >
     <RuntimeConfigValues />
   </RuntimeConfigProvider>
