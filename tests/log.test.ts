@@ -12,6 +12,8 @@ const ENV = {
   X_2PM_WEB_SU_TOKEN: "test",
   X_2PM_WEB_PRIVATE_KEY_B64: "dGVzdA==",
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector",
+  OTEL_ENABLED: "false",
+  RUNTIME_CONFIG_BACKEND: "file",
 };
 
 test("the process backstop logs an unhandled rejection and exits nonzero", () => {
@@ -35,8 +37,32 @@ test("the process backstop logs an unhandled rejection and exits nonzero", () =>
   expect(proc.stderr.toString()).toBe("");
   expect(proc.exitCode).toBe(1);
   expect(stdout).toContain("unhandled promise rejection");
-  expect(stdout).toContain("process.promise.rejected");
   expect(stdout).toContain("boom");
+});
+
+test("startup logs the hydrated runtime config values", () => {
+  const proc = Bun.spawnSync(
+    [
+      "bun",
+      "--bun",
+      "--preload",
+      "./src/instrument.ts",
+      "-e",
+      "process.exit(0)",
+    ],
+    {
+      cwd: `${import.meta.dir}/..`,
+      env: { ...process.env, ...ENV, NODE_ENV: "test" },
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+  );
+  const stdout = proc.stdout.toString();
+  expect(proc.stderr.toString()).toBe("");
+  expect(proc.exitCode).toBe(0);
+  expect(stdout).toContain("runtime config initialized");
+  expect(stdout).toContain("maintenanceMode: false");
+  expect(stdout).not.toContain("event.name");
 });
 
 test("Logger.event emits through pino with the registered level and fields", () => {
@@ -58,5 +84,5 @@ test("Logger.event emits through pino with the registered level and fields", () 
   expect(stdout).toContain("email submission failed");
   expect(stdout).toContain("test-email");
   expect(stdout).toContain("mailer down");
-  expect(stdout).toContain("event.name");
+  expect(stdout).not.toContain("event.name");
 });

@@ -6,6 +6,7 @@ const appUrl = `http://localhost:${APP_PORT}`;
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.e2e.ts",
+  workers: 1,
   use: {
     baseURL: appUrl,
     browserName: "chromium",

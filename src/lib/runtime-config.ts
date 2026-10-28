@@ -1,13 +1,19 @@
+import {
+  createRuntimeConfigFromEnv,
+  type RuntimeConfigClient,
+} from "@infra/runtime-config";
 import { config } from "./config";
 import { Logger } from "./log";
-import { createRuntimeConfigAdapter } from "./runtime-config-adapter";
-import { createAppRuntimeConfig } from "./runtime-config-client";
+import { runtimeConfigKeys } from "./runtime-config-keys";
 
-const runtime = createAppRuntimeConfig(
-  createRuntimeConfigAdapter(config),
-  Logger,
-);
+// Vite reloads app modules but not preloads; retain the started client.
+const globalForRuntimeConfig = globalThis as typeof globalThis & {
+  __2pmWebRuntimeConfig?: RuntimeConfigClient<typeof runtimeConfigKeys>;
+};
 
-export const startRuntimeConfig = (): Promise<void> => runtime.start();
-
-export const closeRuntimeConfig = (): Promise<void> => runtime.close();
+export const runtimeConfig = (globalForRuntimeConfig.__2pmWebRuntimeConfig ??=
+  createRuntimeConfigFromEnv({
+    env: config,
+    keys: runtimeConfigKeys,
+    log: Logger,
+  }));

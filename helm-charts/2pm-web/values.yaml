@@ -27,6 +27,8 @@ env:
     value: "true"
   - name: RUNTIME_CONFIG_BACKEND
     value: "redis"
+  - name: RUNTIME_CONFIG_NAMESPACE
+    value: "2pm-web"
   - name: TZ
     value: "Asia/Bangkok"
   # non-secret otel config lives here; only secret-bearing values go in web-env

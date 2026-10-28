@@ -39,6 +39,12 @@ export const EVENTS = {
     message: "email submission failed",
     payload: {} as FailurePayload,
   },
+  /** Runtime config has hydrated its initial application-owned values. */
+  "runtime.config.initialized": {
+    level: "info",
+    message: "runtime config initialized",
+    payload: {} as { maintenanceMode: boolean },
+  },
   /** An unexpected request failure; details stay out of the client response. */
   "server.request.failed": {
     level: "error",

@@ -57,6 +57,7 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | `POST /emails`                | Validate, create a send, and return 202 once the producer accepts it            |
 | `POST :8081/api/email-events` | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale |
 | `GET /api/email-events`       | Session-scoped SSE stream of the latest verification send                       |
+| `GET /api/runtime-config`     | Public runtime-config snapshots and changes over SSE                            |
 | `GET /claim`                  | SU-only verified and signed address claim                                       |
 | `GET /healthz`                | Probe-only health response                                                      |
 
@@ -69,8 +70,9 @@ from the error registry; internal details stay in telemetry.
 The numbered hono middleware chain is `00-log -> 01-su -> 02-gate ->
 02-maintenance -> 03-session`. The gate is intentionally open pre-launch;
 `/claim` checks SU itself. Maintenance mode returns `503` with `Retry-After:
-60` and body `maintenance` before session creation. `/healthz` stays open,
-and the separate internal email-events listener remains available. Pages
+60` and body `maintenance` before session creation. `/healthz` and the public
+runtime-config stream stay open, and the separate internal email-events
+listener remains available. Pages
 that depend on middleware or auth use `render: "dynamic"`
 because static assets bypass middleware. `_api` handlers receive a raw
 Request rather than the hono context, so they re-resolve sessions from the
@@ -153,12 +155,20 @@ Optional, with defaults:
 | `RUNTIME_CONFIG_BACKEND`   | `file`                      |
 | `RUNTIME_CONFIG_FILE`      | `./tmp/runtime-config.json` |
 | `RUNTIME_CONFIG_REDIS_DSN` | empty                       |
+| `RUNTIME_CONFIG_NAMESPACE` | `2pm-web`                   |
 
-`RUNTIME_CONFIG_REDIS_DSN` is required only when the backend is `redis`.
-Local development defaults to a JSON file; editing it updates the app without
-Redis. Production uses the read-only `2pm-web` Redis identity. Startup fails
-if initial hydration fails; later backend failures retain the last known good
-values. See `@infra/runtime-config` for the storage and notification contract.
+`RUNTIME_CONFIG_REDIS_DSN` and `RUNTIME_CONFIG_NAMESPACE` are required only
+when the backend is `redis`. Local development defaults to a JSON file;
+editing it updates the app without Redis. Production uses the read-only
+`2pm-web` Redis identity. Startup fails if initial hydration fails; later
+backend failures retain the last known good values.
+
+Server components use the typed `runtimeConfig` client directly. Public values
+can also flow through `RuntimeConfigProvider` to client components using
+`useRuntimeConfig`. `/api/runtime-config` sends the current maintenance value
+and subsequent changes; its exemption from maintenance responses lets clients
+observe recovery. See `@infra/runtime-config` for the storage, notification,
+and React contracts.
 
 Invalid env renders a masked table and exits before the server starts.
 `bun run check-env` prints the same report on demand, and every boot logs

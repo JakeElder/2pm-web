@@ -25,7 +25,7 @@ const create = (): PinoLogger => {
     PinoPretty({
       colorize: color,
       translateTime: "SYS:HH:MM:ss",
-      ignore: "pid,hostname",
+      ignore: "pid,hostname,event\\.name",
       customPrettifiers: {
         // aligned key: value lines instead of a JSON blob (boot env report).
         // filled square + white key = set explicitly; empty square + blue

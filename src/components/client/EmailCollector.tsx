@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { typeboxResolver } from "@hookform/resolvers/typebox";
-import type { EmailState } from "../lib/db/schema";
-import { CreateEmail } from "../lib/schemas";
+import type { EmailState } from "../../lib/db/schema";
+import { CreateEmail } from "../../lib/schemas";
 
 type FormValues = { email: string };
 type CollectorState = EmailState | "idle";

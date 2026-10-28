@@ -48,7 +48,6 @@ test("email submission shows sending then sent", async ({ page, request }) => {
 
   try {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
     await page.getByTestId("email-address").fill("jake@example.com");
 
     const submissionResponse = page.waitForResponse(
