@@ -4,10 +4,12 @@ import {
   emailAddresses,
   emails,
   STATE_RANK,
+  verificationEmails,
   type EmailState,
 } from "./db/schema";
 import { databaseError } from "./errors";
 import { Logger } from "./log";
+import type { VerificationState } from "./schemas";
 
 export const EMAIL_STATUS_CHANNEL = "email_status";
 
@@ -45,12 +47,27 @@ export class EmailDelivery {
   static async latestForSession(
     db: Db,
     sessionId: string,
-  ): Promise<{ id: string; state: EmailState } | null> {
+  ): Promise<{
+    id: string;
+    address: string;
+    state: EmailState;
+    verificationState: VerificationState;
+  } | null> {
     try {
       const [row] = await db
-        .select({ id: emails.id, state: emails.state })
+        .select({
+          id: emails.id,
+          address: emailAddresses.address,
+          state: emails.state,
+          attempts: verificationEmails.attempts,
+          consumedAt: verificationEmails.consumedAt,
+        })
         .from(emails)
         .innerJoin(emailAddresses, eq(emails.addressId, emailAddresses.id))
+        .innerJoin(
+          verificationEmails,
+          eq(verificationEmails.emailId, emails.id),
+        )
         .where(
           and(
             eq(emailAddresses.sessionId, sessionId),
@@ -59,7 +76,17 @@ export class EmailDelivery {
         )
         .orderBy(desc(emails.createdAt), desc(emails.id))
         .limit(1);
-      return row ?? null;
+      if (!row) return null;
+      return {
+        id: row.id,
+        address: row.address,
+        state: row.state,
+        verificationState: row.consumedAt
+          ? "valid"
+          : row.attempts > 0
+            ? "incorrect"
+            : "idle",
+      };
     } catch (err) {
       throw databaseError("email-delivery.latest-for-session", err);
     }

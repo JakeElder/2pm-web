@@ -145,13 +145,18 @@ describe("Cap.verify", () => {
         },
       );
     wrapFetch();
-    await tracer.startActiveSpan("emails.request-code", async (operation) => {
-      expect(await Cap.verify(TOKEN)).toBe(false);
-      operation.end();
-    });
+    await tracer.startActiveSpan(
+      "email-addresses.request-code",
+      async (operation) => {
+        expect(await Cap.verify(TOKEN)).toBe(false);
+        operation.end();
+      },
+    );
     await provider.forceFlush();
     const spans = memory.getFinishedSpans();
-    const operation = spans.find((span) => span.name === "emails.request-code");
+    const operation = spans.find(
+      (span) => span.name === "email-addresses.request-code",
+    );
     const client = spans.find((span) => span.name === "http.post");
     expect(operation!.status.code).not.toBe(SpanStatusCode.ERROR);
     expect(client!.status.code).not.toBe(SpanStatusCode.ERROR);
@@ -161,13 +166,18 @@ describe("Cap.verify", () => {
 
   test("creates a siteverify child span without token or secret attributes", async () => {
     wrapFetch();
-    await tracer.startActiveSpan("emails.request-code", async (operation) => {
-      expect(await Cap.verify(TOKEN)).toBe(true);
-      operation.end();
-    });
+    await tracer.startActiveSpan(
+      "email-addresses.request-code",
+      async (operation) => {
+        expect(await Cap.verify(TOKEN)).toBe(true);
+        operation.end();
+      },
+    );
     await provider.forceFlush();
     const spans = memory.getFinishedSpans();
-    const operation = spans.find((span) => span.name === "emails.request-code");
+    const operation = spans.find(
+      (span) => span.name === "email-addresses.request-code",
+    );
     const client = spans.find((span) => span.name === "http.post");
     expect(operation).toBeDefined();
     expect(client).toBeDefined();

@@ -15,7 +15,13 @@ let txRows: { state: string; sessionId: string }[];
 let txWhereParams: unknown[][];
 let updateSets: Record<string, unknown>[];
 let notifies: unknown[];
-let snapshotRows: { id: string; state: string }[];
+let snapshotRows: {
+  id: string;
+  address: string;
+  state: string;
+  attempts: number;
+  consumedAt: Date | null;
+}[];
 let notify: ((payload: string) => void) | null;
 let transactionError: Error | null;
 let logs: { level: string; fields: Record<string, unknown>; msg: string }[];
@@ -54,9 +60,11 @@ mock.module("../src/lib/db", () => ({
         table === emails
           ? {
               innerJoin: () => ({
-                where: () => ({
-                  orderBy: () => ({
-                    limit: () => Promise.resolve(snapshotRows),
+                innerJoin: () => ({
+                  where: () => ({
+                    orderBy: () => ({
+                      limit: () => Promise.resolve(snapshotRows),
+                    }),
                   }),
                 }),
               }),
@@ -264,13 +272,23 @@ describe("GET /api/email-events", () => {
     );
 
   test("streams the snapshot and closes on a terminal state", async () => {
-    snapshotRows = [{ id: EMAIL_ID, state: "sent" }];
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sent",
+        attempts: 1,
+        consumedAt: null,
+      },
+    ];
     const res = await get();
     expect(res.headers.get("content-type")).toBe("text/event-stream");
     const reader = res.body!.getReader();
     const dec = new TextDecoder();
     const chunk = await reader.read();
-    expect(dec.decode(chunk.value)).toBe('data: {"state":"sent"}\n\n');
+    expect(dec.decode(chunk.value)).toBe(
+      'data: {"state":"sent","verificationState":"incorrect","address":"jake@example.com"}\n\n',
+    );
     expect((await reader.read()).done).toBe(true);
     const span = memory
       .getFinishedSpans()
@@ -286,26 +304,43 @@ describe("GET /api/email-events", () => {
   });
 
   test("pushes live notifies for the tracked send only", async () => {
-    snapshotRows = [{ id: EMAIL_ID, state: "sending" }];
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sending",
+        attempts: 0,
+        consumedAt: null,
+      },
+    ];
     const res = await get();
     const reader = res.body!.getReader();
     const dec = new TextDecoder();
     const first = await reader.read();
-    expect(dec.decode(first.value)).toBe('data: {"state":"sending"}\n\n');
+    expect(dec.decode(first.value)).toBe(
+      'data: {"state":"sending","verificationState":"idle","address":"jake@example.com"}\n\n',
+    );
     const note = (emailId: string, sessionId = SESSION_ID) =>
       JSON.stringify({ sessionId, emailId, state: "sent" });
     notify!(note("some-other-email"));
     notify!(note(EMAIL_ID, "some-other-session"));
     notify!(note(EMAIL_ID));
     const second = await reader.read();
-    expect(dec.decode(second.value)).toBe('data: {"state":"sent"}\n\n');
+    expect(dec.decode(second.value)).toBe(
+      'data: {"state":"sent","verificationState":"idle"}\n\n',
+    );
     expect((await reader.read()).done).toBe(true);
   });
 
-  test("closes immediately when the session has no send row", async () => {
+  test("returns an idle snapshot when the session has no send row", async () => {
     snapshotRows = [];
     const res = await get();
     const reader = res.body!.getReader();
+    const dec = new TextDecoder();
+    const chunk = await reader.read();
+    expect(dec.decode(chunk.value)).toBe(
+      'data: {"state":"idle","verificationState":"idle"}\n\n',
+    );
     expect((await reader.read()).done).toBe(true);
   });
 });

@@ -7,7 +7,12 @@ import { withFailureBoundary } from "../lib/failure";
 import { Session, type SessionVariables } from "../lib/session";
 
 const OPEN_PATHS = new Set(["/healthz", "/api/email-events"]);
-const ROUTES = new Set(["/", "/emails", "/claim"]);
+const ROUTES = new Set([
+  "/",
+  "/email-addresses",
+  "/email-addresses/verify",
+  "/claim",
+]);
 
 const session: MiddlewareHandler<{ Variables: SessionVariables }> = async (
   c,

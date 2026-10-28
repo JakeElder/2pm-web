@@ -4,6 +4,8 @@ import { EVENTS, type EventName } from "../src/lib/events";
 import { t } from "../src/lib/i18n/t";
 
 let calls: { sessionId: string; address: string }[];
+let checkCalls: { sessionId: string; code: string }[];
+let checkResult: "incorrect" | "valid";
 let capCalls: unknown[];
 let impl: () => Promise<void>;
 let capImpl: (token: unknown) => Promise<boolean>;
@@ -57,6 +59,14 @@ mock.module("../src/lib/verification", () => ({
       await impl();
       return { emailId: "test-email" };
     }
+    static async checkCode(
+      _db: unknown,
+      sessionId: string,
+      code: string,
+    ): Promise<"incorrect" | "valid"> {
+      checkCalls.push({ sessionId, code });
+      return checkResult;
+    }
   },
 }));
 mock.module("../src/lib/runtime-config", () => ({
@@ -73,7 +83,9 @@ mock.module("../src/lib/email-delivery", () => ({
   },
 }));
 
-const { POST } = await import("../src/pages/_api/emails");
+const { POST } = await import("../src/pages/_api/email-addresses");
+const { POST: verifyEmail } =
+  await import("../src/pages/_api/email-addresses/verify");
 
 const CAP_TOKEN = "test-cap-token";
 const validSubmission = () => ({
@@ -83,16 +95,27 @@ const validSubmission = () => ({
 
 const post = (body: unknown) =>
   POST(
-    new Request("http://test/emails", {
+    new Request("http://test/email-addresses", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
 
-describe("POST /emails", () => {
+const postCode = (body: unknown) =>
+  verifyEmail(
+    new Request("http://test/email-addresses/verify", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    }),
+  );
+
+describe("POST /email-addresses", () => {
   beforeEach(() => {
     calls = [];
+    checkCalls = [];
+    checkResult = "valid";
     capCalls = [];
     impl = () => Promise.resolve();
     capImpl = (token) => Promise.resolve(token === CAP_TOKEN);
@@ -252,5 +275,33 @@ describe("POST /emails", () => {
       level: "error",
       fields: { "event.name": "server.request.failed" },
     });
+  });
+});
+
+describe("POST /email-addresses/verify", () => {
+  beforeEach(() => {
+    checkCalls = [];
+    checkResult = "valid";
+  });
+
+  test("returns the code check result", async () => {
+    const valid = await postCode({ code: "123456" });
+    expect(valid.status).toBe(200);
+    expect(await valid.json()).toEqual({ state: "valid" });
+    expect(checkCalls).toEqual([{ sessionId: "test-session", code: "123456" }]);
+
+    checkResult = "incorrect";
+    const incorrect = await postCode({ code: "654321" });
+    expect(incorrect.status).toBe(200);
+    expect(await incorrect.json()).toEqual({ state: "incorrect" });
+  });
+
+  test("rejects malformed codes without checking", async () => {
+    expect((await postCode({ code: "12345" })).status).toBe(400);
+    expect((await postCode({ code: "1234567" })).status).toBe(400);
+    expect((await postCode({ code: "abcdef" })).status).toBe(400);
+    expect((await postCode({})).status).toBe(400);
+    expect((await postCode("not json")).status).toBe(400);
+    expect(checkCalls).toHaveLength(0);
   });
 });

@@ -18,6 +18,16 @@ let addressInserts: Record<string, unknown>[];
 let emailInserts: Record<string, unknown>[];
 let codeInserts: Record<string, unknown>[];
 let stateSets: Record<string, unknown>[];
+let verificationSets: Record<string, unknown>[];
+let verifiedSets: Record<string, unknown>[];
+let verificationRows: {
+  id: string;
+  addressId: string;
+  codeHash: string;
+  attempts: number;
+  expiresAt: Date;
+  consumedAt: Date | null;
+}[];
 let rendered: { code: string }[];
 let sends: { url: string; init: RequestInit }[];
 let sendRes: () => Response;
@@ -49,6 +59,34 @@ mock.module("../src/lib/templates", () => ({
 
 const { Verification } = await import("../src/lib/verification");
 
+const fakeTx = {
+  select: () => ({
+    from: () => ({
+      innerJoin: () => ({
+        innerJoin: () => ({
+          where: () => ({
+            orderBy: () => ({
+              limit: () => ({
+                for: () => Promise.resolve(verificationRows),
+              }),
+            }),
+          }),
+        }),
+      }),
+    }),
+  }),
+  update: (table: unknown) => ({
+    set: (s: Record<string, unknown>) => ({
+      where: () => {
+        if (table === emails) stateSets.push(s);
+        if (table === verificationEmails) verificationSets.push(s);
+        if (table === emailAddresses) verifiedSets.push(s);
+        return updateError ? Promise.reject(updateError) : Promise.resolve();
+      },
+    }),
+  }),
+};
+
 const fakeDb = {
   insert: (table: unknown) => ({
     values: (v: Record<string, unknown>) => {
@@ -68,14 +106,8 @@ const fakeDb = {
       return Promise.resolve();
     },
   }),
-  update: () => ({
-    set: (s: Record<string, unknown>) => ({
-      where: () => {
-        stateSets.push(s);
-        return updateError ? Promise.reject(updateError) : Promise.resolve();
-      },
-    }),
-  }),
+  update: fakeTx.update,
+  transaction: (cb: (tx: unknown) => Promise<unknown>) => cb(fakeTx),
 } as unknown as Db;
 
 beforeEach(() => {
@@ -83,6 +115,9 @@ beforeEach(() => {
   emailInserts = [];
   codeInserts = [];
   stateSets = [];
+  verificationSets = [];
+  verifiedSets = [];
+  verificationRows = [];
   rendered = [];
   sends = [];
   updateError = null;
@@ -177,5 +212,55 @@ describe("Verification.requestCode", () => {
       status: 500,
       compensationCause: "Error",
     });
+  });
+});
+
+describe("Verification.checkCode", () => {
+  const row = () => ({
+    id: "019a1f2e-4444-7e5f-8a9b-0c1d2e3f4a5b",
+    addressId: ADDRESS_ID,
+    codeHash: Verification.hashCode("123456"),
+    attempts: 0,
+    expiresAt: new Date(Date.now() + 60_000),
+    consumedAt: null,
+  });
+
+  test("consumes a valid code and verifies its address", async () => {
+    verificationRows = [row()];
+    expect(await Verification.checkCode(fakeDb, SESSION_ID, "123456")).toBe(
+      "valid",
+    );
+    expect(verificationSets).toEqual([{ consumedAt: expect.any(Date) }]);
+    expect(verifiedSets).toEqual([{ verifiedAt: expect.any(Date) }]);
+  });
+
+  test("records an incorrect attempt without verifying the address", async () => {
+    verificationRows = [{ ...row(), attempts: 2 }];
+    expect(await Verification.checkCode(fakeDb, SESSION_ID, "654321")).toBe(
+      "incorrect",
+    );
+    expect(verificationSets).toEqual([{ attempts: 3 }]);
+    expect(verifiedSets).toHaveLength(0);
+  });
+
+  test("rejects expired and consumed codes", async () => {
+    verificationRows = [{ ...row(), expiresAt: new Date(Date.now() - 1_000) }];
+    expect(await Verification.checkCode(fakeDb, SESSION_ID, "123456")).toBe(
+      "incorrect",
+    );
+    verificationRows = [{ ...row(), consumedAt: new Date() }];
+    expect(await Verification.checkCode(fakeDb, SESSION_ID, "123456")).toBe(
+      "incorrect",
+    );
+    expect(verificationSets).toEqual([{ attempts: 1 }, { attempts: 1 }]);
+    expect(verifiedSets).toHaveLength(0);
+  });
+
+  test("returns incorrect when the session has no verification send", async () => {
+    expect(await Verification.checkCode(fakeDb, SESSION_ID, "123456")).toBe(
+      "incorrect",
+    );
+    expect(verificationSets).toHaveLength(0);
+    expect(verifiedSets).toHaveLength(0);
   });
 });

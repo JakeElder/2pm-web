@@ -24,7 +24,13 @@ const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
 let txRows: { state: string; sessionId: string }[];
 let updateSets: Record<string, unknown>[];
 let notifies: unknown[];
-let snapshotRows: { id: string; state: string }[];
+let snapshotRows: {
+  id: string;
+  address: string;
+  state: string;
+  attempts: number;
+  consumedAt: Date | null;
+}[];
 let failExecute: boolean;
 
 const fakeTx = {
@@ -54,8 +60,10 @@ const fakeDb = {
   select: () => ({
     from: () => ({
       innerJoin: () => ({
-        where: () => ({
-          orderBy: () => ({ limit: () => Promise.resolve(snapshotRows) }),
+        innerJoin: () => ({
+          where: () => ({
+            orderBy: () => ({ limit: () => Promise.resolve(snapshotRows) }),
+          }),
         }),
       }),
     }),
@@ -128,12 +136,48 @@ describe("EmailDelivery.recordEvent", () => {
 });
 
 describe("EmailDelivery.latestForSession", () => {
-  test("returns the latest send id and state, or null", async () => {
-    snapshotRows = [{ id: EMAIL_ID, state: "sending" }];
+  test("returns the latest send and verification state, or null", async () => {
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sending",
+        attempts: 0,
+        consumedAt: null,
+      },
+    ];
     expect(await EmailDelivery.latestForSession(fakeDb, SESSION_ID)).toEqual({
       id: EMAIL_ID,
+      address: "jake@example.com",
       state: "sending",
+      verificationState: "idle",
     });
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sent",
+        attempts: 1,
+        consumedAt: null,
+      },
+    ];
+    expect(
+      (await EmailDelivery.latestForSession(fakeDb, SESSION_ID))
+        ?.verificationState,
+    ).toBe("incorrect");
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sent",
+        attempts: 1,
+        consumedAt: new Date(),
+      },
+    ];
+    expect(
+      (await EmailDelivery.latestForSession(fakeDb, SESSION_ID))
+        ?.verificationState,
+    ).toBe("valid");
     snapshotRows = [];
     expect(await EmailDelivery.latestForSession(fakeDb, SESSION_ID)).toBeNull();
   });

@@ -9,6 +9,13 @@ export const CreateEmailRequest = Type.Intersect([
   Type.Object({ capToken: Type.String({ minLength: 1 }) }),
 ]);
 
+export const VerifyEmail = Type.Object({
+  code: Type.String({ pattern: "^[0-9]{6}$" }),
+});
+
+export type VerificationResult = "incorrect" | "valid";
+export type VerificationState = "idle" | VerificationResult;
+
 export const EmailEvent = Type.Object({
   tag: Type.String({ pattern: "^2pm-web:verification:[0-9a-f-]{36}$" }),
   event: Type.Union([Type.Literal("sent"), Type.Literal("failed")]),

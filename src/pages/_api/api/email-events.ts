@@ -1,11 +1,7 @@
 import { parse } from "hono/utils/cookie";
-import { db, listen } from "../../../lib/db";
-import { STATE_RANK, TERMINAL, type EmailState } from "../../../lib/db/schema";
-import {
-  EmailDelivery,
-  EMAIL_STATUS_CHANNEL,
-} from "../../../lib/email-delivery";
-import { logFailure, withServerBoundary } from "../../../lib/failure";
+import { db } from "../../../lib/db";
+import { createEmailEventStream } from "../../../lib/email-events-stream";
+import { withServerBoundary } from "../../../lib/failure";
 import { Session } from "../../../lib/session";
 
 export const POST = (_req: Request) =>
@@ -15,64 +11,7 @@ export const GET = async (req: Request) =>
   withServerBoundary("GET /api/email-events", req, async () => {
     const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
     const { id: sessionId } = await Session.ensure(db, presented);
-    const enc = new TextEncoder();
-    const stream = new ReadableStream({
-      async start(controller) {
-        let last = -1;
-        let closed = false;
-        let tracked: string | null = null;
-        let sub: { unlisten: () => Promise<void> } | null = null;
-        let heartbeat: ReturnType<typeof setInterval> | null = null;
-        const close = () => {
-          if (closed) return;
-          closed = true;
-          if (heartbeat) clearInterval(heartbeat);
-          controller.close();
-          void sub?.unlisten();
-        };
-        const push = (state: EmailState) => {
-          if (closed || STATE_RANK[state] <= last) return;
-          last = STATE_RANK[state];
-          controller.enqueue(
-            enc.encode(`data: ${JSON.stringify({ state })}\n\n`),
-          );
-          if (TERMINAL.has(state)) close();
-        };
-        const onNotify = (payload: string) => {
-          try {
-            const n = JSON.parse(payload) as {
-              sessionId: string;
-              emailId: string;
-              state: EmailState;
-            };
-            if (n.sessionId === sessionId && n.emailId === tracked) {
-              push(n.state);
-            }
-          } catch {
-          }
-        };
-        sub = await listen(EMAIL_STATUS_CHANNEL, onNotify);
-        heartbeat = setInterval(() => {
-          if (!closed) controller.enqueue(enc.encode(": ping\n\n"));
-        }, 25_000);
-        req.signal.addEventListener("abort", close);
-        let snap: Awaited<ReturnType<typeof EmailDelivery.latestForSession>>;
-        try {
-          snap = await EmailDelivery.latestForSession(db, sessionId);
-        } catch (err) {
-          logFailure(err);
-          close();
-          return;
-        }
-        if (!snap) {
-          close();
-          return;
-        }
-        tracked = snap.id;
-        push(snap.state);
-      },
-    });
-    return new Response(stream, {
+    return new Response(createEmailEventStream(sessionId, req.signal), {
       headers: {
         "content-type": "text/event-stream",
         "cache-control": "no-cache",
