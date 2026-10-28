@@ -1,9 +1,10 @@
-import { createHash, randomInt } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "./db";
 import { emailAddresses, emails, verificationEmails } from "./db/schema";
 import { Email } from "./email";
-import { AppError, ErrorCode } from "./errors";
+import { AppError, databaseError, ErrorCode } from "./errors";
+import type { VerificationResult } from "./schemas";
 
 /** Email verification codes: minted here, stored hashed, delivered by Email. */
 export class Verification {
@@ -95,5 +96,65 @@ export class Verification {
       .set({ state: "sending", stateAt: new Date() })
       .where(and(eq(emails.id, email.id), eq(emails.state, "submitted")));
     return { emailId: email.id };
+  }
+
+  /** Check the latest code for a session and consume it once when valid. */
+  static async checkCode(
+    db: Db,
+    sessionId: string,
+    code: string,
+  ): Promise<VerificationResult> {
+    try {
+      return await db.transaction(async (tx) => {
+        const [row] = await tx
+          .select({
+            id: verificationEmails.id,
+            addressId: emailAddresses.id,
+            codeHash: verificationEmails.codeHash,
+            attempts: verificationEmails.attempts,
+            expiresAt: verificationEmails.expiresAt,
+            consumedAt: verificationEmails.consumedAt,
+          })
+          .from(verificationEmails)
+          .innerJoin(emails, eq(verificationEmails.emailId, emails.id))
+          .innerJoin(emailAddresses, eq(emails.addressId, emailAddresses.id))
+          .where(
+            and(
+              eq(emailAddresses.sessionId, sessionId),
+              eq(emails.kind, "verification"),
+            ),
+          )
+          .orderBy(desc(emails.createdAt), desc(emails.id))
+          .limit(1)
+          .for("update", { of: verificationEmails });
+        if (!row) return "incorrect";
+
+        const expected = Buffer.from(row.codeHash);
+        const presented = Buffer.from(Verification.hashCode(code));
+        const matches =
+          expected.length === presented.length &&
+          timingSafeEqual(expected, presented);
+        const now = new Date();
+        if (!matches || row.consumedAt || row.expiresAt <= now) {
+          await tx
+            .update(verificationEmails)
+            .set({ attempts: row.attempts + 1 })
+            .where(eq(verificationEmails.id, row.id));
+          return "incorrect";
+        }
+
+        await tx
+          .update(verificationEmails)
+          .set({ consumedAt: now })
+          .where(eq(verificationEmails.id, row.id));
+        await tx
+          .update(emailAddresses)
+          .set({ verifiedAt: now })
+          .where(eq(emailAddresses.id, row.addressId));
+        return "valid";
+      });
+    } catch (err) {
+      throw databaseError("verification.check-code", err);
+    }
   }
 }

@@ -1,42 +1,97 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { typeboxResolver } from "@hookform/resolvers/typebox";
 import type { EmailState } from "../../lib/db/schema";
-import { CreateEmail } from "../../lib/schemas";
+import {
+  CreateEmail,
+  VerifyEmail,
+  type VerificationResult,
+  type VerificationState,
+} from "../../lib/schemas";
 
-type FormValues = { email: string };
+type EmailFormValues = { email: string };
+type CodeFormValues = { code: string };
 type CollectorState = EmailState | "idle";
-type OnSubmit = (values: FormValues) => Promise<void>;
+type ClientVerificationState = VerificationState | "checking";
+type OnEmailSubmit = (values: EmailFormValues) => Promise<void>;
+type OnCodeSubmit = (values: CodeFormValues) => Promise<void>;
 
 const EmailForm = ({
   state,
+  address,
   onSubmit,
 }: {
-  state: Exclude<CollectorState, "sent">;
-  onSubmit: OnSubmit;
+  state: CollectorState;
+  address: string;
+  onSubmit: OnEmailSubmit;
 }) => {
-  const { register, handleSubmit } = useForm<FormValues>({
+  const { register, handleSubmit, reset } = useForm<EmailFormValues>({
     resolver: typeboxResolver(CreateEmail),
   });
 
+  useEffect(() => {
+    if (address) reset({ email: address });
+  }, [address, reset]);
+  const sending = state === "submitted" || state === "sending";
+  const disabled = sending || state === "sent";
+
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register("email")} data-testid="email-address" />
-      <button
-        type="submit"
-        data-testid="email-submit"
-        disabled={state === "sending"}
-      >
+      <input
+        {...register("email")}
+        data-testid="email-address"
+        disabled={disabled}
+      />
+      <button type="submit" data-testid="email-submit" disabled={disabled}>
         Submit
       </button>
-      {state !== "idle" && <p role="status">{state}</p>}
+      {state !== "idle" && (
+        <span role="status" data-testid="email-status">
+          {sending ? "sending" : state}
+        </span>
+      )}
     </form>
   );
 };
 
-const EmailSent = () => <p role="status">sent</p>;
+const VerificationForm = ({
+  state,
+  onSubmit,
+}: {
+  state: ClientVerificationState;
+  onSubmit: OnCodeSubmit;
+}) => {
+  const { register, handleSubmit } = useForm<CodeFormValues>({
+    resolver: typeboxResolver(VerifyEmail),
+  });
+  const disabled = state === "checking" || state === "valid";
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input
+        {...register("code")}
+        data-testid="verification-code"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        disabled={disabled}
+      />
+      <button
+        type="submit"
+        data-testid="verification-submit"
+        disabled={disabled}
+      >
+        Submit
+      </button>
+      {state !== "idle" && (
+        <span role="status" data-testid="verification-status">
+          {state}
+        </span>
+      )}
+    </form>
+  );
+};
 
 export const EmailCollector = ({
   capApiEndpoint,
@@ -44,11 +99,45 @@ export const EmailCollector = ({
   capApiEndpoint?: string;
 }) => {
   const [state, setState] = useState<CollectorState>("idle");
+  const [address, setAddress] = useState("");
+  const [verificationState, setVerificationState] =
+    useState<ClientVerificationState>("idle");
+  const events = useRef<EventSource | null>(null);
 
-  const onSubmit = async (values: FormValues) => {
+  const subscribe = useCallback(() => {
+    events.current?.close();
+    const es = new EventSource("/api/email-events");
+    events.current = es;
+    es.onmessage = (e: MessageEvent) => {
+      const snapshot = JSON.parse(e.data as string) as {
+        state: CollectorState;
+        verificationState: VerificationState;
+        address?: string;
+      };
+      setState(snapshot.state);
+      if (snapshot.address) setAddress(snapshot.address);
+      setVerificationState(snapshot.verificationState);
+      if (
+        snapshot.state === "idle" ||
+        snapshot.state === "sent" ||
+        snapshot.state === "failed"
+      ) {
+        es.close();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    subscribe();
+    return () => events.current?.close();
+  }, [subscribe]);
+
+  const onSubmit = async (values: EmailFormValues) => {
+    setAddress(values.email);
     setState("sending");
+    setVerificationState("idle");
     try {
-      let submission: FormValues & { capToken?: string } = values;
+      let submission: EmailFormValues & { capToken?: string } = values;
       if (capApiEndpoint) {
         const capOrigin = new URL(capApiEndpoint).origin;
         window.CAP_CUSTOM_WASM_URL = `${capOrigin}/assets/cap_wasm_bg.wasm`;
@@ -59,7 +148,7 @@ export const EmailCollector = ({
         const { token } = await cap.solve();
         submission = { ...values, capToken: token };
       }
-      const res = await fetch("/emails", {
+      const res = await fetch("/email-addresses", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(submission),
@@ -68,24 +157,40 @@ export const EmailCollector = ({
         setState("failed");
         return;
       }
-      // 202 means queued: the stream carries the lifecycle from here
-      const es = new EventSource("/api/email-events");
-      es.onmessage = (e: MessageEvent) => {
-        const { state } = JSON.parse(e.data as string) as { state: EmailState };
-        setState(state);
-        if (state === "sent" || state === "failed") es.close();
-      };
+      subscribe();
     } catch {
       setState("failed");
     }
   };
 
+  const onVerify = async (values: CodeFormValues) => {
+    setVerificationState("checking");
+    try {
+      const res = await fetch("/email-addresses/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      if (!res.ok) {
+        setVerificationState("idle");
+        return;
+      }
+      const result = (await res.json()) as { state: VerificationResult };
+      setVerificationState(result.state);
+    } catch {
+      setVerificationState("idle");
+    }
+  };
+
   return (
-    <div data-testid="email-collector" data-state={state}>
-      {state === "sent" ? (
-        <EmailSent />
-      ) : (
-        <EmailForm state={state} onSubmit={onSubmit} />
+    <div
+      data-testid="email-collector"
+      data-state={state}
+      data-verification-state={verificationState}
+    >
+      <EmailForm state={state} address={address} onSubmit={onSubmit} />
+      {state === "sent" && (
+        <VerificationForm state={verificationState} onSubmit={onVerify} />
       )}
     </div>
   );

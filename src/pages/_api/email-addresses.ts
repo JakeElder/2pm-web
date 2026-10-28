@@ -16,7 +16,7 @@ export const POST = async (req: Request) => {
   if (!Value.Check(CreateEmail, body)) {
     return new Response("bad request", { status: 400 });
   }
-  return withFailureBoundary("emails.request-code", async (span) => {
+  return withFailureBoundary("email-addresses.request-code", async (span) => {
     const capToken = Value.Check(CreateEmailRequest, body)
       ? body.capToken
       : undefined;

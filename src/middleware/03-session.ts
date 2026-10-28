@@ -8,7 +8,12 @@ import { Session, type SessionVariables } from "../lib/session";
 
 // The email-events GET re-resolves the session in its handler.
 const OPEN_PATHS = new Set(["/healthz", "/api/email-events"]);
-const ROUTES = new Set(["/", "/emails", "/claim"]);
+const ROUTES = new Set([
+  "/",
+  "/email-addresses",
+  "/email-addresses/verify",
+  "/claim",
+]);
 
 // Set-Cookie is appended after next(): downstream page renders produce a
 // fresh Response, so a cookie set beforehand never reaches the wire.

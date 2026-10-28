@@ -9,6 +9,13 @@ export const CreateEmailRequest = Type.Intersect([
   Type.Object({ capToken: Type.String({ minLength: 1 }) }),
 ]);
 
+export const VerifyEmail = Type.Object({
+  code: Type.String({ pattern: "^[0-9]{6}$" }),
+});
+
+export type VerificationResult = "incorrect" | "valid";
+export type VerificationState = "idle" | VerificationResult;
+
 // The infra-mail-delivery-relay target contract. The tag pattern pins
 // origin:kind:id (TypeBox format checks are inert without a
 // FormatRegistry - pattern only, so `at` is validated at the route).

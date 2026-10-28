@@ -3,8 +3,8 @@
 Consumer web app for 2pm, built with Waku, React, Bun, drizzle, and
 node-postgres. It has two product flows:
 
-- Request a six-digit email verification code and follow the send's delivery
-  state live. Code submission and verification are a later unit.
+- Request a six-digit email verification code, follow delivery live, and
+  verify the code. Delivery and verification results survive page refreshes.
 - Claim a teller-issued pool address, verify its merkle proof against the
   pinned sctk-verify roots, and clearsign it with the service PGP key.
 
@@ -53,14 +53,15 @@ same gate when the command is invoked.
 Waku serves pages from `src/pages` and raw `Request` handlers from
 `src/pages/_api`. Route paths strip the first `_api` segment:
 
-| Surface                       | Contract                                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------- |
-| `POST /emails`                | Verify Cap, create a send, and return 202 once the producer accepts it          |
-| `POST :8081/api/email-events` | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale |
-| `GET /api/email-events`       | Session-scoped SSE stream of the latest verification send                       |
-| `GET /api/runtime-config`     | Public runtime-config snapshots and changes over SSE                            |
-| `GET /claim`                  | SU-only verified and signed address claim                                       |
-| `GET /healthz`                | Probe-only health response                                                      |
+| Surface                        | Contract                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| `POST /email-addresses`        | Verify Cap, create a send, and return 202 once the producer accepts it          |
+| `POST /email-addresses/verify` | Check the session's latest six-digit code and return `valid` or `incorrect`     |
+| `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale |
+| `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                       |
+| `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                            |
+| `GET /claim`                   | SU-only verified and signed address claim                                       |
+| `GET /healthz`                 | Probe-only health response                                                      |
 
 The webhook POST runs on a separate same-process listener with no public
 HTTPRoute. Its transactional `pg_notify` drives the public SSE stream.
@@ -90,7 +91,7 @@ because rendering can replace the Response. Probes and webhooks mint none.
 
 ### Email send lifecycle
 
-Cap protects only `POST /emails`. The browser solves programmatically on each
+Cap protects only `POST /email-addresses`. The browser solves programmatically on each
 attempt and adds a fresh `capToken` at the request boundary; the form schema
 remains email-only. The public Cap endpoint is passed from the server page,
 and both WASM assets load from that same Cap origin rather than jsDelivr.
@@ -113,6 +114,12 @@ Webhook update and `pg_notify` commit in one transaction. SSE LISTENs
 before its snapshot so no transition falls between them. The session, not
 an id on the wire, selects the streamed send. Streams deduplicate by rank,
 close on terminal states, and heartbeat while idle.
+
+`Verification.checkCode` locks the session's latest verification row. A valid,
+live code atomically consumes the verification and marks its address verified;
+other attempts increment `attempts`. The SSE snapshot derives `incorrect` from
+attempts and `valid` from consumption, so both survive refresh without client
+storage. `checking` exists only while the browser's verification request runs.
 
 ### Address claims
 
@@ -230,7 +237,7 @@ Logger.event("email.submission.accepted", { emailId });
 Names are low-cardinality dot-separated snake_case:
 `domain.entity.action-or-outcome`, with one meaning and schema per name.
 Span names are separate operation labels, for example
-`emails.request-code`.
+`email-addresses.request-code`.
 
 Payloads carry opaque handles and operational facts only. In this app,
 addresses, message contents, codes, tokens, and keys never enter telemetry.
@@ -270,7 +277,8 @@ Resources include `service.name`, `deployment.environment.name` from
 `NODE_ENV`, and `oo.stream=apps`. Detectors run host, process, then env, so
 `OTEL_RESOURCE_ATTRIBUTES` wins (for example `host.name=m5.local`).
 OpenObserve renders dotted fields with underscores. A successful email
-submission has the span shape `POST /emails` -> `emails.request-code` ->
+submission has the span shape `POST /email-addresses` ->
+`email-addresses.request-code` ->
 `http.post` for `siteverify` -> database and producer spans. Cap does not emit
 its own spans or consume the injected trace context; the client span is the
 visibility boundary. Cap browser metrics and pod logs remain separate from

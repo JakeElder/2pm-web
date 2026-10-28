@@ -48,7 +48,8 @@ const app = new Hono<{ Variables: SessionVariables }>();
 app.use(sessionMiddleware());
 // /probe exists only to wrap the middleware and echo the session id
 app.get("/probe", (c) => c.json({ sid: c.get("sessionId") ?? null }));
-app.post("/emails", (c) => c.text("ok"));
+app.post("/email-addresses", (c) => c.text("ok"));
+app.post("/email-addresses/verify", (c) => c.text("ok"));
 app.get("/healthz", () => new Response(null, { status: 200 }));
 
 describe("Session.decide", () => {
@@ -165,18 +166,36 @@ describe("session middleware", () => {
   });
 
   test("names the root span with the HTTP route and SERVER kind", async () => {
-    const res = await app.request("/emails", { method: "POST" });
+    const res = await app.request("/email-addresses", { method: "POST" });
     expect(res.status).toBe(200);
     const root = memory
       .getFinishedSpans()
-      .find((span) => span.name === "POST /emails");
+      .find((span) => span.name === "POST /email-addresses");
     expect(root).toBeDefined();
     expect(root!.kind).toBe(SpanKind.SERVER);
     expect(root!.parentSpanContext).toBeUndefined();
     expect(root!.attributes).toMatchObject({
       "http.request.method": "POST",
-      "http.route": "/emails",
-      "url.path": "/emails",
+      "http.route": "/email-addresses",
+      "url.path": "/email-addresses",
+      "http.response.status_code": 200,
+    });
+  });
+
+  test("names the code verification root span with its HTTP route", async () => {
+    const res = await app.request("/email-addresses/verify", {
+      method: "POST",
+    });
+    expect(res.status).toBe(200);
+    const root = memory
+      .getFinishedSpans()
+      .find((span) => span.name === "POST /email-addresses/verify");
+    expect(root).toBeDefined();
+    expect(root!.kind).toBe(SpanKind.SERVER);
+    expect(root!.attributes).toMatchObject({
+      "http.request.method": "POST",
+      "http.route": "/email-addresses/verify",
+      "url.path": "/email-addresses/verify",
       "http.response.status_code": 200,
     });
   });
