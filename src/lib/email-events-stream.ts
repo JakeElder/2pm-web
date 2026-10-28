@@ -1,6 +1,6 @@
 import { db, listen } from "./db";
-import { STATE_RANK, TERMINAL, type EmailState } from "./db/schema";
-import { EmailDelivery, EMAIL_STATUS_CHANNEL } from "./email-delivery";
+import { type EmailState, STATE_RANK, TERMINAL } from "./db/schema";
+import { EMAIL_STATUS_CHANNEL, EmailDelivery } from "./email-delivery";
 import { logFailure } from "./failure";
 import type { VerificationState } from "./schemas";
 
@@ -35,8 +35,9 @@ class SessionEmailStream {
   async start(): Promise<void> {
     this.subscription = await listen(EMAIL_STATUS_CHANNEL, this.onNotify);
     this.heartbeat = setInterval(() => {
-      if (!this.closed)
+      if (!this.closed) {
         this.controller.enqueue(this.encoder.encode(": ping\n\n"));
+      }
     }, 25_000);
     this.signal.addEventListener("abort", this.close, { once: true });
 
@@ -58,7 +59,9 @@ class SessionEmailStream {
   }
 
   private write(snapshot: Snapshot): void {
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
     this.controller.enqueue(
       this.encoder.encode(`data: ${JSON.stringify(snapshot)}\n\n`),
     );
@@ -72,17 +75,23 @@ class SessionEmailStream {
     verificationState: VerificationState = "idle",
     address?: string,
   ): void {
-    if (this.closed || STATE_RANK[state] <= this.last) return;
+    if (this.closed || STATE_RANK[state] <= this.last) {
+      return;
+    }
     this.last = STATE_RANK[state];
     this.write({ state, verificationState, address });
-    if (TERMINAL.has(state)) this.close();
+    if (TERMINAL.has(state)) {
+      this.close();
+    }
   }
 
   /**
    * Filters by session and tracked send; malformed payloads never reach the stream.
    */
   private readonly onNotify = (payload: string): void => {
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
     try {
       const notification = JSON.parse(payload) as {
         sessionId: string;
@@ -102,9 +111,13 @@ class SessionEmailStream {
    * Makes cleanup idempotent across terminal delivery, abort, and snapshot errors.
    */
   private readonly close = (): void => {
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
     this.closed = true;
-    if (this.heartbeat) clearInterval(this.heartbeat);
+    if (this.heartbeat) {
+      clearInterval(this.heartbeat);
+    }
     this.signal.removeEventListener("abort", this.close);
     this.controller.close();
     void this.subscription?.unlisten();

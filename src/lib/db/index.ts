@@ -1,6 +1,8 @@
 import { createRequire } from "node:module";
+
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Client as PgClient } from "pg";
+
 import { config } from "../config";
 import { Logger } from "../log";
 import * as schema from "./schema";
@@ -44,12 +46,16 @@ export const listen = async (
     Logger.event("database.listener.failed", { err: String(err) });
   };
   const schedule = () => {
-    if (closed || reconnectTimer) return;
+    if (closed || reconnectTimer) {
+      return;
+    }
     reconnectTimer = setTimeout(() => {
       reconnectTimer = undefined;
       void open().then(
         () => {
-          if (!closed) Logger.event("database.listener.reconnected", {});
+          if (!closed) {
+            Logger.event("database.listener.reconnected", {});
+          }
         },
         () => schedule(),
       );
@@ -74,7 +80,9 @@ export const listen = async (
     try {
       await next.connect();
       await next.query(`LISTEN ${channel}`);
-      if (closed) await next.end();
+      if (closed) {
+        await next.end();
+      }
     } catch (err) {
       fail(next, err);
       throw err;
@@ -90,11 +98,15 @@ export const listen = async (
   return {
     unlisten: async () => {
       closed = true;
-      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+      }
       reconnectTimer = undefined;
       const current = client;
       client = undefined;
-      if (!current) return;
+      if (!current) {
+        return;
+      }
       current.off("notification", handler);
       try {
         await current.query(`UNLISTEN ${channel}`);

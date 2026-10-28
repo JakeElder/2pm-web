@@ -1,5 +1,6 @@
-import { Type, type Static } from "@sinclair/typebox";
+import { type Static, Type } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
+
 import { AppError, ErrorCode } from "./errors";
 import { Merkle, Proof } from "./merkle";
 import { RootsCache } from "./roots";
@@ -36,7 +37,9 @@ export class Teller {
       }
       return Value.Decode(Claim, await res.json());
     } catch (err) {
-      if (err instanceof AppError) throw err;
+      if (err instanceof AppError) {
+        throw err;
+      }
       throw new AppError(ErrorCode.TELLER_CLAIM_FAILED, {
         url,
         cause: String(err),

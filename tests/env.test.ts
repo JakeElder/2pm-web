@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { buildEnvReport, renderEnvReport } from "../src/lib/env";
 
 const VALID = {

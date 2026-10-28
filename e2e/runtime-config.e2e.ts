@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+
 import { expect, test } from "@playwright/test";
 
 const path = process.env.RUNTIME_CONFIG_FILE ?? "./tmp/runtime-config.json";

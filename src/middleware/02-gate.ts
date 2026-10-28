@@ -1,4 +1,5 @@
 import type { MiddlewareHandler } from "hono";
+
 import type { SuVariables } from "../lib/su";
 
 // Gate is open pre-launch by design: every request proceeds. 01-su still

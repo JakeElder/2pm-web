@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+
 import type { Db } from "../src/lib/db";
 
 const timerEvents: { name: string; fields: Record<string, unknown> }[] = [];

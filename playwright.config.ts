@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+
 import { APP_PORT, EMAIL_EVENTS_PORT, PRODUCER_PORT } from "./e2e/constants";
 
 const appUrl = `http://localhost:${APP_PORT}`;

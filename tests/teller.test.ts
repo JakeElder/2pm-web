@@ -1,8 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import * as openpgp from "openpgp";
+
 import { ErrorCode } from "../src/lib/errors";
-import { Teller } from "../src/lib/teller";
 import { RootsCache } from "../src/lib/roots";
+import { Teller } from "../src/lib/teller";
 
 const SOURCE = {
   tellerUrl: "http://test-teller",

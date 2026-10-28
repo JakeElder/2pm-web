@@ -1,6 +1,7 @@
 import { SpanKind, SpanStatusCode } from "@opentelemetry/api";
 import type { MiddlewareHandler } from "hono";
 import { generateCookie, getCookie } from "hono/cookie";
+
 import { config } from "../lib/config";
 import { db } from "../lib/db";
 import { withFailureBoundary } from "../lib/failure";

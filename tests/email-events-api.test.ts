@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
-import { PgDialect } from "drizzle-orm/pg-core";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
+
 import { emails } from "../src/lib/db/schema";
-import { EVENTS, type EventName } from "../src/lib/events";
+import { type EventName, EVENTS } from "../src/lib/events";
 import { memory } from "./tracing";
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";

@@ -1,5 +1,6 @@
-import { describe, expect, test } from "bun:test";
 import { bech32 } from "@scure/base";
+import { describe, expect, test } from "bun:test";
+
 import { Script } from "../src/lib/script";
 
 // Same pool vector as merkle.test.ts: pool idx 6800, partition 5000_10000.

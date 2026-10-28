@@ -1,5 +1,6 @@
 import { Value } from "@sinclair/typebox/value";
 import { validate as isUuid } from "uuid";
+
 import { config } from "./config";
 import { db } from "./db";
 import { EmailDelivery } from "./email-delivery";

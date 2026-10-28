@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { Type, type Static } from "@sinclair/typebox";
+
+import { type Static, Type } from "@sinclair/typebox";
+
 import { Script } from "./script";
 
 const Digest = Type.String({ pattern: "^[0-9a-f]{64}$" });

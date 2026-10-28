@@ -1,11 +1,12 @@
 import { and, desc, eq, sql } from "drizzle-orm";
+
 import type { Db } from "./db";
 import {
   emailAddresses,
   emails,
+  type EmailState,
   STATE_RANK,
   verificationEmails,
-  type EmailState,
 } from "./db/schema";
 import { databaseError } from "./errors";
 import { Logger } from "./log";
@@ -38,8 +39,12 @@ export class EmailDelivery {
           .where(eq(emails.id, id))
           // of: narrows the lock to the emails row, not the joined address
           .for("update", { of: emails });
-        if (!row) return "unknown";
-        if (STATE_RANK[state] <= STATE_RANK[row.state]) return "stale";
+        if (!row) {
+          return "unknown";
+        }
+        if (STATE_RANK[state] <= STATE_RANK[row.state]) {
+          return "stale";
+        }
         await tx
           .update(emails)
           .set({ state, stateAt: at })
@@ -88,7 +93,9 @@ export class EmailDelivery {
         // id desc breaks same-ms resubmit ties (uuidv7 is time-ordered)
         .orderBy(desc(emails.createdAt), desc(emails.id))
         .limit(1);
-      if (!row) return null;
+      if (!row) {
+        return null;
+      }
       return {
         id: row.id,
         address: row.address,

@@ -1,6 +1,6 @@
 import { config } from "./config";
-import { runtimeConfig } from "./runtime-config";
 import { AppError, ErrorCode } from "./errors";
+import { runtimeConfig } from "./runtime-config";
 import { render, templates } from "./templates";
 
 type Lane = "mailpace" | "king";

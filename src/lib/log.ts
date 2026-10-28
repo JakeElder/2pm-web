@@ -1,8 +1,10 @@
 import { createRequire } from "node:module";
+
 import type { Logger as PinoLogger } from "pino";
 import PinoPretty from "pino-pretty";
+
 import { config } from "./config";
-import { EVENTS, type EventName, type EventPayload } from "./events";
+import { type EventName, type EventPayload, EVENTS } from "./events";
 
 // pino loads through require so the otel pino instrumentation patches it:
 // a static import is rolldown-bundled in prod and pre-bundled by vite in
@@ -35,7 +37,9 @@ const create = (): PinoLogger => {
           Object.entries(v as Record<string, { value: string; source: string }>)
             .map(([k, { value, source }]) => {
               const marker = source === "default" ? "□" : "■";
-              if (!color) return `  ${marker} ${k}: ${value}`;
+              if (!color) {
+                return `  ${marker} ${k}: ${value}`;
+              }
               const keyCode = source === "default" ? 34 : 37;
               return `  \x1b[90m${marker}\x1b[0m \x1b[${keyCode}m${k}\x1b[0m: \x1b[35m${value}\x1b[0m`;
             })

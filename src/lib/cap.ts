@@ -9,7 +9,9 @@ type SiteverifyResponse = {
 };
 
 const isSiteverifyResponse = (value: unknown): value is SiteverifyResponse => {
-  if (typeof value !== "object" || value === null) return false;
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
   const body = value as Record<string, unknown>;
   return (
     typeof body.success === "boolean" &&
@@ -34,8 +36,12 @@ export class Cap {
    * @throws AppError CAP_VERIFY_FAILED for provider and response failures.
    */
   static async verify(token: unknown): Promise<boolean> {
-    if (!config.EMAIL_CAP_ENABLED) return true;
-    if (typeof token !== "string" || token.length === 0) return false;
+    if (!config.EMAIL_CAP_ENABLED) {
+      return true;
+    }
+    if (typeof token !== "string" || token.length === 0) {
+      return false;
+    }
 
     let res: Response;
     try {
@@ -52,7 +58,9 @@ export class Cap {
       );
     }
 
-    if (res.status >= 500) throw providerFailure(res.status);
+    if (res.status >= 500) {
+      throw providerFailure(res.status);
+    }
 
     let body: unknown;
     try {
@@ -63,8 +71,12 @@ export class Cap {
     if (!isSiteverifyResponse(body)) {
       throw providerFailure(res.status, "invalid_response");
     }
-    if (res.ok && body.success) return true;
-    if (res.status >= 400 && res.status < 500 && !body.success) return false;
+    if (res.ok && body.success) {
+      return true;
+    }
+    if (res.status >= 400 && res.status < 500 && !body.success) {
+      return false;
+    }
     throw providerFailure(res.status, "invalid_response");
   }
 }

@@ -1,10 +1,11 @@
 import { SpanStatusCode } from "@opentelemetry/api";
 import { unstable_getRequest } from "waku/router/server";
+
 import { config } from "../lib/config";
 import { logFailure } from "../lib/failure";
 import { tracer } from "../lib/otel";
-import { Teller, type SignedClaim } from "../lib/teller";
 import { isSu } from "../lib/su";
+import { type SignedClaim, Teller } from "../lib/teller";
 
 // must stay dynamic: static (SSG) pages are served as assets before
 // src/middleware runs, bypassing the auth gate

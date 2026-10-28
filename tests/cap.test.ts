@@ -1,5 +1,6 @@
-import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { SpanStatusCode } from "@opentelemetry/api";
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+
 import { ErrorCode } from "../src/lib/errors";
 import { tracer, wrapFetch } from "../src/lib/otel";
 import { memory, provider } from "./tracing";

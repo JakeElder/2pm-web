@@ -42,6 +42,7 @@ Useful commands:
 | `bun test`          | Unit and route tests                          |
 | `bun run test:e2e`  | Headless Chromium browser flow                |
 | `bun run typecheck` | Strict TypeScript check, including tests      |
+| `bun run lint`      | Braced bodies and deterministic import order  |
 | `bun run format`    | Prettier over `src` and `tests`               |
 | `bun run check-env` | Print the masked environment report           |
 
@@ -302,8 +303,8 @@ isolated child processes.
 The Playwright E2E uses the loaded development environment and real
 PostgreSQL, internal delivery listener, and SSE path. Only the external
 producer is mocked. It starts isolated app and listener ports and never
-reuses a development server. CI runs frozen install, tests, and typecheck in
-the pinned Bun image. Run `bun run format` before committing.
+reuses a development server. CI runs frozen install, tests, lint, and typecheck
+in the pinned Bun image. Run `bun run format` before committing.
 
 ## Image and release
 

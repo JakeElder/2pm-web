@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { createHash } from "node:crypto";
+
+import { beforeEach, describe, expect, mock, test } from "bun:test";
+
 import type { Db } from "../src/lib/db";
 import {
   emailAddresses,
@@ -43,7 +45,9 @@ mock.module("../src/lib/config", () => ({
 mock.module("../src/lib/runtime-config", () => ({
   runtimeConfig: {
     get: (key: string) => {
-      if (key === "mail-lane") return lane;
+      if (key === "mail-lane") {
+        return lane;
+      }
       throw new Error(`Unexpected runtime config key: ${key}`);
     },
   },
@@ -78,9 +82,15 @@ const fakeTx = {
   update: (table: unknown) => ({
     set: (s: Record<string, unknown>) => ({
       where: () => {
-        if (table === emails) stateSets.push(s);
-        if (table === verificationEmails) verificationSets.push(s);
-        if (table === emailAddresses) verifiedSets.push(s);
+        if (table === emails) {
+          stateSets.push(s);
+        }
+        if (table === verificationEmails) {
+          verificationSets.push(s);
+        }
+        if (table === emailAddresses) {
+          verifiedSets.push(s);
+        }
         return updateError ? Promise.reject(updateError) : Promise.resolve();
       },
     }),

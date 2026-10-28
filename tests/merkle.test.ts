@@ -1,5 +1,6 @@
-import { describe, expect, test } from "bun:test";
 import { bech32 } from "@scure/base";
+import { describe, expect, test } from "bun:test";
+
 import { Merkle } from "../src/lib/merkle";
 
 // Vector: pool idx 6800, partition 5000_10000; ROOT is that partition's

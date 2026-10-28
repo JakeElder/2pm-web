@@ -7,6 +7,7 @@
     "build": "bun --bun waku build && bun build ./src/internal-email-events.ts --target=bun --packages=external --outfile=./dist/internal-email-events.js",
     "start": "bun --bun --preload ./src/instrument.ts --preload ./dist/internal-email-events.js node_modules/.bin/waku start",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
     "test:e2e": "playwright test",
     "drizzle": "drizzle-kit",
     "db:generate": "drizzle-kit generate",
@@ -49,9 +50,13 @@
     "@playwright/test": "^1.64.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@typescript-eslint/parser": "^8.72.1",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "bun-types": "^1.4.3",
     "drizzle-kit": "^0.31.11",
+    "eslint": "^10.13.0",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
     "prettier": "^3.9.10",
-    "typescript": "^7.0.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

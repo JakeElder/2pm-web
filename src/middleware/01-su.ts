@@ -1,4 +1,5 @@
 import type { MiddlewareHandler } from "hono";
+
 import { config } from "../lib/config";
 import { isSu, type SuVariables } from "../lib/su";
 

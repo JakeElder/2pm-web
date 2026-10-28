@@ -1,6 +1,7 @@
 "use client";
 
 import { createReactRuntimeConfig } from "@infra/runtime-config/react";
+
 import { runtimeConfigKeys } from "./runtime-config-keys";
 
 // HMR re-evaluates this module and would mint a second context, leaving a
