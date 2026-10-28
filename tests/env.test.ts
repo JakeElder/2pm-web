@@ -24,6 +24,11 @@ const VALID = {
 };
 
 describe("buildEnvReport", () => {
+  test("orders rows alphabetically by environment key", () => {
+    const keys = buildEnvReport(VALID).rows.map((row) => row.key);
+    expect(keys).toEqual([...keys].sort());
+  });
+
   test("masks secrets, prints config in full, marks defaults", () => {
     const report = buildEnvReport(VALID);
     expect(report.ok).toBe(true);

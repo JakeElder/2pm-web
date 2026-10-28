@@ -11,8 +11,36 @@ const maskToken = (v: string): string => `[set, ${v.length} chars]`;
  * no masker is non-sensitive and prints in full.
  */
 export const SPEC = {
+  ABUSE_PROTECTION_LOG_LEVEL: {
+    validator: str({ choices: ["none", "debug"], default: "none" }),
+  },
+  ARCJET_ENV: {
+    validator: str({
+      choices: ["development", "production"],
+      default: "production",
+    }),
+  },
+  ARCJET_KEY: { validator: str({ default: "" }), mask: maskToken },
+  ARCJET_MODE: {
+    validator: str({ choices: ["DRY_RUN", "LIVE"], default: "LIVE" }),
+  },
+  ARCJET_PROXIES: { validator: str({ default: "" }) },
+  CAP_API_ENDPOINT: { validator: str({ default: "" }) },
+  CAP_SECRET: { validator: str({ default: "" }), mask: maskToken },
+  CAP_SITEVERIFY_URL: { validator: str({ default: "" }) },
+  COOKIE_SECURE: { validator: bool() },
+  EMAIL_CAP_ENABLED: { validator: bool({ default: true }) },
+  EMAIL_EVENTS_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
+  EMAIL_EVENTS_PORT: { validator: port({ default: 8081 }) },
+  LOG_LEVEL: { validator: str({ default: "info" }) },
+  MAILER_URL: { validator: str() },
+  MAIL_PRODUCER_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
+  OTEL_ENABLED: { validator: bool({ default: false }) },
+  OTEL_EXPORTER_OTLP_ENDPOINT: { validator: str() },
+  OTEL_RESOURCE_ATTRIBUTES: { validator: str({ default: "" }) },
+  OTEL_SERVICE_NAME: { validator: str({ default: "2pm-web" }) },
   PG_DSN: { validator: str(), mask: maskDsn },
-  RUNTIME_CONFIG_VALKEY_DSN: { validator: str({ default: "" }), mask: maskDsn },
+  PORT: { validator: port({ default: 3000 }) },
   RUNTIME_CONFIG_BACKEND: {
     validator: str({ choices: ["file", "valkey"], default: "file" }),
   },
@@ -22,40 +50,12 @@ export const SPEC = {
   RUNTIME_CONFIG_NAMESPACE: {
     validator: str({ default: "2pm-web" }),
   },
-  COOKIE_SECURE: { validator: bool() },
-  TELLER_URL: { validator: str() },
-  SCTK_VERIFY_ROOT_JSON_URL: { validator: str() },
+  RUNTIME_CONFIG_VALKEY_DSN: { validator: str({ default: "" }), mask: maskDsn },
   SCTK_VERIFY_GITHUB_PAT: { validator: str(), mask: maskToken },
-  MAILER_URL: { validator: str() },
-  MAIL_PRODUCER_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
-  EMAIL_EVENTS_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
-  EMAIL_EVENTS_PORT: { validator: port({ default: 8081 }) },
-  EMAIL_CAP_ENABLED: { validator: bool({ default: true }) },
-  CAP_API_ENDPOINT: { validator: str({ default: "" }) },
-  CAP_SITEVERIFY_URL: { validator: str({ default: "" }) },
-  CAP_SECRET: { validator: str({ default: "" }), mask: maskToken },
-  ARCJET_KEY: { validator: str({ default: "" }), mask: maskToken },
-  ARCJET_ENV: {
-    validator: str({
-      choices: ["development", "production"],
-      default: "production",
-    }),
-  },
-  ARCJET_MODE: {
-    validator: str({ choices: ["DRY_RUN", "LIVE"], default: "LIVE" }),
-  },
-  ARCJET_PROXIES: { validator: str({ default: "" }) },
-  ABUSE_PROTECTION_LOG_LEVEL: {
-    validator: str({ choices: ["none", "debug"], default: "none" }),
-  },
-  X_2PM_WEB_SU_TOKEN: { validator: str(), mask: maskToken },
+  SCTK_VERIFY_ROOT_JSON_URL: { validator: str() },
+  TELLER_URL: { validator: str() },
   X_2PM_WEB_PRIVATE_KEY_B64: { validator: str(), mask: maskToken },
-  OTEL_ENABLED: { validator: bool({ default: false }) },
-  OTEL_SERVICE_NAME: { validator: str({ default: "2pm-web" }) },
-  OTEL_EXPORTER_OTLP_ENDPOINT: { validator: str() },
-  OTEL_RESOURCE_ATTRIBUTES: { validator: str({ default: "" }) },
-  PORT: { validator: port({ default: 3000 }) },
-  LOG_LEVEL: { validator: str({ default: "info" }) },
+  X_2PM_WEB_SU_TOKEN: { validator: str(), mask: maskToken },
 } satisfies Record<
   string,
   { validator: ValidatorSpec<unknown>; mask?: (v: string) => string }
@@ -126,33 +126,35 @@ export const buildEnvReport = (
     errors.push(err instanceof Error ? err.message : String(err));
   }
 
-  const rows = Object.entries(SPEC).map(([key, entry]) => {
-    const mask = (entry as { mask?: (v: string) => string }).mask;
-    if (env[key] !== undefined) {
-      const value = env[key]!;
-      return {
-        key,
-        display: mask ? mask(value) : value,
-        source: "env" as const,
-      };
-    }
-    // Absent key: a lone-key validation run succeeds only when the spec
-    // carries a default, materializing it for display.
-    let def: unknown;
-    try {
-      def = cleanEnv(
-        {},
-        { [key]: validators[key as keyof typeof validators] },
-        { reporter: () => {} },
-      )[key];
-    } catch {
-      def = undefined;
-    }
-    if (def !== undefined) {
-      return { key, display: String(def), source: "default" as const };
-    }
-    return { key, display: "(not set)", source: "missing" as const };
-  });
+  const rows = Object.entries(SPEC)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([key, entry]) => {
+      const mask = (entry as { mask?: (v: string) => string }).mask;
+      if (env[key] !== undefined) {
+        const value = env[key]!;
+        return {
+          key,
+          display: mask ? mask(value) : value,
+          source: "env" as const,
+        };
+      }
+      // Absent key: a lone-key validation run succeeds only when the spec
+      // carries a default, materializing it for display.
+      let def: unknown;
+      try {
+        def = cleanEnv(
+          {},
+          { [key]: validators[key as keyof typeof validators] },
+          { reporter: () => {} },
+        )[key];
+      } catch {
+        def = undefined;
+      }
+      if (def !== undefined) {
+        return { key, display: String(def), source: "default" as const };
+      }
+      return { key, display: "(not set)", source: "missing" as const };
+    });
 
   return { ok: errors.length === 0, rows, errors };
 };
