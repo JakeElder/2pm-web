@@ -1,8 +1,9 @@
-import { afterAll, describe, expect, mock, test } from "bun:test";
 import {
   createMemoryAdapter,
   createRuntimeConfig,
 } from "@infra/runtime-config";
+import { afterAll, describe, expect, mock, test } from "bun:test";
+
 import { runtimeConfigKeys } from "../src/lib/runtime-config-keys";
 
 const adapter = createMemoryAdapter();

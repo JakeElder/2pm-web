@@ -1,12 +1,13 @@
 import {
   context,
   propagation,
-  SpanKind,
-  SpanStatusCode,
   type Span,
+  SpanKind,
   type SpanOptions,
+  SpanStatusCode,
 } from "@opentelemetry/api";
-import { AppError, ERRORS, type ErrorCode } from "./errors";
+
+import { AppError, type ErrorCode, ERRORS } from "./errors";
 import { t } from "./i18n/t";
 import { Logger } from "./log";
 import { tracer } from "./otel";

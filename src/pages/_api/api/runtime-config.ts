@@ -12,26 +12,36 @@ export const GET = (req: Request) => {
       let closed = false;
       let initializing = true;
       const send = () => {
-        if (closed) return;
+        if (closed) {
+          return;
+        }
         controller.enqueue(
           enc.encode(`data: ${JSON.stringify(runtimeConfig.get())}\n\n`),
         );
       };
       const watchers = keys.map((key) =>
         runtimeConfig.watch(key, () => {
-          if (!initializing) send();
+          if (!initializing) {
+            send();
+          }
         }),
       );
       send();
       initializing = false;
       const heartbeat = setInterval(() => {
-        if (!closed) controller.enqueue(enc.encode(": ping\n\n"));
+        if (!closed) {
+          controller.enqueue(enc.encode(": ping\n\n"));
+        }
       }, 25_000);
       const close = () => {
-        if (closed) return;
+        if (closed) {
+          return;
+        }
         closed = true;
         clearInterval(heartbeat);
-        for (const watcher of watchers) void watcher.unwatch();
+        for (const watcher of watchers) {
+          void watcher.unwatch();
+        }
         controller.close();
       };
       req.signal.addEventListener("abort", close, { once: true });

@@ -1,9 +1,9 @@
 import {
   context,
   propagation,
-  trace,
   SpanKind,
   SpanStatusCode,
+  trace,
   type Tracer,
 } from "@opentelemetry/api";
 

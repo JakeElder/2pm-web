@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+
 import { tracer, wrapFetch } from "../src/lib/otel";
 import { memory, provider } from "./tracing";
 

@@ -1,8 +1,9 @@
-import { describe, expect, test } from "bun:test";
 import {
   createMemoryAdapter,
   createRuntimeConfig,
 } from "@infra/runtime-config";
+import { describe, expect, test } from "bun:test";
+
 import { runtimeConfigKeys } from "../src/lib/runtime-config-keys";
 
 const eventually = async (assertion: () => void): Promise<void> => {

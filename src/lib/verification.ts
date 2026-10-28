@@ -1,5 +1,7 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+
 import { and, desc, eq, inArray } from "drizzle-orm";
+
 import type { Db } from "./db";
 import { emailAddresses, emails, verificationEmails } from "./db/schema";
 import { Email } from "./email";
@@ -107,7 +109,9 @@ export class Verification {
           .orderBy(desc(emails.createdAt), desc(emails.id))
           .limit(1)
           .for("update", { of: verificationEmails });
-        if (!row) return "incorrect";
+        if (!row) {
+          return "incorrect";
+        }
 
         const expected = Buffer.from(row.codeHash);
         const presented = Buffer.from(Verification.hashCode(code));

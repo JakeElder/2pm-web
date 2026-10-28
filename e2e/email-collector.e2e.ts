@@ -1,5 +1,7 @@
 import { createServer } from "node:http";
+
 import { expect, test } from "@playwright/test";
+
 import messages from "../src/lib/i18n/messages/en.json";
 import { EMAIL_EVENTS_PORT, PRODUCER_PORT } from "./constants";
 
@@ -99,7 +101,9 @@ test("email delivery and code verification survive refreshes", async ({
       throw new Error("Producer request did not include the rendered email");
     }
     const code = html.match(/>([0-9]{6})</)?.[1];
-    if (!code) throw new Error("Rendered email did not include a code");
+    if (!code) {
+      throw new Error("Rendered email did not include a code");
+    }
 
     releaseProducer();
     expect((await submissionResponse).status()).toBe(202);

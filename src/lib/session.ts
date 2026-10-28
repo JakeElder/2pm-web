@@ -1,5 +1,6 @@
 import { eq, type InferSelectModel as Row } from "drizzle-orm";
 import { validate as isUuid } from "uuid";
+
 import type { Db } from "./db";
 import { sessions } from "./db/schema";
 import { databaseError } from "./errors";

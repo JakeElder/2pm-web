@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import * as openpgp from "openpgp";
+
 import { Sign } from "../src/lib/sign";
 
 const ADDR = "bc1qyfjuvt82x4c7yhe4vjf7cjgszn8336u7sfswvq9t5dkwhvln4pfqjevphh";

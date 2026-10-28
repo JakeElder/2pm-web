@@ -1,5 +1,6 @@
-import memoize, { type CacheItem } from "memoize";
 import { Value } from "@sinclair/typebox/value";
+import memoize, { type CacheItem } from "memoize";
+
 import { AppError, ErrorCode } from "./errors";
 import { Roots } from "./merkle";
 
@@ -23,7 +24,9 @@ export class RootsCache {
       }
       return Value.Decode(Roots, await res.json());
     } catch (err) {
-      if (err instanceof AppError) throw err;
+      if (err instanceof AppError) {
+        throw err;
+      }
       throw new AppError(ErrorCode.ROOTS_FETCH_FAILED, {
         url,
         cause: String(err),

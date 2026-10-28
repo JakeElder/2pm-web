@@ -88,7 +88,9 @@ export const buildEnvReport = (
                 : String(e);
           return `${k}: ${detail}`;
         });
-        if (msgs.length > 0) throw new Error(msgs.join("; "));
+        if (msgs.length > 0) {
+          throw new Error(msgs.join("; "));
+        }
       },
     });
   } catch (err) {
@@ -133,8 +135,12 @@ export const renderEnvReport = (
   const width = Math.max(...report.rows.map((r) => r.key.length));
   const lines = report.rows.map((r) => {
     const line = `${r.key.padEnd(width)}  ${r.source.padEnd(7)}  ${r.display}`;
-    if (r.source === "env") return paint(line, 34);
-    if (r.source === "default") return paint(line, 90);
+    if (r.source === "env") {
+      return paint(line, 34);
+    }
+    if (r.source === "default") {
+      return paint(line, 90);
+    }
     return paint(line, 31);
   });
   return lines.join("\n");

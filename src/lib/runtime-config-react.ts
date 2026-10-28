@@ -1,6 +1,7 @@
 "use client";
 
 import { createReactRuntimeConfig } from "@infra/runtime-config/react";
+
 import { runtimeConfigKeys } from "./runtime-config-keys";
 
 const globalForReactRuntimeConfig = globalThis as typeof globalThis & {

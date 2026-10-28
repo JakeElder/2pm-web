@@ -9,10 +9,11 @@ import {
   resourceFromAttributes,
 } from "@opentelemetry/resources";
 import { NodeSDK } from "@opentelemetry/sdk-node";
-import { wrapFetch } from "./lib/otel";
+
 import { config } from "./lib/config";
 import { buildEnvReport } from "./lib/env";
 import { Logger } from "./lib/log";
+import { wrapFetch } from "./lib/otel";
 import { runtimeConfig } from "./lib/runtime-config";
 
 let sdk: NodeSDK | undefined;
@@ -46,7 +47,9 @@ const fatal = (
   event: "process.exception.fatal" | "process.promise.rejected",
   err: unknown,
 ): void => {
-  if (fatalStarted) return;
+  if (fatalStarted) {
+    return;
+  }
   fatalStarted = true;
   process.exitCode = 1;
   const timeout = setTimeout(() => process.exit(1), 3_000);
@@ -58,8 +61,11 @@ const fatal = (
     Logger.event(event, { err: String(err) });
   } catch {
   }
-  if (sdk) void sdk.shutdown().then(done, done);
-  else setTimeout(done, 25);
+  if (sdk) {
+    void sdk.shutdown().then(done, done);
+  } else {
+    setTimeout(done, 25);
+  }
 };
 process.on("uncaughtException", (err) => fatal("process.exception.fatal", err));
 process.on("unhandledRejection", (err) =>

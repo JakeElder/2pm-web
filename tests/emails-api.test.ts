@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+
 import { AppError, ErrorCode } from "../src/lib/errors";
-import { EVENTS, type EventName } from "../src/lib/events";
+import { type EventName, EVENTS } from "../src/lib/events";
 import { t } from "../src/lib/i18n/t";
 
 let calls: { sessionId: string; address: string }[];
@@ -43,7 +44,9 @@ mock.module("../src/lib/session", () => ({
   Session: class {
     static readonly COOKIE = "2pm_session_id";
     static async ensure(): Promise<{ id: string }> {
-      if (sessionError) throw sessionError;
+      if (sessionError) {
+        throw sessionError;
+      }
       return { id: "test-session" };
     }
   },
@@ -72,7 +75,9 @@ mock.module("../src/lib/verification", () => ({
 mock.module("../src/lib/runtime-config", () => ({
   runtimeConfig: {
     get(key: string): unknown {
-      if (key === "delivery-confirmation") return confirmation;
+      if (key === "delivery-confirmation") {
+        return confirmation;
+      }
       throw new Error(`unexpected runtime key ${key}`);
     },
   },

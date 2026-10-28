@@ -1,5 +1,6 @@
-import { describe, expect, test } from "bun:test";
 import { bech32 } from "@scure/base";
+import { describe, expect, test } from "bun:test";
+
 import { Merkle } from "../src/lib/merkle";
 
 const ADDR = "bc1qyfjuvt82x4c7yhe4vjf7cjgszn8336u7sfswvq9t5dkwhvln4pfqjevphh";

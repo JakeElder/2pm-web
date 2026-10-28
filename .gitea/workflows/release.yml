@@ -16,12 +16,12 @@ jobs:
         run: |
           git config user.name "ci"
           git config user.email "ci@localhost"
-      - name: test + typecheck
+      - name: test + lint + typecheck
         run: |
           docker run --rm -v "$PWD":/src -w /src \
             -e NPM_READ_TOKEN="${{ secrets.NPM_READ_TOKEN }}" \
             oven/bun:1.4.3 \
-            sh -c "bun install --frozen-lockfile && bun test && bun run typecheck"
+            sh -c "bun install --frozen-lockfile && bun test && bun run lint && bun run typecheck"
       - name: compute next version
         id: ver
         run: |

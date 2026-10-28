@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { t } from "../src/lib/i18n/t";
+
+import { beforeEach, describe, expect, mock, test } from "bun:test";
+
 import type { Db } from "../src/lib/db";
 import {
   emailAddresses,
@@ -8,6 +9,7 @@ import {
   verificationEmails,
 } from "../src/lib/db/schema";
 import { AppError, ErrorCode } from "../src/lib/errors";
+import { t } from "../src/lib/i18n/t";
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const ADDRESS_ID = "019a1f2e-1111-7e5f-8a9b-0c1d2e3f4a5b";
@@ -44,7 +46,9 @@ mock.module("../src/lib/config", () => ({
 mock.module("../src/lib/runtime-config", () => ({
   runtimeConfig: {
     get: (key: string) => {
-      if (key === "mail-lane") return lane;
+      if (key === "mail-lane") {
+        return lane;
+      }
       throw new Error(`Unexpected runtime config key: ${key}`);
     },
   },
@@ -78,9 +82,15 @@ const fakeTx = {
   update: (table: unknown) => ({
     set: (s: Record<string, unknown>) => ({
       where: () => {
-        if (table === emails) stateSets.push(s);
-        if (table === verificationEmails) verificationSets.push(s);
-        if (table === emailAddresses) verifiedSets.push(s);
+        if (table === emails) {
+          stateSets.push(s);
+        }
+        if (table === verificationEmails) {
+          verificationSets.push(s);
+        }
+        if (table === emailAddresses) {
+          verifiedSets.push(s);
+        }
         return updateError ? Promise.reject(updateError) : Promise.resolve();
       },
     }),

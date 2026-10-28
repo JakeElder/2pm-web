@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { SpanKind } from "@opentelemetry/api";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Hono } from "hono";
+
 import { t } from "../src/lib/i18n/t";
 import { Session, type SessionVariables } from "../src/lib/session";
 import { memory } from "./tracing";

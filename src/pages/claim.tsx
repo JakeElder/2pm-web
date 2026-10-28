@@ -1,11 +1,12 @@
 import { SpanStatusCode } from "@opentelemetry/api";
 import { unstable_getRequest } from "waku/router/server";
+
 import { config } from "../lib/config";
 import { logFailure } from "../lib/failure";
-import { tracer } from "../lib/otel";
-import { Teller, type SignedClaim } from "../lib/teller";
-import { isSu } from "../lib/su";
 import { t } from "../lib/i18n/t";
+import { tracer } from "../lib/otel";
+import { isSu } from "../lib/su";
+import { type SignedClaim, Teller } from "../lib/teller";
 
 export const getConfig = () => ({ render: "dynamic" as const });
 

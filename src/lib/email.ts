@@ -1,7 +1,7 @@
 import { config } from "./config";
-import { runtimeConfig } from "./runtime-config";
-import { t } from "./i18n/t";
 import { AppError, ErrorCode } from "./errors";
+import { t } from "./i18n/t";
+import { runtimeConfig } from "./runtime-config";
 import { render, templates } from "./templates";
 
 type Lane = "mailpace" | "king";

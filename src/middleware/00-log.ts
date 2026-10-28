@@ -1,4 +1,5 @@
 import type { MiddlewareHandler } from "hono";
+
 import { Logger } from "../lib/log";
 import type { SuVariables } from "../lib/su";
 
@@ -8,7 +9,9 @@ const reqLog: MiddlewareHandler<{ Variables: SuVariables }> = async (
 ) => {
   const start = performance.now();
   await next();
-  if (c.req.path === "/healthz") return;
+  if (c.req.path === "/healthz") {
+    return;
+  }
   Logger.debug(
     {
       method: c.req.method,

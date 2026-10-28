@@ -1,15 +1,16 @@
 "use client";
 
+import { typeboxResolver } from "@hookform/resolvers/typebox";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { typeboxResolver } from "@hookform/resolvers/typebox";
+
 import type { EmailState } from "../../lib/db/schema";
 import {
   CreateEmail,
-  VerifyEmail,
   type VerificationResult,
   type VerificationState,
+  VerifyEmail,
 } from "../../lib/schemas";
 
 type EmailFormValues = { email: string };
@@ -47,7 +48,9 @@ const EmailForm = ({
   });
 
   useEffect(() => {
-    if (address) reset({ email: address });
+    if (address) {
+      reset({ email: address });
+    }
   }, [address, reset]);
   const sending = state === "submitted" || state === "sending";
   const disabled = sending || state === "sent";
@@ -131,7 +134,9 @@ export const EmailCollector = ({
         address?: string;
       };
       setState(snapshot.state);
-      if (snapshot.address) setAddress(snapshot.address);
+      if (snapshot.address) {
+        setAddress(snapshot.address);
+      }
       setVerificationState(snapshot.verificationState);
       if (
         snapshot.state === "idle" ||
