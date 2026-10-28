@@ -26,6 +26,7 @@ describe("runtime config keys", () => {
     expect(client.get()).toEqual({
       "maintenance-mode": false,
       "mail-lane": "mailpace",
+      "delivery-confirmation": "webhook",
     });
 
     adapter.set("maintenance-mode", "true");
@@ -34,6 +35,7 @@ describe("runtime config keys", () => {
       expect(client.get()).toEqual({
         "maintenance-mode": true,
         "mail-lane": "king",
+        "delivery-confirmation": "webhook",
       }),
     );
     await client.close();

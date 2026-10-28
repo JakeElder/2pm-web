@@ -2,9 +2,11 @@ import { Value } from "@sinclair/typebox/value";
 import { parse } from "hono/utils/cookie";
 import { Cap } from "../../lib/cap";
 import { db } from "../../lib/db";
+import { scheduleTimerConfirmation } from "../../lib/email-delivery";
 import { withFailureBoundary } from "../../lib/failure";
 import { CreateEmail, CreateEmailRequest } from "../../lib/schemas";
 import { Logger } from "../../lib/log";
+import { runtimeConfig } from "../../lib/runtime-config";
 import { Session } from "../../lib/session";
 import { Verification } from "../../lib/verification";
 
@@ -30,6 +32,9 @@ export const POST = async (req: Request) => {
     );
     span.setAttribute("email.id", emailId);
     Logger.event("email.submission.accepted", { emailId });
+    if (runtimeConfig.get("delivery-confirmation") === "timer") {
+      scheduleTimerConfirmation(db, emailId);
+    }
     return new Response(null, { status: 202 });
   });
 };

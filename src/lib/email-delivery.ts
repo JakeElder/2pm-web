@@ -7,6 +7,7 @@ import {
   type EmailState,
 } from "./db/schema";
 import { databaseError } from "./errors";
+import { Logger } from "./log";
 
 export const EMAIL_STATUS_CHANNEL = "email_status";
 
@@ -64,3 +65,21 @@ export class EmailDelivery {
     }
   }
 }
+
+export const scheduleTimerConfirmation = (
+  db: Db,
+  id: string,
+  delayMs = 2_000,
+): void => {
+  setTimeout(() => {
+    void EmailDelivery.recordEvent(db, id, "sent", new Date()).catch(
+      (err: unknown) => {
+        Logger.event("email.delivery.timer-failed", {
+          err: "TIMER_CONFIRMATION_FAILED",
+          operation: "email-delivery.record-event",
+          cause: err instanceof Error ? err.message : String(err),
+        });
+      },
+    );
+  }, delayMs);
+};

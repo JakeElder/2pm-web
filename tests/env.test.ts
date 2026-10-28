@@ -73,6 +73,13 @@ describe("buildEnvReport", () => {
     expect(report.errors.join()).not.toContain("undefined");
   });
 
+  test("delivery confirmation defaults to webhook", () => {
+    const rows = Object.fromEntries(
+      buildEnvReport(VALID).rows.map((r) => [r.key, r]),
+    );
+    expect(rows.EMAIL_DELIVERY_CONFIRMATION).toBeUndefined();
+  });
+
   test("defaults Cap on and requires its settings when enabled", () => {
     const env: Record<string, string> = { ...VALID };
     delete env.EMAIL_CAP_ENABLED;
