@@ -6,7 +6,7 @@ import arcjet, {
   protectSignup,
   slidingWindow,
 } from "@arcjet/node";
-import { SpanKind, SpanStatusCode } from "@opentelemetry/api";
+import { SpanKind } from "@opentelemetry/api";
 
 import { config } from "./config";
 import type {
@@ -117,10 +117,6 @@ const protectWithSpan = (
           const details = decisionFailure(decision);
           span.setAttribute("arcjet.error.stage", details.errorStage);
           span.setAttribute("arcjet.error.reason", details.errorReason);
-          span.setStatus({
-            code: SpanStatusCode.ERROR,
-            message: details.errorReason,
-          });
           Logger.abuseProtectionFailed({
             operation,
             provider: "arcjet",
@@ -137,10 +133,6 @@ const protectWithSpan = (
         span.recordException(err as Error);
         span.setAttribute("arcjet.error.stage", "remote_decision");
         span.setAttribute("arcjet.error.reason", "provider_error");
-        span.setStatus({
-          code: SpanStatusCode.ERROR,
-          message: "Arcjet request failed",
-        });
         throw err;
       } finally {
         span.end();

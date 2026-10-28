@@ -321,7 +321,7 @@ describe("EmailProtection", () => {
       .filter((span) => span.name === "arcjet.protect");
     expect(spans).toHaveLength(2);
     for (const span of spans) {
-      expect(span.status.code).toBe(SpanStatusCode.ERROR);
+      expect(span.status.code).toBe(SpanStatusCode.UNSET);
     }
     expect(failureSpanIds[0]).toBe(spans[0].spanContext().spanId);
   });
@@ -363,7 +363,7 @@ describe("EmailProtection", () => {
       "arcjet.error.stage": "fingerprint",
       "arcjet.error.reason": "client_ip_missing",
     });
-    expect(span?.status.code).toBe(SpanStatusCode.ERROR);
+    expect(span?.status.code).toBe(SpanStatusCode.UNSET);
     expect(failureSpanIds).toEqual([span?.spanContext().spanId]);
   });
 });
