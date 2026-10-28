@@ -97,6 +97,12 @@ export const EVENTS = {
       result: "applied" | "stale";
     },
   },
+  /** Timer-mode confirmation could not apply the sent transition. */
+  "email.delivery.timer-failed": {
+    level: "error",
+    message: "timer delivery confirmation failed",
+    payload: {} as FailurePayload,
+  },
   /** An uncaught exception reached the fatal process backstop. */
   "process.exception.fatal": {
     level: "error",

@@ -8,6 +8,8 @@ let impl: () => Promise<void>;
 let capImpl: (token: unknown) => Promise<boolean>;
 let sessionError: unknown;
 let logs: { level: string; fields: Record<string, unknown>; msg: string }[];
+let scheduled: string[];
+let confirmation: "webhook" | "timer";
 
 mock.module("../src/lib/cap", () => ({
   Cap: class {
@@ -56,6 +58,19 @@ mock.module("../src/lib/verification", () => ({
     }
   },
 }));
+mock.module("../src/lib/runtime-config", () => ({
+  runtimeConfig: {
+    get(key: string): unknown {
+      if (key === "delivery-confirmation") return confirmation;
+      throw new Error(`unexpected runtime key ${key}`);
+    },
+  },
+}));
+mock.module("../src/lib/email-delivery", () => ({
+  scheduleTimerConfirmation: (_db: unknown, id: string): void => {
+    scheduled.push(id);
+  },
+}));
 
 const { POST } = await import("../src/pages/_api/emails");
 
@@ -82,6 +97,8 @@ describe("POST /emails", () => {
     capImpl = (token) => Promise.resolve(token === CAP_TOKEN);
     sessionError = undefined;
     logs = [];
+    scheduled = [];
+    confirmation = "webhook";
   });
 
   test("accepts a valid email with 202", async () => {
@@ -101,6 +118,14 @@ describe("POST /emails", () => {
         msg: "email submitted",
       },
     ]);
+    expect(scheduled).toEqual([]);
+  });
+
+  test("schedules the sent transition when confirmation is timer", async () => {
+    confirmation = "timer";
+    const res = await post(validSubmission());
+    expect(res.status).toBe(202);
+    expect(scheduled).toEqual(["test-email"]);
   });
 
   test("rejects malformed bodies with 400 and never touches verification", async () => {

@@ -1,6 +1,22 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import type { Db } from "../src/lib/db";
-import { EmailDelivery } from "../src/lib/email-delivery";
+
+const timerEvents: { name: string; fields: Record<string, unknown> }[] = [];
+
+mock.module("../src/lib/log", () => ({
+  Logger: class {
+    static debug(): void {}
+    static info(): void {}
+    static warn(): void {}
+    static error(): void {}
+    static event(name: string, fields: Record<string, unknown>): void {
+      timerEvents.push({ name, fields });
+    }
+  },
+}));
+
+const { EmailDelivery, scheduleTimerConfirmation } =
+  await import("../src/lib/email-delivery");
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
@@ -9,6 +25,7 @@ let txRows: { state: string; sessionId: string }[];
 let updateSets: Record<string, unknown>[];
 let notifies: unknown[];
 let snapshotRows: { id: string; state: string }[];
+let failExecute: boolean;
 
 // The drizzle chain surface used by EmailDelivery: tx select...for update,
 // tx update, tx.execute (the pg_notify), and the snapshot select chain.
@@ -30,7 +47,7 @@ const fakeTx = {
   }),
   execute: (s: unknown) => {
     notifies.push(s);
-    return Promise.resolve();
+    return failExecute ? Promise.reject(new Error("boom")) : Promise.resolve();
   },
 };
 
@@ -52,6 +69,8 @@ beforeEach(() => {
   updateSets = [];
   notifies = [];
   snapshotRows = [];
+  failExecute = false;
+  timerEvents.length = 0;
 });
 
 describe("EmailDelivery.recordEvent", () => {
@@ -120,4 +139,35 @@ describe("EmailDelivery.latestForSession", () => {
     snapshotRows = [];
     expect(await EmailDelivery.latestForSession(fakeDb, SESSION_ID)).toBeNull();
   });
+});
+
+describe("scheduleTimerConfirmation", () => {
+  const sleep = (ms: number): Promise<void> =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+  test("applies the sent transition and notify after the delay", async () => {
+    txRows = [{ state: "sending", sessionId: SESSION_ID }];
+    scheduleTimerConfirmation(fakeDb, EMAIL_ID, 1);
+    await sleep(30);
+    expect(updateSets.map((s) => s.state)).toEqual(["sent"]);
+    expect(notifies).toHaveLength(1);
+    expect(timerEvents).toEqual([]);
+  }, 5_000);
+
+  test("emits one failure event when the transition cannot be applied", async () => {
+    txRows = [{ state: "sending", sessionId: SESSION_ID }];
+    failExecute = true;
+    scheduleTimerConfirmation(fakeDb, EMAIL_ID, 1);
+    await sleep(30);
+    expect(timerEvents).toEqual([
+      {
+        name: "email.delivery.timer-failed",
+        fields: {
+          err: "TIMER_CONFIRMATION_FAILED",
+          operation: "email-delivery.record-event",
+          cause: "DB_OPERATION_FAILED",
+        },
+      },
+    ]);
+  }, 5_000);
 });

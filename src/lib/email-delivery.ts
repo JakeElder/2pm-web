@@ -7,6 +7,7 @@ import {
   type EmailState,
 } from "./db/schema";
 import { databaseError } from "./errors";
+import { Logger } from "./log";
 
 /** The pg channel carrying { sessionId, emailId, state } on applied transitions. */
 export const EMAIL_STATUS_CHANNEL = "email_status";
@@ -76,3 +77,26 @@ export class EmailDelivery {
     }
   }
 }
+
+/**
+ * Timer-mode confirmation: applies the sent transition locally after a
+ * fixed delay, standing in for an ESP delivery webhook. For lanes and
+ * stacks where no hook ever arrives; rank-guarded like the hook path.
+ */
+export const scheduleTimerConfirmation = (
+  db: Db,
+  id: string,
+  delayMs = 2_000,
+): void => {
+  setTimeout(() => {
+    void EmailDelivery.recordEvent(db, id, "sent", new Date()).catch(
+      (err: unknown) => {
+        Logger.event("email.delivery.timer-failed", {
+          err: "TIMER_CONFIRMATION_FAILED",
+          operation: "email-delivery.record-event",
+          cause: err instanceof Error ? err.message : String(err),
+        });
+      },
+    );
+  }, delayMs);
+};

@@ -171,18 +171,18 @@ sets the switch explicitly to true.
 
 Optional, with defaults:
 
-| Key                        | Default                     |
-| -------------------------- | --------------------------- |
-| `EMAIL_CAP_ENABLED`        | `true`                      |
-| `LOG_LEVEL`                | `info`                      |
-| `PORT`                     | `3000`                      |
-| `OTEL_ENABLED`             | `false`                     |
-| `OTEL_SERVICE_NAME`        | `2pm-web`                   |
-| `OTEL_RESOURCE_ATTRIBUTES` | empty                       |
-| `RUNTIME_CONFIG_BACKEND`   | `file`                      |
-| `RUNTIME_CONFIG_FILE`      | `./tmp/runtime-config.json` |
+| Key                         | Default                     |
+| --------------------------- | --------------------------- |
+| `EMAIL_CAP_ENABLED`         | `true`                      |
+| `LOG_LEVEL`                 | `info`                      |
+| `PORT`                      | `3000`                      |
+| `OTEL_ENABLED`              | `false`                     |
+| `OTEL_SERVICE_NAME`         | `2pm-web`                   |
+| `OTEL_RESOURCE_ATTRIBUTES`  | empty                       |
+| `RUNTIME_CONFIG_BACKEND`    | `file`                      |
+| `RUNTIME_CONFIG_FILE`       | `./tmp/runtime-config.json` |
 | `RUNTIME_CONFIG_VALKEY_DSN` | empty                       |
-| `RUNTIME_CONFIG_NAMESPACE` | `2pm-web`                   |
+| `RUNTIME_CONFIG_NAMESPACE`  | `2pm-web`                   |
 
 `RUNTIME_CONFIG_VALKEY_DSN` and `RUNTIME_CONFIG_NAMESPACE` are required only
 when the backend is `valkey`. Local development defaults to a JSON file;
