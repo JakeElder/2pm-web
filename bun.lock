@@ -7,7 +7,7 @@
       "dependencies": {
         "@hookform/resolvers": "^6.0.0",
         "@infra/email-templates": "0.2.0",
-        "@infra/runtime-config": "0.1.0",
+        "@infra/runtime-config": "0.2.0",
         "@opentelemetry/api": "^1.10.0",
         "@opentelemetry/exporter-trace-otlp-http": "^0.300.0",
         "@opentelemetry/instrumentation-pg": "^0.77.0",
@@ -117,7 +117,7 @@
 
     "@infra/email-templates": ["@infra/email-templates@0.2.0", "http://10.10.0.31:3000/api/packages/infra/npm/%40infra%2Femail-templates/-/0.2.0/email-templates-0.2.0.tgz", { "dependencies": { "@react-email/components": "^1.0.12", "@react-email/render": "^2.1.1" }, "peerDependencies": { "react": "^19.0.0" } }, "sha512-zGZNTPBDE1hChQlZf+f0lBGZXXNZEr5WP5Jirr6rJmmvY9ueMFI+zU2r2MftBLq11nBOi8MsdJpLb6WXQcwZjw=="],
 
-    "@infra/runtime-config": ["@infra/runtime-config@0.1.0", "http://10.10.0.31:3000/api/packages/infra/npm/%40infra%2Fruntime-config/-/0.1.0/runtime-config-0.1.0.tgz", { "dependencies": { "@sinclair/typebox": "^0.34.52", "ioredis": "^6.0.0" } }, "sha512-xR3BDD//SCBTBlyBFKKWlP5UZmFtsqdrrdyDNnQgWfctObCKPF+/YfFD8A3rUZywG/FBwWOOJPebxBtp1gYyhQ=="],
+    "@infra/runtime-config": ["@infra/runtime-config@0.2.0", "http://10.10.0.31:3000/api/packages/infra/npm/%40infra%2Fruntime-config/-/0.2.0/runtime-config-0.2.0.tgz", { "dependencies": { "@sinclair/typebox": "^0.34.52", "ioredis": "^6.0.0" }, "peerDependencies": { "react": ">=18" }, "optionalPeers": ["react"] }, "sha512-mB0rLqz/uNK7Q9PXG4xuvMgmlIGw5lIdE8Zs8qeCN5AgPsLzyGur8i7KHrYU/ToN3sv4CudILCMojrif5ZkW8Q=="],
 
     "@ioredis/commands": ["@ioredis/commands@2.0.0", "", {}, "sha512-vrx0AE/T0h7cRZwfo1M39Cr+ZhZrkf0V8mQN75wucKCxCLD9l/VX6no3gFvrLqD1IlG/1LtzWovqEw3t0Vr9zg=="],
 

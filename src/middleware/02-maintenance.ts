@@ -1,10 +1,11 @@
 import type { MiddlewareHandler } from "hono";
-import { isMaintenanceMode } from "../lib/maintenance";
+import { runtimeConfig } from "../lib/runtime-config";
 
-const OPEN_PATHS = new Set(["/healthz"]);
+const OPEN_PATHS = new Set(["/healthz", "/api/runtime-config"]);
 
 const maintenance: MiddlewareHandler = async (c, next) => {
-  if (OPEN_PATHS.has(c.req.path) || !isMaintenanceMode()) return next();
+  if (OPEN_PATHS.has(c.req.path) || !runtimeConfig.get("maintenance-mode"))
+    return next();
   c.header("Retry-After", "60");
   return c.text("maintenance", 503);
 };

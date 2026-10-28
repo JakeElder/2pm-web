@@ -1,5 +1,6 @@
-import { EmailCollector } from "../components/EmailCollector";
+import { EmailCollector } from "../components/client/EmailCollector";
 import { I18nProvider } from "../components/I18nProvider";
+import { RuntimeConfig } from "../components/server/RuntimeConfig";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
 
@@ -9,6 +10,7 @@ export default function HomePage() {
   const locale = getLocale();
   return (
     <I18nProvider locale={locale} resources={messages}>
+      <RuntimeConfig />
       <EmailCollector />
     </I18nProvider>
   );

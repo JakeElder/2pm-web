@@ -1,7 +1,14 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Hono } from "hono";
-import maintenance from "../src/middleware/02-maintenance";
-import { setMaintenanceMode } from "../src/lib/maintenance";
+
+let enabled = false;
+
+mock.module("../src/lib/runtime-config", () => ({
+  runtimeConfig: { get: () => enabled },
+}));
+
+const { default: maintenance } =
+  await import("../src/middleware/02-maintenance");
 
 const makeApp = () => {
   const app = new Hono();
@@ -15,11 +22,15 @@ const makeApp = () => {
     downstream += 1;
     return c.text("healthy");
   });
+  app.get("/api/runtime-config", (c) => {
+    downstream += 1;
+    return c.text("runtime config");
+  });
   return { app, requests: () => downstream };
 };
 
 beforeEach(() => {
-  setMaintenanceMode(false);
+  enabled = false;
 });
 
 describe("maintenance middleware", () => {
@@ -32,7 +43,7 @@ describe("maintenance middleware", () => {
   });
 
   test("returns 503 with Retry-After while enabled", async () => {
-    setMaintenanceMode(true);
+    enabled = true;
     const { app, requests } = makeApp();
     const response = await app.request("/");
     expect(response.status).toBe(503);
@@ -41,11 +52,14 @@ describe("maintenance middleware", () => {
     expect(requests()).toBe(0);
   });
 
-  test("keeps health checks available", async () => {
-    setMaintenanceMode(true);
+  test("keeps health checks and runtime config updates available", async () => {
+    enabled = true;
     const { app } = makeApp();
-    const response = await app.request("/healthz");
-    expect(response.status).toBe(200);
-    expect(await response.text()).toBe("healthy");
+    const health = await app.request("/healthz");
+    expect(health.status).toBe(200);
+    expect(await health.text()).toBe("healthy");
+    const runtime = await app.request("/api/runtime-config");
+    expect(runtime.status).toBe(200);
+    expect(await runtime.text()).toBe("runtime config");
   });
 });

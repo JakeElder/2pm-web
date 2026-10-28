@@ -23,6 +23,11 @@ export const EVENTS = {
     message: "email submission failed",
     payload: {} as FailurePayload,
   },
+  "runtime.config.initialized": {
+    level: "info",
+    message: "runtime config initialized",
+    payload: {} as { maintenanceMode: boolean },
+  },
   "server.request.failed": {
     level: "error",
     message: "request failed",

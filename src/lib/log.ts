@@ -14,7 +14,7 @@ const create = (): PinoLogger => {
     PinoPretty({
       colorize: color,
       translateTime: "SYS:HH:MM:ss",
-      ignore: "pid,hostname",
+      ignore: "pid,hostname,event\\.name",
       customPrettifiers: {
         env: (v) =>
           "\n" +

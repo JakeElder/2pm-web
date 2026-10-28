@@ -13,7 +13,7 @@ import { wrapFetch } from "./lib/otel";
 import { config } from "./lib/config";
 import { buildEnvReport } from "./lib/env";
 import { Logger } from "./lib/log";
-import { closeRuntimeConfig, startRuntimeConfig } from "./lib/runtime-config";
+import { runtimeConfig } from "./lib/runtime-config";
 
 let sdk: NodeSDK | undefined;
 if (config.OTEL_ENABLED) {
@@ -67,13 +67,16 @@ process.on("unhandledRejection", (err) =>
 );
 process.once("SIGTERM", () => {
   const timeout = setTimeout(() => process.exit(1), 3_000);
-  void closeRuntimeConfig().finally(() => {
+  void runtimeConfig.close().finally(() => {
     clearTimeout(timeout);
     process.exit(0);
   });
 });
 
-await startRuntimeConfig();
+await runtimeConfig.start();
+Logger.event("runtime.config.initialized", {
+  maintenanceMode: runtimeConfig.get("maintenance-mode"),
+});
 
 const report = buildEnvReport();
 Logger.info(

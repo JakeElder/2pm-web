@@ -14,6 +14,9 @@ export const SPEC = {
   RUNTIME_CONFIG_FILE: {
     validator: str({ default: "./tmp/runtime-config.json" }),
   },
+  RUNTIME_CONFIG_NAMESPACE: {
+    validator: str({ default: "2pm-web" }),
+  },
   COOKIE_SECURE: { validator: bool() },
   TELLER_URL: { validator: str() },
   SCTK_VERIFY_ROOT_JSON_URL: { validator: str() },
