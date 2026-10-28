@@ -7,8 +7,7 @@ import { tracer } from "../lib/otel";
 import { isSu } from "../lib/su";
 import { type SignedClaim, Teller } from "../lib/teller";
 
-// must stay dynamic: static (SSG) pages are served as assets before
-// src/middleware runs, bypassing the auth gate
+/** Dynamic rendering preserves the auth middleware before this page. */
 export const getConfig = () => ({ render: "dynamic" as const });
 
 export default async function HomePage() {

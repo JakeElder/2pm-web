@@ -162,6 +162,8 @@ export const EmailCollector = ({
         setState("failed");
         return;
       }
+      // The mount-time stream may have closed on an idle or terminal
+      // snapshot; resubscribe so this send's lifecycle still streams.
       subscribe();
     } catch {
       setState("failed");

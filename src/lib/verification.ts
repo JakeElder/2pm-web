@@ -100,7 +100,13 @@ export class Verification {
     return { emailId: email.id };
   }
 
-  /** Check the latest code for a session and consume it once when valid. */
+  /**
+   * Checks only the session's latest code while holding its verification row lock.
+   * A valid live code consumes itself and verifies the address atomically;
+   * every rejected attempt increments attempts, including expiry and replay.
+   *
+   * @returns "valid" only when both verification writes commit
+   */
   static async checkCode(
     db: Db,
     sessionId: string,

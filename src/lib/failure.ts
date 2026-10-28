@@ -58,6 +58,9 @@ export const withFailureBoundary = <T>(
     }
   });
 
+/**
+ * Serves one exact path as a SERVER span under the request's W3C context.
+ */
 export const withServerBoundary = (
   name: string,
   req: Request,

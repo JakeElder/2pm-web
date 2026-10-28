@@ -2,9 +2,7 @@ import type { MiddlewareHandler } from "hono";
 
 import type { SuVariables } from "../lib/su";
 
-// Gate is open pre-launch by design: every request proceeds. 01-su still
-// tags each request with `su` for 00-log; at launch this returns
-// c.body(null, 200) for non-su requests outside a small OPEN_PATHS set.
+// Gate is open pre-launch by design. 01-su still tags each request for 00-log.
 const gate: MiddlewareHandler<{ Variables: SuVariables }> = async (c, next) => {
   return next();
 };

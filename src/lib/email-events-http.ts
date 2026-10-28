@@ -9,8 +9,10 @@ import { Logger } from "./log";
 import { EmailEvent } from "./schemas";
 import { tokenEquals } from "./su";
 
-// 204 for stale as well as applied: redelivery is expected and idempotent.
-// A well-formed but unknown tag id is a 404 so the caller can log a misroute.
+/**
+ * Authenticates and applies one delivery event. Applied and stale events return
+ * 204; a well-formed unknown id returns 404 to expose relay misrouting.
+ */
 export const receiveEmailEvent = async (req: Request) =>
   withServerBoundary("POST /api/email-events", req, async () => {
     if (
@@ -47,6 +49,7 @@ export const receiveEmailEvent = async (req: Request) =>
     return new Response(null, { status: 204 });
   });
 
+/** Restricts the internal listener to the exact webhook method and path. */
 export const handleInternalEmailEvent = async (
   req: Request,
 ): Promise<Response> => {

@@ -7,8 +7,10 @@ import { db } from "../lib/db";
 import { withFailureBoundary } from "../lib/failure";
 import { Session, type SessionVariables } from "../lib/session";
 
-// The email-events GET re-resolves the session in its handler.
+// Health and SSE skip middleware session creation; SSE resolves it in-handler.
 const OPEN_PATHS = new Set(["/healthz", "/api/email-events"]);
+
+// Known paths get low-cardinality span routes; everything else is unmatched.
 const ROUTES = new Set([
   "/",
   "/email-addresses",

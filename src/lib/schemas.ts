@@ -1,19 +1,24 @@
 import { Type } from "@sinclair/typebox";
 
+/** Public email-address submission before Cap is attached. */
 export const CreateEmail = Type.Object({
   email: Type.String({ pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" }),
 });
 
+/** Full submission boundary, including the solved Cap token. */
 export const CreateEmailRequest = Type.Intersect([
   CreateEmail,
   Type.Object({ capToken: Type.String({ minLength: 1 }) }),
 ]);
 
+/** Six-digit code submitted for the session's latest verification send. */
 export const VerifyEmail = Type.Object({
   code: Type.String({ pattern: "^[0-9]{6}$" }),
 });
 
+/** Result returned by the code-check endpoint. */
 export type VerificationResult = "incorrect" | "valid";
+/** Code state derived from the latest verification row for SSE snapshots. */
 export type VerificationState = "idle" | VerificationResult;
 
 // The infra-mail-delivery-relay target contract. The tag pattern pins

@@ -15,7 +15,7 @@ import type { VerificationState } from "./schemas";
 /** The pg channel carrying { sessionId, emailId, state } on applied transitions. */
 export const EMAIL_STATUS_CHANNEL = "email_status";
 
-/** The emails send lifecycle: webhook-driven state machine plus SSE reads. */
+/** Send lifecycle transitions and session snapshots for SSE hydration. */
 export class EmailDelivery {
   /**
    * Applies a webhook event to one send row, rank-guarded, in one tx with
@@ -59,7 +59,10 @@ export class EmailDelivery {
     }
   }
 
-  /** Latest verification send and code result for a session. */
+  /**
+   * Reads the latest send with its address for SSE hydration.
+   * Consumption means valid; otherwise attempts mean incorrect.
+   */
   static async latestForSession(
     db: Db,
     sessionId: string,

@@ -6,17 +6,9 @@ import PinoPretty from "pino-pretty";
 import { config } from "./config";
 import { type EventName, type EventPayload, EVENTS } from "./events";
 
-// pino loads through require so the otel pino instrumentation patches it:
-// a static import is rolldown-bundled in prod and pre-bundled by vite in
-// dev, bypassing the patch both ways (same seam as db/index.ts). Init is
-// lazy because instrument.ts imports this module from the preload, where
-// module-top code runs BEFORE the SDK registers - first use is always
-// post-registration.
-//
-// Pretty everywhere: stdout is for humans (dev console, kubectl logs);
-// the queryable structured record ships via OTLP with severity mapped
-// from the pino level. base: null drops the pid/hostname keys - pods carry
-// k8s attributes and otel records carry host.name as a resource attr.
+// require leaves pino visible to OTel's CJS patch in vite and rolldown.
+// Lazy init guarantees the preload SDK registers before logger creation.
+// Stdout stays human-readable; OTLP carries structured records and host attrs.
 const create = (): PinoLogger => {
   const { pino } = createRequire(import.meta.url)(
     "pino",
@@ -29,9 +21,8 @@ const create = (): PinoLogger => {
       translateTime: "SYS:HH:MM:ss",
       ignore: "pid,hostname,event\\.name",
       customPrettifiers: {
-        // aligned key: value lines instead of a JSON blob (boot env report).
-        // filled square + white key = set explicitly; empty square + blue
-        // key = from default; values magenta
+        // The env report uses aligned lines and distinguishes explicit values
+        // from defaults by marker and color.
         env: (v) =>
           "\n" +
           Object.entries(v as Record<string, { value: string; source: string }>)

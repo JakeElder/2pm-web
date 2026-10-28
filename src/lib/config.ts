@@ -2,10 +2,8 @@ import { cleanEnv } from "envalid";
 
 import { buildEnvReport, renderEnvReport, validatorsFor } from "./env";
 
-// The runtime config, validated at module load: an invalid env renders the
-// masked report and exits rather than crashing on envalid's default reporter.
-// The spec and the reporter live in ./env - pure and side-effect-free so
-// tests can import them while config is mocked.
+// Invalid env renders the masked report and exits, not envalid's default crash.
+// Pure spec/report helpers stay in ./env so tests avoid this module's side effect.
 const build = () => cleanEnv(process.env, validatorsFor(process.env));
 
 const validate = (): ReturnType<typeof build> => {

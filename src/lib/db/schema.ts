@@ -65,9 +65,9 @@ export const STATE_RANK: Record<EmailState, number> = {
 /** States a send never leaves. */
 export const TERMINAL: ReadonlySet<EmailState> = new Set(["sent", "failed"]);
 
-// A send event: one row per message that left the building. The id doubles
-// as the webhook correlation tag ("2pm-web:<kind>:" || id). History is a
-// future append table; state/state_at track only the current transition.
+// One send attempt, including attempts that fail before producer acceptance.
+// The id is the webhook correlation handle; state/state_at track only the
+// current transition, not an append-only history.
 export const emails = pgTable(
   "emails",
   {
@@ -77,7 +77,6 @@ export const emails = pgTable(
     addressId: uuid("address_id")
       .notNull()
       .references(() => emailAddresses.id),
-    // "verification" today; future kinds (newsletter...) join here
     kind: text("kind").notNull(),
     state: text("state", { enum: EMAIL_STATES }).notNull().default("submitted"),
     stateAt: timestamp("state_at", { withTimezone: true })

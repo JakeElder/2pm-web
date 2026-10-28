@@ -11,8 +11,8 @@ const NOW = new Date("2026-10-24T00:00:00Z");
 const LIVE = { expiresAt: new Date("2026-11-01T00:00:00Z") };
 const EXPIRED = { expiresAt: new Date("2026-10-01T00:00:00Z") };
 
-// Stable module identity with per-test state behind it - the drizzle
-// chain surface used by ensureSession, nothing more.
+// Stable module identity with per-test state behind it - only the drizzle
+// chain surface used by Session.ensure.
 let selectResult: unknown[];
 let selectError: Error | null;
 let inserted: Record<string, unknown>[];
