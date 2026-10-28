@@ -8,8 +8,12 @@ let calls: { sessionId: string; address: string }[];
 let checkCalls: { sessionId: string; code: string }[];
 let checkResult: "incorrect" | "valid";
 let capCalls: unknown[];
+let submissionProtectionCalls: { req: Request; email: string }[];
+let verificationProtectionCalls: Request[];
 let impl: () => Promise<void>;
 let capImpl: (token: unknown) => Promise<boolean>;
+let submissionProtectionImpl: () => Promise<Response | null>;
+let verificationProtectionImpl: () => Promise<Response | null>;
 let sessionError: unknown;
 let logs: { level: string; fields: Record<string, unknown>; msg: string }[];
 let scheduled: string[];
@@ -23,6 +27,21 @@ mock.module("../src/lib/cap", () => ({
     }
   },
 }));
+mock.module("../src/lib/email-protection", () => ({
+  EmailProtection: class {
+    static async checkSubmission(
+      req: Request,
+      email: string,
+    ): Promise<Response | null> {
+      submissionProtectionCalls.push({ req, email });
+      return submissionProtectionImpl();
+    }
+    static async checkVerification(req: Request): Promise<Response | null> {
+      verificationProtectionCalls.push(req);
+      return verificationProtectionImpl();
+    }
+  },
+}));
 mock.module("../src/lib/db", () => ({ db: null }));
 mock.module("../src/lib/log", () => ({
   Logger: class {
@@ -30,6 +49,21 @@ mock.module("../src/lib/log", () => ({
     static info(): void {}
     static warn(): void {}
     static error(): void {}
+    static abuseProtectionEvaluated(): void {}
+    static abuseProtectionFailed(fields: {
+      operation: "email-addresses.request-code";
+      provider: "cap";
+      outcome: "failed_closed";
+      err: string;
+    }): void {
+      const name = "abuse.protection.failed";
+      const def = EVENTS[name];
+      logs.push({
+        level: "error",
+        fields: { "event.name": name, ...fields },
+        msg: def.message,
+      });
+    }
     static event(name: EventName, fields: object): void {
       const def = EVENTS[name];
       logs.push({
@@ -122,8 +156,12 @@ describe("POST /email-addresses", () => {
     checkCalls = [];
     checkResult = "valid";
     capCalls = [];
+    submissionProtectionCalls = [];
+    verificationProtectionCalls = [];
     impl = () => Promise.resolve();
     capImpl = (token) => Promise.resolve(token === CAP_TOKEN);
+    submissionProtectionImpl = () => Promise.resolve(null);
+    verificationProtectionImpl = () => Promise.resolve(null);
     sessionError = undefined;
     logs = [];
     scheduled = [];
@@ -134,6 +172,8 @@ describe("POST /email-addresses", () => {
     const res = await post(validSubmission());
     expect(res.status).toBe(202);
     expect(capCalls).toEqual([CAP_TOKEN]);
+    expect(submissionProtectionCalls).toHaveLength(1);
+    expect(submissionProtectionCalls[0].email).toBe("jake@2pm.io");
     expect(calls).toEqual([
       { sessionId: "test-session", address: "jake@2pm.io" },
     ]);
@@ -163,6 +203,7 @@ describe("POST /email-addresses", () => {
     expect((await post("not json")).status).toBe(400);
     expect(calls).toHaveLength(0);
     expect(capCalls).toHaveLength(0);
+    expect(submissionProtectionCalls).toHaveLength(0);
     expect(logs).toHaveLength(0);
   });
 
@@ -178,6 +219,7 @@ describe("POST /email-addresses", () => {
     }
     expect(calls).toHaveLength(0);
     expect(capCalls).toEqual([undefined, undefined, undefined]);
+    expect(submissionProtectionCalls).toHaveLength(0);
     expect(logs).toEqual(
       Array(3).fill({
         level: "info",
@@ -205,6 +247,17 @@ describe("POST /email-addresses", () => {
     );
   });
 
+  test("returns an Arcjet rejection after Cap without verification work", async () => {
+    submissionProtectionImpl = () =>
+      Promise.resolve(new Response("too many requests", { status: 429 }));
+    const res = await post(validSubmission());
+    expect(res.status).toBe(429);
+    expect(await res.text()).toBe("too many requests");
+    expect(capCalls).toEqual([CAP_TOKEN]);
+    expect(submissionProtectionCalls).toHaveLength(1);
+    expect(calls).toHaveLength(0);
+  });
+
   test("maps a Cap provider failure to one registered 502 failure", async () => {
     capImpl = () =>
       Promise.reject(
@@ -222,14 +275,17 @@ describe("POST /email-addresses", () => {
       {
         level: "error",
         fields: {
-          "event.name": "email.submission.failed",
+          "event.name": "abuse.protection.failed",
+          operation: "email-addresses.request-code",
+          provider: "cap",
+          outcome: "failed_closed",
           err: ErrorCode.CAP_VERIFY_FAILED,
           code: ErrorCode.CAP_VERIFY_FAILED,
           url: "http://cap.test/siteverify",
           status: 502,
           cause: "Error",
         },
-        msg: EVENTS["email.submission.failed"].message,
+        msg: EVENTS["abuse.protection.failed"].message,
       },
     ]);
   });
@@ -287,6 +343,8 @@ describe("POST /email-addresses/verify", () => {
   beforeEach(() => {
     checkCalls = [];
     checkResult = "valid";
+    verificationProtectionCalls = [];
+    verificationProtectionImpl = () => Promise.resolve(null);
   });
 
   test("returns the code check result", async () => {
@@ -299,6 +357,17 @@ describe("POST /email-addresses/verify", () => {
     const incorrect = await postCode({ code: "654321" });
     expect(incorrect.status).toBe(200);
     expect(await incorrect.json()).toEqual({ state: "incorrect" });
+    expect(verificationProtectionCalls).toHaveLength(2);
+  });
+
+  test("returns an Arcjet rate limit without checking the code", async () => {
+    verificationProtectionImpl = () =>
+      Promise.resolve(new Response("too many requests", { status: 429 }));
+    const res = await postCode({ code: "123456" });
+    expect(res.status).toBe(429);
+    expect(await res.text()).toBe("too many requests");
+    expect(verificationProtectionCalls).toHaveLength(1);
+    expect(checkCalls).toHaveLength(0);
   });
 
   test("rejects malformed codes without checking", async () => {
@@ -308,5 +377,6 @@ describe("POST /email-addresses/verify", () => {
     expect((await postCode({})).status).toBe(400);
     expect((await postCode("not json")).status).toBe(400);
     expect(checkCalls).toHaveLength(0);
+    expect(verificationProtectionCalls).toHaveLength(0);
   });
 });

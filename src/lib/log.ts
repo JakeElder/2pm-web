@@ -36,7 +36,10 @@ const create = (): PinoLogger => {
 };
 
 let instance: PinoLogger | undefined;
+let abuseEvaluationInstance: PinoLogger | undefined;
 const get = (): PinoLogger => (instance ??= create());
+const getAbuseEvaluation = (): PinoLogger =>
+  (abuseEvaluationInstance ??= get().child({}, { level: "debug" }));
 
 type LogFields = Record<string, unknown>;
 
@@ -55,6 +58,30 @@ export class Logger {
 
   static error(fields: LogFields, msg: string): void {
     get().error(fields, msg);
+  }
+
+  static abuseProtectionEvaluated(
+    payload: EventPayload<"abuse.protection.evaluated">,
+  ): void {
+    if (config.ABUSE_PROTECTION_LOG_LEVEL !== "debug") {
+      return;
+    }
+    const def = EVENTS["abuse.protection.evaluated"];
+    getAbuseEvaluation()[def.level](
+      { "event.name": "abuse.protection.evaluated", ...payload },
+      def.message,
+    );
+  }
+
+  static abuseProtectionFailed(
+    payload: EventPayload<"abuse.protection.failed">,
+  ): void {
+    const def = EVENTS["abuse.protection.failed"];
+    const level = payload.outcome === "failed_closed" ? "error" : def.level;
+    get()[level](
+      { "event.name": "abuse.protection.failed", ...payload },
+      def.message,
+    );
   }
 
   static event<K extends EventName>(name: K, payload: EventPayload<K>): void {

@@ -7,12 +7,23 @@ import {
   SpanStatusCode,
 } from "@opentelemetry/api";
 
-import { AppError, type ErrorCode, ERRORS } from "./errors";
+import { AppError, ErrorCode, ERRORS } from "./errors";
 import { t } from "./i18n/t";
 import { Logger } from "./log";
 import { tracer } from "./otel";
 
 export const logFailure = (err: unknown): void => {
+  if (err instanceof AppError && err.code === ErrorCode.CAP_VERIFY_FAILED) {
+    Logger.abuseProtectionFailed({
+      operation: "email-addresses.request-code",
+      provider: "cap",
+      outcome: "failed_closed",
+      err: err.message,
+      code: err.code,
+      ...err.context,
+    });
+    return;
+  }
   if (err instanceof AppError) {
     const definition = ERRORS[err.code as ErrorCode];
     Logger.event(definition.event, {

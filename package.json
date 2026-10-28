@@ -17,6 +17,7 @@
     "check-env": "bun src/check-env.ts"
   },
   "dependencies": {
+    "@arcjet/node": "^1.14.1",
     "@hookform/resolvers": "^6.0.0",
     "@infra/email-templates": "0.2.0",
     "@infra/runtime-config": "0.4.0",

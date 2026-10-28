@@ -1,9 +1,11 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-const path = process.env.RUNTIME_CONFIG_FILE ?? "./tmp/runtime-config.json";
+import { RUNTIME_CONFIG_FILE } from "./constants";
+
+const path = RUNTIME_CONFIG_FILE;
 const write = async (enabled: boolean, lane = "mailpace") => {
   await writeFile(
     path,
@@ -32,6 +34,6 @@ test("runtime config updates through the public stream", async ({ page }) => {
     await expect(value).toHaveText(/"maintenance-mode":\s*false/);
     await expect(value).toHaveText(/"mail-lane":\s*"king"/);
   } finally {
-    await write(false);
+    await rm(path, { force: true });
   }
 });

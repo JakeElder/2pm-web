@@ -1,5 +1,7 @@
 import { config } from "./config";
 import { AppError, ErrorCode } from "./errors";
+import type { AbuseProtectionOperation } from "./events";
+import { Logger } from "./log";
 
 const VERIFY_TIMEOUT_MS = 5000;
 
@@ -30,7 +32,10 @@ const providerFailure = (
   });
 
 export class Cap {
-  static async verify(token: unknown): Promise<boolean> {
+  static async verify(
+    token: unknown,
+    operation: AbuseProtectionOperation = "email-addresses.request-code",
+  ): Promise<boolean> {
     if (!config.EMAIL_CAP_ENABLED) {
       return true;
     }
@@ -67,6 +72,11 @@ export class Cap {
       throw providerFailure(res.status, "invalid_response");
     }
     if (res.ok && body.success) {
+      Logger.abuseProtectionEvaluated({
+        operation,
+        provider: "cap",
+        outcome: "allowed",
+      });
       return true;
     }
     if (res.status >= 400 && res.status < 500 && !body.success) {

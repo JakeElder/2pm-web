@@ -1,5 +1,30 @@
 import type { AppErrorContext } from "./errors";
 
+export type AbuseProtectionOperation =
+  "email-addresses.request-code" | "email-addresses.verify-code";
+
+type AbuseProtectionEvaluation = {
+  operation: AbuseProtectionOperation;
+  provider: "arcjet" | "cap";
+  outcome: "allowed" | "dry_run";
+  decisionId?: string;
+  rules?: {
+    type: string;
+    state: "CACHED" | "DRY_RUN" | "NOT_RUN" | "RUN";
+    conclusion: "ALLOW" | "CHALLENGE" | "DENY" | "ERROR";
+  }[];
+  rateLimit?: { max: number; remaining: number; reset: number };
+  ipProvenance?: string;
+  ipVerified?: boolean;
+};
+
+type AbuseProtectionFailure = FailurePayload & {
+  operation: AbuseProtectionOperation;
+  provider: "arcjet" | "cap";
+  outcome: "failed_closed" | "failed_open";
+  decisionId?: string;
+};
+
 type EventDefinition = {
   level: "debug" | "info" | "warn" | "error";
   message: string;
@@ -21,7 +46,25 @@ export const EVENTS = {
   "email.submission.rejected": {
     level: "info",
     message: "email submission rejected",
-    payload: {} as { reason: "cap_invalid" },
+    payload: {} as {
+      reason:
+        "cap_invalid" | "arcjet_bot" | "arcjet_email" | "arcjet_rate_limited";
+    },
+  },
+  "email.verification.rejected": {
+    level: "info",
+    message: "email verification rejected",
+    payload: {} as { reason: "arcjet_denied" | "arcjet_rate_limited" },
+  },
+  "abuse.protection.evaluated": {
+    level: "debug",
+    message: "abuse protection evaluated",
+    payload: {} as AbuseProtectionEvaluation,
+  },
+  "abuse.protection.failed": {
+    level: "warn",
+    message: "abuse protection evaluation failed",
+    payload: {} as AbuseProtectionFailure,
   },
   "email.submission.failed": {
     level: "error",

@@ -10,6 +10,8 @@ mock.module("../src/lib/log", () => ({
     static info(): void {}
     static warn(): void {}
     static error(): void {}
+    static abuseProtectionEvaluated(): void {}
+    static abuseProtectionFailed(): void {}
     static event(name: string, fields: Record<string, unknown>): void {
       timerEvents.push({ name, fields });
     }

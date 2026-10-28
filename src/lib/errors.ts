@@ -42,7 +42,7 @@ export const ERRORS = {
     context: {} as AppErrorContext,
   },
   [ErrorCode.CAP_VERIFY_FAILED]: {
-    event: "email.submission.failed",
+    event: "abuse.protection.failed",
     status: 502,
     clientMessage: () => "verification failed",
     context: {} as AppErrorContext,

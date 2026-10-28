@@ -43,6 +43,8 @@ mock.module("../src/lib/log", () => ({
     static info(): void {}
     static warn(): void {}
     static error(): void {}
+    static abuseProtectionEvaluated(): void {}
+    static abuseProtectionFailed(): void {}
     static event(name: EventName, fields: object): void {
       logSpanIds.push(trace.getActiveSpan()?.spanContext().spanId);
       const def = EVENTS[name];

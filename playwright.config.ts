@@ -1,6 +1,11 @@
 import { defineConfig } from "@playwright/test";
 
-import { APP_PORT, EMAIL_EVENTS_PORT, PRODUCER_PORT } from "./e2e/constants";
+import {
+  APP_PORT,
+  EMAIL_EVENTS_PORT,
+  PRODUCER_PORT,
+  RUNTIME_CONFIG_FILE,
+} from "./e2e/constants";
 
 const appUrl = `http://localhost:${APP_PORT}`;
 
@@ -21,6 +26,7 @@ export default defineConfig({
       PORT: String(APP_PORT),
       EMAIL_EVENTS_PORT: String(EMAIL_EVENTS_PORT),
       MAILER_URL: `http://127.0.0.1:${PRODUCER_PORT}`,
+      RUNTIME_CONFIG_FILE,
       EMAIL_CAP_ENABLED: "false",
     },
   },
