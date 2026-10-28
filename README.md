@@ -54,15 +54,15 @@ same gate when the command is invoked.
 Waku serves pages from `src/pages` and raw `Request` handlers from
 `src/pages/_api`. Route paths strip the first `_api` segment:
 
-| Surface                        | Contract                                                                        |
-| ------------------------------ | ------------------------------------------------------------------------------- |
-| `POST /email-addresses`        | Verify Cap, create a send, and return 202 once the producer accepts it          |
-| `POST /email-addresses/verify` | Check the session's latest six-digit code and return `valid` or `incorrect`     |
-| `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale |
-| `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                       |
-| `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                            |
-| `GET /claim`                   | SU-only verified and signed address claim                                       |
-| `GET /healthz`                 | Probe-only health response                                                      |
+| Surface                        | Contract                                                                          |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| `POST /email-addresses`        | Verify Cap and Arcjet, create a send, and return 202 once the producer accepts it |
+| `POST /email-addresses/verify` | Rate-limit with Arcjet, then check the session's latest six-digit code            |
+| `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale   |
+| `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                         |
+| `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                              |
+| `GET /claim`                   | SU-only verified and signed address claim                                         |
+| `GET /healthz`                 | Probe-only health response                                                        |
 
 The webhook POST runs on a separate same-process listener with no public
 HTTPRoute. Its transactional `pg_notify` drives the public SSE stream.
@@ -102,7 +102,21 @@ The route verifies the token before address, email, or producer work. Missing,
 malformed, invalid, expired, and replayed tokens return 400 and emit
 `email.submission.rejected` with `{ reason: "cap_invalid" }`. Provider
 failures fail closed with `CAP_VERIFY_FAILED`, a client-safe 502, and
-`email.submission.failed`. Sessions and all other routes are unchanged.
+`abuse.protection.failed`.
+
+Arcjet is enabled by a non-empty `ARCJET_KEY` and protects only the two public
+email POST handlers, never page loads or SSE. Signup protection runs after Cap
+and before verification writes or producer work: five submissions per ten
+minutes per IP, all detected bots denied, and disposable, invalid, or no-MX
+addresses rejected. Code verification has a separate ten-attempts-per-ten-
+minutes per-IP sliding window. Rate limits return 429, rejected addresses 400,
+and other denials 403. Arcjet errors fail open and emit
+`abuse.protection.failed`; `ARCJET_MODE=DRY_RUN` evaluates without denying.
+Use `ARCJET_ENV=development` for local testing with a key.
+Set `ARCJET_PROXIES` to comma-separated trusted ingress IPs or CIDRs so the
+SDK resolves the client IP from the forwarding chain correctly. The chart
+trusts the cluster's `10.0.0.0/8` range. The existing session middleware still
+resolves sessions before either POST handler, as it did before Arcjet.
 
 `Verification.requestCode` upserts the address, inserts one send, stores
 only a sha-256 of the code, and submits the rendered email with correlation
@@ -179,18 +193,23 @@ sets the switch explicitly to true.
 
 Optional, with defaults:
 
-| Key                         | Default                     |
-| --------------------------- | --------------------------- |
-| `EMAIL_CAP_ENABLED`         | `true`                      |
-| `LOG_LEVEL`                 | `info`                      |
-| `PORT`                      | `3000`                      |
-| `OTEL_ENABLED`              | `false`                     |
-| `OTEL_SERVICE_NAME`         | `2pm-web`                   |
-| `OTEL_RESOURCE_ATTRIBUTES`  | empty                       |
-| `RUNTIME_CONFIG_BACKEND`    | `file`                      |
-| `RUNTIME_CONFIG_FILE`       | `./tmp/runtime-config.json` |
-| `RUNTIME_CONFIG_VALKEY_DSN` | empty                       |
-| `RUNTIME_CONFIG_NAMESPACE`  | `2pm-web`                   |
+| Key                          | Default                     |
+| ---------------------------- | --------------------------- |
+| `EMAIL_CAP_ENABLED`          | `true`                      |
+| `ARCJET_KEY`                 | empty, protection disabled  |
+| `ARCJET_ENV`                 | `production`                |
+| `ARCJET_MODE`                | `LIVE`                      |
+| `ARCJET_PROXIES`             | empty                       |
+| `ABUSE_PROTECTION_LOG_LEVEL` | `none`                      |
+| `LOG_LEVEL`                  | `info`                      |
+| `PORT`                       | `3000`                      |
+| `OTEL_ENABLED`               | `false`                     |
+| `OTEL_SERVICE_NAME`          | `2pm-web`                   |
+| `OTEL_RESOURCE_ATTRIBUTES`   | empty                       |
+| `RUNTIME_CONFIG_BACKEND`     | `file`                      |
+| `RUNTIME_CONFIG_FILE`        | `./tmp/runtime-config.json` |
+| `RUNTIME_CONFIG_VALKEY_DSN`  | empty                       |
+| `RUNTIME_CONFIG_NAMESPACE`   | `2pm-web`                   |
 
 `RUNTIME_CONFIG_VALKEY_DSN` and `RUNTIME_CONFIG_NAMESPACE` are required only
 when the backend is `valkey`. Local development defaults to a JSON file;
@@ -215,9 +234,11 @@ defaults. `OTEL_RESOURCE_ATTRIBUTES` is consumed by the otel SDK, not app
 code; it appears here so its value and provenance are visible.
 
 Only secret-bearing values belong in the `web-env` Secret, including
-`CAP_SECRET` and credentialed URLs. Plain config lives in chart values. The deployment uses
-one `secretKeyRef` per required key instead of `envFrom`, making the env
-contract and any missing key visible in the manifest.
+`CAP_SECRET`, `ARCJET_KEY`, and credentialed URLs. Plain config lives in chart
+values. The deployment uses one `secretKeyRef` per required key instead of
+`envFrom`, making the env contract and any missing key visible in the manifest.
+`ARCJET_KEY` is the sole optional secret key; its absence disables Arcjet
+without preventing pod startup.
 
 ## Logging and events
 
@@ -227,8 +248,15 @@ context. pino loads through `createRequire` and initializes lazily so the
 preloaded SDK can patch it before first use.
 
 Operational lines use `Logger.debug/info/warn/error`; request lines are
-debug-level, skip `/healthz`, and never include headers. Named occurrences
-use the registry instead:
+debug-level, skip `/healthz`, and never include headers.
+`ABUSE_PROTECTION_LOG_LEVEL=debug` independently enables
+`abuse.protection.evaluated` for allowed and dry-run Cap/Arcjet evaluations,
+even when `LOG_LEVEL=info`. The default `none` suppresses only these routine
+records. Failures always remain visible: Arcjet fail-open is a warning and Cap
+fail-closed is an error. Arcjet diagnostics include its decision id, normalized
+rule outcomes, rate-limit details, and IP provenance, never the IP itself.
+
+Named occurrences use the registry instead:
 
 ```ts
 Logger.event("email.submission.accepted", { emailId });

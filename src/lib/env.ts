@@ -34,6 +34,20 @@ export const SPEC = {
   CAP_API_ENDPOINT: { validator: str({ default: "" }) },
   CAP_SITEVERIFY_URL: { validator: str({ default: "" }) },
   CAP_SECRET: { validator: str({ default: "" }), mask: maskToken },
+  ARCJET_KEY: { validator: str({ default: "" }), mask: maskToken },
+  ARCJET_ENV: {
+    validator: str({
+      choices: ["development", "production"],
+      default: "production",
+    }),
+  },
+  ARCJET_MODE: {
+    validator: str({ choices: ["DRY_RUN", "LIVE"], default: "LIVE" }),
+  },
+  ARCJET_PROXIES: { validator: str({ default: "" }) },
+  ABUSE_PROTECTION_LOG_LEVEL: {
+    validator: str({ choices: ["none", "debug"], default: "none" }),
+  },
   X_2PM_WEB_SU_TOKEN: { validator: str(), mask: maskToken },
   X_2PM_WEB_PRIVATE_KEY_B64: { validator: str(), mask: maskToken },
   OTEL_ENABLED: { validator: bool({ default: false }) },

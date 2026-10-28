@@ -4,6 +4,7 @@ import { parse } from "hono/utils/cookie";
 import { Cap } from "../../lib/cap";
 import { db } from "../../lib/db";
 import { scheduleTimerConfirmation } from "../../lib/email-delivery";
+import { EmailProtection } from "../../lib/email-protection";
 import { withFailureBoundary } from "../../lib/failure";
 import { Logger } from "../../lib/log";
 import { runtimeConfig } from "../../lib/runtime-config";
@@ -21,9 +22,16 @@ export const POST = async (req: Request) => {
     const capToken = Value.Check(CreateEmailRequest, body)
       ? body.capToken
       : undefined;
-    if (!(await Cap.verify(capToken))) {
+    if (!(await Cap.verify(capToken, "email-addresses.request-code"))) {
       Logger.event("email.submission.rejected", { reason: "cap_invalid" });
       return new Response("cap verification failed", { status: 400 });
+    }
+    const protectedResponse = await EmailProtection.checkSubmission(
+      req,
+      body.email,
+    );
+    if (protectedResponse) {
+      return protectedResponse;
     }
     // _api handlers get a raw Request, not the hono context - re-resolve
     // the session from the cookie (reuse branch: one select, no cookie write)

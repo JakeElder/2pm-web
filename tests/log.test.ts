@@ -88,3 +88,49 @@ test("Logger.event emits through pino with the registered level and fields", () 
   expect(stdout).toContain("mailer down");
   expect(stdout).not.toContain("event.name");
 });
+
+test("abuse evaluation logging is independent of the global log level", () => {
+  const script = `
+    const { Logger } = await import("./src/lib/log.ts");
+    Logger.abuseProtectionEvaluated({
+      operation: "email-addresses.request-code",
+      provider: "cap",
+      outcome: "allowed",
+    });
+    Logger.abuseProtectionFailed({
+      operation: "email-addresses.verify-code",
+      provider: "arcjet",
+      outcome: "failed_open",
+      err: "decision_error",
+    });
+  `;
+  const run = (level: string) =>
+    Bun.spawnSync(["bun", "--bun", "-e", script], {
+      cwd: `${import.meta.dir}/..`,
+      env: {
+        ...process.env,
+        ...ENV,
+        LOG_LEVEL: "info",
+        ABUSE_PROTECTION_LOG_LEVEL: level,
+        NODE_ENV: "test",
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+
+  const debug = run("debug");
+  expect(debug.stderr.toString()).toBe("");
+  expect(debug.exitCode).toBe(0);
+  expect(debug.stdout.toString()).toContain("abuse protection evaluated");
+  expect(debug.stdout.toString()).toContain(
+    "abuse protection evaluation failed",
+  );
+
+  const none = run("none");
+  expect(none.stderr.toString()).toBe("");
+  expect(none.exitCode).toBe(0);
+  expect(none.stdout.toString()).not.toContain("abuse protection evaluated");
+  expect(none.stdout.toString()).toContain(
+    "abuse protection evaluation failed",
+  );
+});

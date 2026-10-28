@@ -1,5 +1,7 @@
 import { config } from "./config";
 import { AppError, ErrorCode } from "./errors";
+import type { AbuseProtectionOperation } from "./events";
+import { Logger } from "./log";
 
 const VERIFY_TIMEOUT_MS = 5000;
 
@@ -29,13 +31,16 @@ const providerFailure = (
     cause,
   });
 
-/** Cap Standalone verification transport; no logging at this layer. */
+/** Cap Standalone verification transport with optional evaluation diagnostics. */
 export class Cap {
   /**
    * Returns false for rejected tokens and true when valid or explicitly disabled.
    * @throws AppError CAP_VERIFY_FAILED for provider and response failures.
    */
-  static async verify(token: unknown): Promise<boolean> {
+  static async verify(
+    token: unknown,
+    operation: AbuseProtectionOperation = "email-addresses.request-code",
+  ): Promise<boolean> {
     if (!config.EMAIL_CAP_ENABLED) {
       return true;
     }
@@ -72,6 +77,11 @@ export class Cap {
       throw providerFailure(res.status, "invalid_response");
     }
     if (res.ok && body.success) {
+      Logger.abuseProtectionEvaluated({
+        operation,
+        provider: "cap",
+        outcome: "allowed",
+      });
       return true;
     }
     if (res.status >= 400 && res.status < 500 && !body.success) {

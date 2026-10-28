@@ -17,6 +17,7 @@ const VALID = {
   CAP_SITEVERIFY_URL:
     "http://cap-standalone.cap.svc.cluster.local:3000/8f97254ef5/siteverify",
   CAP_SECRET: "test-cap-secret",
+  ARCJET_KEY: "ajkey_test",
   X_2PM_WEB_SU_TOKEN: "c".repeat(32),
   X_2PM_WEB_PRIVATE_KEY_B64: "ZGV2LWtleQ==",
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://10.10.0.141:4318",
@@ -37,6 +38,7 @@ describe("buildEnvReport", () => {
     expect(rows.RUNTIME_CONFIG_VALKEY_DSN.display).toBe(
       "valkey://reader:****@10.10.0.160:6379/0",
     );
+    expect(rows.ARCJET_KEY.display).toBe("[set, 10 chars]");
     expect(rows.RUNTIME_CONFIG_BACKEND.display).toBe("file");
     expect(rows.TELLER_URL.display).toBe(
       "http://teller-svc.teller.svc.cluster.local",
@@ -66,6 +68,11 @@ describe("buildEnvReport", () => {
       source: "default",
     });
     expect(rows.LOG_LEVEL.display).toBe("info");
+    expect(rows.ABUSE_PROTECTION_LOG_LEVEL).toEqual({
+      key: "ABUSE_PROTECTION_LOG_LEVEL",
+      display: "none",
+      source: "default",
+    });
     expect(rows.OTEL_RESOURCE_ATTRIBUTES).toEqual({
       key: "OTEL_RESOURCE_ATTRIBUTES",
       display: "",
@@ -119,6 +126,7 @@ describe("buildEnvReport", () => {
     expect(out).not.toContain("valkey://reader:hunter2");
     expect(out).not.toContain("ZGV2LWtleQ==");
     expect(out).not.toContain("test-cap-secret");
+    expect(out).not.toContain("ajkey_test");
     expect(out).toContain("postgres://2pm_web:****@10.10.0.30");
   });
 });

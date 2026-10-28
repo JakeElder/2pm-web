@@ -17,6 +17,9 @@ secretEnv:
   - CAP_SECRET
   - X_2PM_WEB_PRIVATE_KEY_B64
 
+optionalSecretEnv:
+  - ARCJET_KEY
+
 env:
   - name: TELLER_URL
     value: "http://teller-svc.teller.svc.cluster.local"
@@ -32,6 +35,8 @@ env:
     value: "https://cap.2pm.io/8f97254ef5/"
   - name: CAP_SITEVERIFY_URL
     value: "http://cap-standalone.cap.svc.cluster.local:3000/8f97254ef5/siteverify"
+  - name: ARCJET_PROXIES
+    value: "10.0.0.0/8"
   - name: RUNTIME_CONFIG_BACKEND
     value: "valkey"
   - name: RUNTIME_CONFIG_NAMESPACE

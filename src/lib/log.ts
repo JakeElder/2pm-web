@@ -41,7 +41,10 @@ const create = (): PinoLogger => {
 };
 
 let instance: PinoLogger | undefined;
+let abuseEvaluationInstance: PinoLogger | undefined;
 const get = (): PinoLogger => (instance ??= create());
+const getAbuseEvaluation = (): PinoLogger =>
+  (abuseEvaluationInstance ??= get().child({}, { level: "debug" }));
 
 type LogFields = Record<string, unknown>;
 
@@ -53,8 +56,7 @@ type LogFields = Record<string, unknown>;
  * tree-shaking at this size.
  *
  * The level methods are for operational lines outside the event taxonomy.
- * Named events go through {@link event}, whose name and payload are checked
- * against the registry in ./events.
+ * Named events and their payloads are checked against ./events.
  */
 export class Logger {
   static debug(fields: LogFields, msg: string): void {
@@ -71,6 +73,32 @@ export class Logger {
 
   static error(fields: LogFields, msg: string): void {
     get().error(fields, msg);
+  }
+
+  /** Emit provider diagnostics under their independent verbosity setting. */
+  static abuseProtectionEvaluated(
+    payload: EventPayload<"abuse.protection.evaluated">,
+  ): void {
+    if (config.ABUSE_PROTECTION_LOG_LEVEL !== "debug") {
+      return;
+    }
+    const def = EVENTS["abuse.protection.evaluated"];
+    getAbuseEvaluation()[def.level](
+      { "event.name": "abuse.protection.evaluated", ...payload },
+      def.message,
+    );
+  }
+
+  /** Failed-closed is an error; failed-open retains the registry warning. */
+  static abuseProtectionFailed(
+    payload: EventPayload<"abuse.protection.failed">,
+  ): void {
+    const def = EVENTS["abuse.protection.failed"];
+    const level = payload.outcome === "failed_closed" ? "error" : def.level;
+    get()[level](
+      { "event.name": "abuse.protection.failed", ...payload },
+      def.message,
+    );
   }
 
   /** Ship a registered event with its exact payload and configured level. */
