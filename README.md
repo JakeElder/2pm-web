@@ -181,13 +181,13 @@ Optional, with defaults:
 | `OTEL_RESOURCE_ATTRIBUTES` | empty                       |
 | `RUNTIME_CONFIG_BACKEND`   | `file`                      |
 | `RUNTIME_CONFIG_FILE`      | `./tmp/runtime-config.json` |
-| `RUNTIME_CONFIG_REDIS_DSN` | empty                       |
+| `RUNTIME_CONFIG_VALKEY_DSN` | empty                       |
 | `RUNTIME_CONFIG_NAMESPACE` | `2pm-web`                   |
 
-`RUNTIME_CONFIG_REDIS_DSN` and `RUNTIME_CONFIG_NAMESPACE` are required only
-when the backend is `redis`. Local development defaults to a JSON file;
-editing it updates the app without Redis. Production uses the read-only
-`2pm-web` Redis identity. Startup fails if initial hydration fails; later
+`RUNTIME_CONFIG_VALKEY_DSN` and `RUNTIME_CONFIG_NAMESPACE` are required only
+when the backend is `valkey`. Local development defaults to a JSON file;
+editing it updates the app without Valkey. Production uses the read-only
+`2pm-web` Valkey identity. Startup fails if initial hydration fails; later
 backend failures retain the last known good values.
 
 Server components use `runtimeConfig.get()` for the complete typed snapshot or

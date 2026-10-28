@@ -3,7 +3,7 @@ import { buildEnvReport, renderEnvReport } from "../src/lib/env";
 
 const VALID = {
   PG_DSN: "postgres://2pm_web:hunter2@10.10.0.30:5432/2pm_web?sslmode=disable",
-  RUNTIME_CONFIG_REDIS_DSN: "redis://reader:hunter2@10.10.0.160:6379/0",
+  RUNTIME_CONFIG_VALKEY_DSN: "valkey://reader:hunter2@10.10.0.160:6379/0",
   COOKIE_SECURE: "true",
   TELLER_URL: "http://teller-svc.teller.svc.cluster.local",
   SCTK_VERIFY_ROOT_JSON_URL: "https://example.com/roots.json",
@@ -33,8 +33,8 @@ describe("buildEnvReport", () => {
     expect(rows.MAIL_PRODUCER_BEARER_AUTH_TOKEN.display).toBe(
       "[set, 32 chars]",
     );
-    expect(rows.RUNTIME_CONFIG_REDIS_DSN.display).toBe(
-      "redis://reader:****@10.10.0.160:6379/0",
+    expect(rows.RUNTIME_CONFIG_VALKEY_DSN.display).toBe(
+      "valkey://reader:****@10.10.0.160:6379/0",
     );
     expect(rows.RUNTIME_CONFIG_BACKEND.display).toBe("file");
     expect(rows.TELLER_URL.display).toBe(
@@ -108,7 +108,7 @@ describe("buildEnvReport", () => {
     const out = renderEnvReport(buildEnvReport(VALID));
     expect(out).not.toContain("hunter2");
     expect(out).not.toContain("github_pat_test");
-    expect(out).not.toContain("redis://reader:hunter2");
+    expect(out).not.toContain("valkey://reader:hunter2");
     expect(out).not.toContain("ZGV2LWtleQ==");
     expect(out).not.toContain("test-cap-secret");
     expect(out).toContain("postgres://2pm_web:****@10.10.0.30");
