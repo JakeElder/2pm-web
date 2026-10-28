@@ -16,6 +16,7 @@ class SessionEmailStream {
   private last = -1;
   private closed = false;
   private tracked: string | null = null;
+  private verificationState: VerificationState = "idle";
   private subscription: Subscription | null = null;
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   private readonly encoder = new TextEncoder();
@@ -63,13 +64,14 @@ class SessionEmailStream {
 
   private push(
     state: EmailState,
-    verificationState: VerificationState = "idle",
+    verificationState = this.verificationState,
     address?: string,
   ): void {
     if (this.closed || STATE_RANK[state] <= this.last) {
       return;
     }
     this.last = STATE_RANK[state];
+    this.verificationState = verificationState;
     this.write({ state, verificationState, address });
     if (TERMINAL.has(state)) {
       this.close();

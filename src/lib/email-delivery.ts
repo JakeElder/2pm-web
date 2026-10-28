@@ -6,10 +6,10 @@ import {
   emails,
   type EmailState,
   STATE_RANK,
+  TERMINAL,
   verificationEmails,
 } from "./db/schema";
 import { databaseError } from "./errors";
-import { Logger } from "./log";
 import type { VerificationState } from "./schemas";
 
 export const EMAIL_STATUS_CHANNEL = "email_status";
@@ -33,11 +33,23 @@ export class EmailDelivery {
           return "unknown";
         }
         if (STATE_RANK[state] <= STATE_RANK[row.state]) {
+          if (state === "sent" && TERMINAL.has(row.state)) {
+            await tx
+              .update(emails)
+              .set({ sentToProducerAt: at })
+              .where(eq(emails.id, id));
+          }
           return "stale";
         }
+        const confirmedAt =
+          state === "sent"
+            ? { sentToProducerAt: at }
+            : state === "delivered"
+              ? { deliveredAt: at }
+              : {};
         await tx
           .update(emails)
-          .set({ state, stateAt: at })
+          .set({ state, ...confirmedAt })
           .where(eq(emails.id, id));
         await tx.execute(
           sql`select pg_notify(${EMAIL_STATUS_CHANNEL}, ${JSON.stringify({ sessionId: row.sessionId, emailId: id, state })})`,
@@ -99,21 +111,3 @@ export class EmailDelivery {
     }
   }
 }
-
-export const scheduleTimerConfirmation = (
-  db: Db,
-  id: string,
-  delayMs = 2_000,
-): void => {
-  setTimeout(() => {
-    void EmailDelivery.recordEvent(db, id, "sent", new Date()).catch(
-      (err: unknown) => {
-        Logger.event("email.delivery.timer-failed", {
-          err: "TIMER_CONFIRMATION_FAILED",
-          operation: "email-delivery.record-event",
-          cause: err instanceof Error ? err.message : String(err),
-        });
-      },
-    );
-  }, delayMs);
-};

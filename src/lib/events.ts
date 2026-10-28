@@ -123,11 +123,6 @@ export const EVENTS = {
       result: "applied" | "stale";
     },
   },
-  "email.delivery.timer-failed": {
-    level: "error",
-    message: "timer delivery confirmation failed",
-    payload: {} as FailurePayload,
-  },
   "process.exception.fatal": {
     level: "error",
     message: "uncaught process exception",

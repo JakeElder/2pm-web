@@ -24,6 +24,7 @@ const emailStatusKeys = {
   submitted: "email-form.status.submitted",
   sending: "email-form.status.sending",
   sent: "email-form.status.sent",
+  delivered: "email-form.status.delivered",
   failed: "email-form.status.failed",
 } as const satisfies Record<EmailState, string>;
 
@@ -53,7 +54,7 @@ const EmailForm = ({
     }
   }, [address, reset]);
   const sending = state === "submitted" || state === "sending";
-  const disabled = sending || state === "sent";
+  const disabled = sending || state === "sent" || state === "delivered";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
@@ -140,7 +141,7 @@ export const EmailCollector = ({
       setVerificationState(snapshot.verificationState);
       if (
         snapshot.state === "idle" ||
-        snapshot.state === "sent" ||
+        snapshot.state === "delivered" ||
         snapshot.state === "failed"
       ) {
         es.close();
@@ -157,6 +158,7 @@ export const EmailCollector = ({
     setAddress(values.email);
     setState("sending");
     setVerificationState("idle");
+    events.current?.close();
     try {
       let submission: EmailFormValues & { capToken?: string } = values;
       if (capApiEndpoint) {
@@ -209,7 +211,7 @@ export const EmailCollector = ({
       data-verification-state={verificationState}
     >
       <EmailForm state={state} address={address} onSubmit={onSubmit} />
-      {state === "sent" && (
+      {(state === "sent" || state === "delivered") && (
         <VerificationForm state={verificationState} onSubmit={onVerify} />
       )}
     </div>

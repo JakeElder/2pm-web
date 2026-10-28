@@ -28,7 +28,8 @@ export const receiveEmailEvent = async (req: Request) =>
     if (Number.isNaN(at.getTime()) || !isUuid(id)) {
       return new Response("bad request", { status: 400 });
     }
-    const result = await EmailDelivery.recordEvent(db, id, body.event, at);
+    const state = body.event === "sent" ? "delivered" : "failed";
+    const result = await EmailDelivery.recordEvent(db, id, state, at);
     if (result === "unknown") {
       Logger.event("email.delivery.rejected", {
         tag: body.tag,

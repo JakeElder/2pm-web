@@ -3,11 +3,9 @@ import { parse } from "hono/utils/cookie";
 
 import { Cap } from "../../lib/cap";
 import { db } from "../../lib/db";
-import { scheduleTimerConfirmation } from "../../lib/email-delivery";
 import { EmailProtection } from "../../lib/email-protection";
 import { withFailureBoundary } from "../../lib/failure";
 import { Logger } from "../../lib/log";
-import { runtimeConfig } from "../../lib/runtime-config";
 import { CreateEmail, CreateEmailRequest } from "../../lib/schemas";
 import { Session } from "../../lib/session";
 import { Verification } from "../../lib/verification";
@@ -34,16 +32,14 @@ export const POST = async (req: Request) => {
     }
     const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
     const { id: sessionId } = await Session.ensure(db, presented);
-    const { emailId } = await Verification.requestCode(
-      db,
-      sessionId,
-      body.email,
-    );
+    const [{ emailId }] = await Promise.all([
+      Verification.requestCode(db, sessionId, body.email),
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, 1_000);
+      }),
+    ]);
     span.setAttribute("email.id", emailId);
     Logger.event("email.submission.accepted", { emailId });
-    if (runtimeConfig.get("delivery-confirmation") === "timer") {
-      scheduleTimerConfirmation(db, emailId);
-    }
     return new Response(null, { status: 202 });
   });
 };

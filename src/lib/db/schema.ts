@@ -44,17 +44,27 @@ export const emailAddresses = pgTable(
   ],
 );
 
-export const EMAIL_STATES = ["submitted", "sending", "sent", "failed"] as const;
+export const EMAIL_STATES = [
+  "submitted",
+  "sending",
+  "sent",
+  "delivered",
+  "failed",
+] as const;
 export type EmailState = (typeof EMAIL_STATES)[number];
 
 export const STATE_RANK: Record<EmailState, number> = {
   submitted: 0,
   sending: 1,
   sent: 2,
-  failed: 2,
+  delivered: 3,
+  failed: 3,
 };
 
-export const TERMINAL: ReadonlySet<EmailState> = new Set(["sent", "failed"]);
+export const TERMINAL: ReadonlySet<EmailState> = new Set([
+  "delivered",
+  "failed",
+]);
 
 export const emails = pgTable(
   "emails",
@@ -67,9 +77,10 @@ export const emails = pgTable(
       .references(() => emailAddresses.id),
     kind: text("kind").notNull(),
     state: text("state", { enum: EMAIL_STATES }).notNull().default("submitted"),
-    stateAt: timestamp("state_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    sentToProducerAt: timestamp("sent_to_producer_at", {
+      withTimezone: true,
+    }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

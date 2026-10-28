@@ -20,6 +20,8 @@ let addressInserts: Record<string, unknown>[];
 let emailInserts: Record<string, unknown>[];
 let codeInserts: Record<string, unknown>[];
 let stateSets: Record<string, unknown>[];
+let deliveryRows: { state: string; sessionId: string }[];
+let notifies: unknown[];
 let verificationSets: Record<string, unknown>[];
 let verifiedSets: Record<string, unknown>[];
 let verificationRows: {
@@ -65,19 +67,26 @@ const { Verification } = await import("../src/lib/verification");
 
 const fakeTx = {
   select: () => ({
-    from: () => ({
-      innerJoin: () => ({
-        innerJoin: () => ({
-          where: () => ({
-            orderBy: () => ({
-              limit: () => ({
-                for: () => Promise.resolve(verificationRows),
+    from: (table: unknown) =>
+      table === emails
+        ? {
+            innerJoin: () => ({
+              where: () => ({ for: () => Promise.resolve(deliveryRows) }),
+            }),
+          }
+        : {
+            innerJoin: () => ({
+              innerJoin: () => ({
+                where: () => ({
+                  orderBy: () => ({
+                    limit: () => ({
+                      for: () => Promise.resolve(verificationRows),
+                    }),
+                  }),
+                }),
               }),
             }),
-          }),
-        }),
-      }),
-    }),
+          },
   }),
   update: (table: unknown) => ({
     set: (s: Record<string, unknown>) => ({
@@ -95,6 +104,10 @@ const fakeTx = {
       },
     }),
   }),
+  execute: (statement: unknown) => {
+    notifies.push(statement);
+    return Promise.resolve();
+  },
 };
 
 const fakeDb = {
@@ -125,6 +138,8 @@ beforeEach(() => {
   emailInserts = [];
   codeInserts = [];
   stateSets = [];
+  deliveryRows = [{ state: "submitted", sessionId: SESSION_ID }];
+  notifies = [];
   verificationSets = [];
   verifiedSets = [];
   verificationRows = [];
@@ -159,8 +174,9 @@ describe("Verification.requestCode", () => {
     expect(codeInserts[0].codeHash).not.toBe(code);
     expect(codeInserts[0].expiresAt).toBeInstanceOf(Date);
     expect(stateSets).toEqual([
-      { state: "sending", stateAt: expect.any(Date) },
+      { state: "sent", sentToProducerAt: expect.any(Date) },
     ]);
+    expect(notifies).toHaveLength(1);
   });
 
   test("sends the rendered template to the producer with bearer auth", async () => {
@@ -205,7 +221,7 @@ describe("Verification.requestCode", () => {
       url: "http://test-mailer/send",
       status: 500,
     });
-    expect(stateSets).toEqual([{ state: "failed", stateAt: expect.any(Date) }]);
+    expect(stateSets).toEqual([{ state: "failed" }]);
   });
 
   test("preserves the mailer failure when the failed-state update also fails", async () => {
