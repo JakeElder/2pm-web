@@ -1,7 +1,10 @@
+import { SpanKind, SpanStatusCode } from "@opentelemetry/api";
+
 import { config } from "./config";
 import { AppError, ErrorCode } from "./errors";
 import type { AbuseProtectionOperation } from "./events";
 import { Logger } from "./log";
+import { tracer } from "./otel";
 
 const VERIFY_TIMEOUT_MS = 5000;
 
@@ -43,45 +46,73 @@ export class Cap {
       return false;
     }
 
-    let res: Response;
-    try {
-      res = await fetch(config.CAP_SITEVERIFY_URL, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ secret: config.CAP_SECRET, response: token }),
-        signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
-      });
-    } catch (err) {
-      throw providerFailure(
-        undefined,
-        err instanceof Error ? err.name : "unknown",
-      );
-    }
+    return tracer.startActiveSpan(
+      "cap.verify",
+      {
+        kind: SpanKind.CLIENT,
+        attributes: {
+          "abuse.protection.operation": operation,
+          "abuse.protection.provider": "cap",
+        },
+      },
+      async (span) => {
+        try {
+          let res: Response;
+          try {
+            res = await fetch(config.CAP_SITEVERIFY_URL, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                secret: config.CAP_SECRET,
+                response: token,
+              }),
+              signal: AbortSignal.timeout(VERIFY_TIMEOUT_MS),
+            });
+          } catch (err) {
+            throw providerFailure(
+              undefined,
+              err instanceof Error ? err.name : "unknown",
+            );
+          }
 
-    if (res.status >= 500) {
-      throw providerFailure(res.status);
-    }
+          if (res.status >= 500) {
+            throw providerFailure(res.status);
+          }
 
-    let body: unknown;
-    try {
-      body = await res.json();
-    } catch {
-      throw providerFailure(res.status, "invalid_response");
-    }
-    if (!isSiteverifyResponse(body)) {
-      throw providerFailure(res.status, "invalid_response");
-    }
-    if (res.ok && body.success) {
-      Logger.abuseProtectionEvaluated({
-        operation,
-        provider: "cap",
-        outcome: "allowed",
-      });
-      return true;
-    }
-    if (res.status >= 400 && res.status < 500 && !body.success) {
-      return false;
-    }
-    throw providerFailure(res.status, "invalid_response");
+          let body: unknown;
+          try {
+            body = await res.json();
+          } catch {
+            throw providerFailure(res.status, "invalid_response");
+          }
+          if (!isSiteverifyResponse(body)) {
+            throw providerFailure(res.status, "invalid_response");
+          }
+          if (res.ok && body.success) {
+            span.setAttribute("cap.result", "allowed");
+            Logger.abuseProtectionEvaluated({
+              operation,
+              provider: "cap",
+              outcome: "allowed",
+            });
+            return true;
+          }
+          if (res.status >= 400 && res.status < 500 && !body.success) {
+            span.setAttribute("cap.result", "rejected");
+            return false;
+          }
+          throw providerFailure(res.status, "invalid_response");
+        } catch (err) {
+          span.recordException(err as Error);
+          span.setStatus({
+            code: SpanStatusCode.ERROR,
+            message: err instanceof AppError ? err.code : "Cap verify failed",
+          });
+          throw err;
+        } finally {
+          span.end();
+        }
+      },
+    );
   }
 }

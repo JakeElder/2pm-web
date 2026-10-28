@@ -120,6 +120,11 @@ describe("Cap.verify", () => {
       code: ErrorCode.CAP_VERIFY_FAILED,
       context: { url: VERIFY_URL, status: 502 },
     });
+    await provider.forceFlush();
+    const span = memory
+      .getFinishedSpans()
+      .find((candidate) => candidate.name === "cap.verify");
+    expect(span?.status.code).toBe(SpanStatusCode.ERROR);
   });
 
   test("fails closed on non-JSON and invalid success responses", async () => {
@@ -158,8 +163,11 @@ describe("Cap.verify", () => {
     const operation = spans.find(
       (span) => span.name === "email-addresses.request-code",
     );
+    const cap = spans.find((span) => span.name === "cap.verify");
     const client = spans.find((span) => span.name === "http.post");
     expect(operation!.status.code).not.toBe(SpanStatusCode.ERROR);
+    expect(cap!.status.code).not.toBe(SpanStatusCode.ERROR);
+    expect(cap!.attributes).toMatchObject({ "cap.result": "rejected" });
     expect(client!.status.code).not.toBe(SpanStatusCode.ERROR);
     expect(operation!.events).toHaveLength(0);
     expect(client!.events).toHaveLength(0);
@@ -179,12 +187,20 @@ describe("Cap.verify", () => {
     const operation = spans.find(
       (span) => span.name === "email-addresses.request-code",
     );
+    const cap = spans.find((span) => span.name === "cap.verify");
     const client = spans.find((span) => span.name === "http.post");
     expect(operation).toBeDefined();
+    expect(cap).toBeDefined();
     expect(client).toBeDefined();
-    expect(client!.parentSpanContext?.spanId).toBe(
+    expect(cap!.parentSpanContext?.spanId).toBe(
       operation!.spanContext().spanId,
     );
+    expect(client!.parentSpanContext?.spanId).toBe(cap!.spanContext().spanId);
+    expect(cap!.attributes).toMatchObject({
+      "abuse.protection.operation": "email-addresses.request-code",
+      "abuse.protection.provider": "cap",
+      "cap.result": "allowed",
+    });
     expect(client!.attributes).toMatchObject({
       "http.request.method": "POST",
       "server.address": "cap-standalone.cap.svc.cluster.local:3000",

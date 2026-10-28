@@ -1,6 +1,9 @@
+import { SpanStatusCode, trace } from "@opentelemetry/api";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 import type { EventName } from "../src/lib/events";
+import { tracer } from "../src/lib/otel";
+import { memory, provider } from "./tracing";
 
 type Reason = "bot" | "email" | "other" | "rateLimit";
 type Decision = ReturnType<typeof decision>;
@@ -11,8 +14,9 @@ const decision = ({
   reason = "other" as Reason,
 } = {}) => {
   const ruleReason = {
-    type:
-      reason === "rateLimit"
+    type: errored
+      ? "ERROR"
+      : reason === "rateLimit"
         ? "RATE_LIMIT"
         : reason === "email"
           ? "EMAIL"
@@ -20,13 +24,16 @@ const decision = ({
             ? "BOT"
             : undefined,
     isEmail: () => reason === "email",
+    isError: () => errored,
     isRateLimit: () => reason === "rateLimit",
+    message: errored ? "remote decision unavailable" : "",
     max: 5,
     remaining: 4,
     reset: 600,
   };
   return {
     id: "req_test",
+    conclusion: errored ? "ERROR" : denied ? "DENY" : "ALLOW",
     isDenied: () => denied,
     isErrored: () => errored,
     reason: ruleReason,
@@ -53,16 +60,15 @@ const protectCalls: {
 let submissionImpl: () => Promise<Decision>;
 let verificationImpl: () => Promise<Decision>;
 let logs: { name: EventName; payload: object }[];
+let failureSpanIds: (string | undefined)[];
+let ipDetails: { provenance: string; verified: boolean };
 
 mock.module("@arcjet/node", () => ({
   default: (options: (typeof clientOptions)[number]) => {
     const client = clientOptions.length;
     clientOptions.push(options);
     return {
-      clientIpDetails: () => ({
-        provenance: "trusted-proxy",
-        verified: true,
-      }),
+      clientIpDetails: () => ipDetails,
       protect: async (request: unknown, props?: unknown) => {
         protectCalls.push({ client, request, props });
         return client === 0 ? submissionImpl() : verificationImpl();
@@ -85,6 +91,7 @@ mock.module("../src/lib/log", () => ({
       logs.push({ name: "abuse.protection.evaluated", payload });
     }
     static abuseProtectionFailed(payload: object): void {
+      failureSpanIds.push(trace.getActiveSpan()?.spanContext().spanId);
       logs.push({ name: "abuse.protection.failed", payload });
     }
     static event(name: EventName, payload: object): void {
@@ -112,6 +119,9 @@ describe("EmailProtection", () => {
     submissionImpl = () => Promise.resolve(decision());
     verificationImpl = () => Promise.resolve(decision());
     logs = [];
+    failureSpanIds = [];
+    ipDetails = { provenance: "trusted-proxy", verified: true };
+    memory.reset();
   });
 
   test("configures signup and verification POST limits", () => {
@@ -177,6 +187,33 @@ describe("EmailProtection", () => {
         },
       },
     ]);
+  });
+
+  test("creates a child span with Arcjet decision metadata", async () => {
+    await tracer.startActiveSpan(
+      "email-addresses.request-code",
+      async (parent) => {
+        await EmailProtection.checkSubmission(request(), "jake@2pm.io");
+        parent.end();
+      },
+    );
+    await provider.forceFlush();
+    const spans = memory.getFinishedSpans();
+    const parent = spans.find(
+      (span) => span.name === "email-addresses.request-code",
+    );
+    const arcjet = spans.find((span) => span.name === "arcjet.protect");
+    expect(arcjet).toBeDefined();
+    expect(arcjet?.parentSpanContext?.spanId).toBe(
+      parent?.spanContext().spanId,
+    );
+    expect(arcjet?.attributes).toMatchObject({
+      "abuse.protection.operation": "email-addresses.request-code",
+      "abuse.protection.provider": "arcjet",
+      "arcjet.decision.id": "req_test",
+      "arcjet.decision.conclusion": "ALLOW",
+    });
+    expect(arcjet?.status.code).not.toBe(SpanStatusCode.ERROR);
   });
 
   test("includes rate-limit details and identifies dry-run evaluation", async () => {
@@ -258,6 +295,10 @@ describe("EmailProtection", () => {
           outcome: "failed_open",
           err: "decision_error",
           decisionId: "req_test",
+          errorStage: "remote_decision",
+          errorReason: "provider_error",
+          ipProvenance: "trusted-proxy",
+          ipVerified: true,
         },
       },
       {
@@ -267,9 +308,62 @@ describe("EmailProtection", () => {
           provider: "arcjet",
           outcome: "failed_open",
           err: "Error",
-          decisionId: undefined,
+          errorStage: "remote_decision",
+          errorReason: "provider_error",
+          ipProvenance: "trusted-proxy",
+          ipVerified: true,
         },
       },
     ]);
+    await provider.forceFlush();
+    const spans = memory
+      .getFinishedSpans()
+      .filter((span) => span.name === "arcjet.protect");
+    expect(spans).toHaveLength(2);
+    for (const span of spans) {
+      expect(span.status.code).toBe(SpanStatusCode.ERROR);
+    }
+    expect(failureSpanIds[0]).toBe(spans[0].spanContext().spanId);
+  });
+
+  test("surfaces a missing client IP with the Arcjet span and event", async () => {
+    ipDetails = { provenance: "none", verified: false };
+    const failure = decision({ errored: true });
+    failure.reason.message =
+      "Failed to build fingerprint - requested `ip` characteristic but the `ip` value was empty";
+    failure.results = [];
+    submissionImpl = () => Promise.resolve(failure);
+    expect(
+      await EmailProtection.checkSubmission(request(), "jake@2pm.io"),
+    ).toBeNull();
+    expect(logs).toEqual([
+      {
+        name: "abuse.protection.failed",
+        payload: {
+          operation: "email-addresses.request-code",
+          provider: "arcjet",
+          outcome: "failed_open",
+          err: "decision_error",
+          decisionId: "req_test",
+          errorStage: "fingerprint",
+          errorReason: "client_ip_missing",
+          ipProvenance: "none",
+          ipVerified: false,
+        },
+      },
+    ]);
+    await provider.forceFlush();
+    const span = memory
+      .getFinishedSpans()
+      .find((candidate) => candidate.name === "arcjet.protect");
+    expect(span?.attributes).toMatchObject({
+      "abuse.protection.ip_provenance": "none",
+      "abuse.protection.ip_verified": false,
+      "arcjet.decision.conclusion": "ERROR",
+      "arcjet.error.stage": "fingerprint",
+      "arcjet.error.reason": "client_ip_missing",
+    });
+    expect(span?.status.code).toBe(SpanStatusCode.ERROR);
+    expect(failureSpanIds).toEqual([span?.spanContext().spanId]);
   });
 });

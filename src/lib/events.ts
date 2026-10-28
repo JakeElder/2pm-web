@@ -2,6 +2,10 @@ import type { AppErrorContext } from "./errors";
 
 export type AbuseProtectionOperation =
   "email-addresses.request-code" | "email-addresses.verify-code";
+export type AbuseProtectionErrorStage =
+  "fingerprint" | "local_rule" | "remote_decision";
+export type AbuseProtectionErrorReason =
+  "client_ip_missing" | "provider_error" | "user_agent_missing";
 
 type AbuseProtectionEvaluation = {
   operation: AbuseProtectionOperation;
@@ -23,6 +27,10 @@ type AbuseProtectionFailure = FailurePayload & {
   provider: "arcjet" | "cap";
   outcome: "failed_closed" | "failed_open";
   decisionId?: string;
+  errorStage?: AbuseProtectionErrorStage;
+  errorReason?: AbuseProtectionErrorReason;
+  ipProvenance?: string;
+  ipVerified?: boolean;
 };
 
 type EventDefinition = {
