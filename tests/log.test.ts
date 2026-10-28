@@ -8,7 +8,7 @@ const ENV = {
   TELLER_URL: "http://teller",
   SCTK_VERIFY_ROOT_JSON_URL: "https://example.com/roots.json",
   SCTK_VERIFY_GITHUB_PAT: "test",
-  MAILER_URL: "http://mailer",
+  MAIL_PRODUCER_URL: "http://mailer",
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test",
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test",
   EMAIL_CAP_ENABLED: "false",
