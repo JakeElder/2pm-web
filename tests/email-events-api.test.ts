@@ -169,7 +169,10 @@ describe("POST /api/email-events", () => {
     expect(res.status).toBe(204);
     expect(txWhereParams).toEqual([[EMAIL_ID]]);
     expect(updateSets).toEqual([
-      { state: "sent", stateAt: new Date("2026-10-25T12:00:00Z") },
+      {
+        state: "delivered",
+        deliveredAt: new Date("2026-10-25T12:00:00Z"),
+      },
     ]);
     expect(notifies).toHaveLength(1);
   });
@@ -200,7 +203,7 @@ describe("POST /api/email-events", () => {
   });
 
   test("answers stale redeliveries 204 and unknown tags 404", async () => {
-    txRows = [{ state: "sent", sessionId: SESSION_ID }];
+    txRows = [{ state: "delivered", sessionId: SESSION_ID }];
     expect((await post(valid)).status).toBe(204);
     expect(updateSets).toHaveLength(0);
     txRows = [];
@@ -283,7 +286,7 @@ describe("GET /api/email-events", () => {
       {
         id: EMAIL_ID,
         address: "jake@example.com",
-        state: "sent",
+        state: "delivered",
         attempts: 1,
         consumedAt: null,
       },
@@ -294,7 +297,7 @@ describe("GET /api/email-events", () => {
     const dec = new TextDecoder();
     const chunk = await reader.read();
     expect(dec.decode(chunk.value)).toBe(
-      'data: {"state":"sent","verificationState":"incorrect","address":"jake@example.com"}\n\n',
+      'data: {"state":"delivered","verificationState":"incorrect","address":"jake@example.com"}\n\n',
     );
     expect((await reader.read()).done).toBe(true);
     const span = memory
@@ -316,7 +319,7 @@ describe("GET /api/email-events", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sending",
-        attempts: 0,
+        attempts: 1,
         consumedAt: null,
       },
     ];
@@ -326,7 +329,7 @@ describe("GET /api/email-events", () => {
     // the snapshot chunk arriving proves listen+snapshot completed
     const first = await reader.read();
     expect(dec.decode(first.value)).toBe(
-      'data: {"state":"sending","verificationState":"idle","address":"jake@example.com"}\n\n',
+      'data: {"state":"sending","verificationState":"incorrect","address":"jake@example.com"}\n\n',
     );
     const note = (emailId: string, sessionId = SESSION_ID) =>
       JSON.stringify({ sessionId, emailId, state: "sent" });
@@ -335,7 +338,18 @@ describe("GET /api/email-events", () => {
     notify!(note(EMAIL_ID));
     const second = await reader.read();
     expect(dec.decode(second.value)).toBe(
-      'data: {"state":"sent","verificationState":"idle"}\n\n',
+      'data: {"state":"sent","verificationState":"incorrect"}\n\n',
+    );
+    notify!(
+      JSON.stringify({
+        sessionId: SESSION_ID,
+        emailId: EMAIL_ID,
+        state: "delivered",
+      }),
+    );
+    const third = await reader.read();
+    expect(dec.decode(third.value)).toBe(
+      'data: {"state":"delivered","verificationState":"incorrect"}\n\n',
     );
     expect((await reader.read()).done).toBe(true);
   });

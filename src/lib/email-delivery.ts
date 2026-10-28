@@ -6,10 +6,10 @@ import {
   emails,
   type EmailState,
   STATE_RANK,
+  TERMINAL,
   verificationEmails,
 } from "./db/schema";
 import { databaseError } from "./errors";
-import { Logger } from "./log";
 import type { VerificationState } from "./schemas";
 
 /** The pg channel carrying { sessionId, emailId, state } on applied transitions. */
@@ -18,11 +18,11 @@ export const EMAIL_STATUS_CHANNEL = "email_status";
 /** Send lifecycle transitions and session snapshots for SSE hydration. */
 export class EmailDelivery {
   /**
-   * Applies a webhook event to one send row, rank-guarded, in one tx with
-   * the pg_notify - the notification commits or rolls back with the update.
+   * Applies a delivery transition to one send row, rank-guarded, in one tx
+   * with pg_notify - the notification commits or rolls back with the update.
    *
    * @param db - database handle; a tx handle drops in as the same shape
-   * @returns "applied" | "stale" (redelivery, dropped) | "unknown" (tag id)
+   * @returns "applied" | "stale" (state unchanged) | "unknown" (tag id)
    */
   static async recordEvent(
     db: Db,
@@ -43,11 +43,23 @@ export class EmailDelivery {
           return "unknown";
         }
         if (STATE_RANK[state] <= STATE_RANK[row.state]) {
+          if (state === "sent" && TERMINAL.has(row.state)) {
+            await tx
+              .update(emails)
+              .set({ sentToProducerAt: at })
+              .where(eq(emails.id, id));
+          }
           return "stale";
         }
+        const confirmedAt =
+          state === "sent"
+            ? { sentToProducerAt: at }
+            : state === "delivered"
+              ? { deliveredAt: at }
+              : {};
         await tx
           .update(emails)
-          .set({ state, stateAt: at })
+          .set({ state, ...confirmedAt })
           .where(eq(emails.id, id));
         await tx.execute(
           sql`select pg_notify(${EMAIL_STATUS_CHANNEL}, ${JSON.stringify({ sessionId: row.sessionId, emailId: id, state })})`,
@@ -114,26 +126,3 @@ export class EmailDelivery {
     }
   }
 }
-
-/**
- * Timer-mode confirmation: applies the sent transition locally after a
- * fixed delay, standing in for an ESP delivery webhook. For lanes and
- * stacks where no hook ever arrives; rank-guarded like the hook path.
- */
-export const scheduleTimerConfirmation = (
-  db: Db,
-  id: string,
-  delayMs = 2_000,
-): void => {
-  setTimeout(() => {
-    void EmailDelivery.recordEvent(db, id, "sent", new Date()).catch(
-      (err: unknown) => {
-        Logger.event("email.delivery.timer-failed", {
-          err: "TIMER_CONFIRMATION_FAILED",
-          operation: "email-delivery.record-event",
-          cause: err instanceof Error ? err.message : String(err),
-        });
-      },
-    );
-  }, delayMs);
-};

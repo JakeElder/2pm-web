@@ -21,9 +21,9 @@ export type VerificationResult = "incorrect" | "valid";
 /** Code state derived from the latest verification row for SSE snapshots. */
 export type VerificationState = "idle" | VerificationResult;
 
-// The infra-mail-delivery-relay target contract. The tag pattern pins
-// origin:kind:id (TypeBox format checks are inert without a
-// FormatRegistry - pattern only, so `at` is validated at the route).
+// The infra-mail-delivery-relay target contract: sent means provider-delivered.
+// The tag pattern pins origin:kind:id (TypeBox format checks are inert without
+// a FormatRegistry - pattern only, so `at` is validated at the route).
 export const EmailEvent = Type.Object({
   tag: Type.String({ pattern: "^2pm-web:verification:[0-9a-f-]{36}$" }),
   event: Type.Union([Type.Literal("sent"), Type.Literal("failed")]),

@@ -5,6 +5,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "./db";
 import { emailAddresses, emails, verificationEmails } from "./db/schema";
 import { Email } from "./email";
+import { EmailDelivery } from "./email-delivery";
 import { AppError, databaseError, ErrorCode } from "./errors";
 import type { VerificationResult } from "./schemas";
 
@@ -24,8 +25,8 @@ export class Verification {
    * Upserts the address row for the session (the no-op set keeps RETURNING
    * alive on conflict), then one emails send row plus its verification
    * mechanics row. The send row carries the state: submitted at insert,
-   * sending once the producer accepts, failed if the send throws - a
-   * failed row stays as audit, it is never deleted.
+   * sent once the producer accepts, failed if the send throws - a failed
+   * row stays as audit, it is never deleted.
    *
    * @param db - database handle (injected so tests stay db-free)
    * @returns the send row id (the webhook tag's id segment)
@@ -70,7 +71,7 @@ export class Verification {
       try {
         await db
           .update(emails)
-          .set({ state: "failed", stateAt: new Date() })
+          .set({ state: "failed" })
           .where(
             and(
               eq(emails.id, email.id),
@@ -93,10 +94,7 @@ export class Verification {
       }
       throw err;
     }
-    await db
-      .update(emails)
-      .set({ state: "sending", stateAt: new Date() })
-      .where(and(eq(emails.id, email.id), eq(emails.state, "submitted")));
+    await EmailDelivery.recordEvent(db, email.id, "sent", new Date());
     return { emailId: email.id };
   }
 

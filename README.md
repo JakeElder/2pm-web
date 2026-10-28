@@ -9,9 +9,10 @@ node-postgres. It has two product flows:
   pinned sctk-verify roots, and clearsign it with the service PGP key.
 
 The app renders email templates and submits them to `infra-mail-producer`.
-Delivery events arrive through its `infra-mail-delivery-relay` instance;
-this app owns per-send state, while suppression is producer-side. The chart
-owns that instance's target configuration and independently built image tag.
+Producer acceptance confirms the send; optional delivery events arrive through
+its `infra-mail-delivery-relay` instance. This app owns per-send state, while
+suppression is producer-side. The chart owns that instance's target
+configuration and independently built image tag.
 
 ## Development
 
@@ -122,13 +123,18 @@ resolves sessions before either POST handler, as it did before Arcjet.
 only a sha-256 of the code, and submits the rendered email with correlation
 tag `2pm-web:verification:<emailId>`. The four-table model separates
 sessions, address identity, sends, and verification mechanics. Send states
-are `submitted`, `sending`, `sent`, and `failed`, forward-only by rank;
-both writers guard against regression and terminal states are final.
+are `submitted`, `sending`, `sent`, `delivered`, and `failed`, forward-only
+by rank. Producer acceptance sets `sent_to_producer_at`; the relay's `sent`
+webhook sets `delivered_at` and advances the app to `delivered`. `sent` needs
+no webhook and remains non-terminal so optional delivery confirmation can
+arrive. `delivered` and `failed` are final.
 
-Webhook update and `pg_notify` commit in one transaction. SSE LISTENs
-before its snapshot so no transition falls between them. The session, not
-an id on the wire, selects the streamed send. Streams deduplicate by rank,
-close on terminal states, and heartbeat while idle.
+Every applied transition and `pg_notify` commits in one transaction. SSE
+LISTENs before its snapshot so no transition falls between them. The session,
+not an id on the wire, selects the streamed send. Streams deduplicate by rank,
+close on terminal states, and heartbeat while idle. The submission response
+waits at least one second without delaying the producer-accepted transition;
+the browser then shows the OTP input for both `sent` and `delivered`.
 
 `Verification.checkCode` locks the session's latest verification row. A valid,
 live code atomically consumes the verification and marks its address verified;

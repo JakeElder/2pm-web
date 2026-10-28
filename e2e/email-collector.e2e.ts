@@ -104,14 +104,19 @@ test("email delivery and code verification survive refreshes", async ({
     expect((await submissionResponse).status()).toBe(202);
     expect((await eventsResponse).status()).toBe(200);
 
+    await expect(collector).toHaveAttribute("data-state", "sent");
+    await expect(page.getByTestId("email-status")).toHaveText("sent");
+    await expect(page.getByTestId("verification-code")).toBeVisible();
+
     await page.reload();
-    await expect(collector).toHaveAttribute("data-state", "sending");
+    await expect(collector).toHaveAttribute("data-state", "sent");
     await expect(page.getByTestId("email-address")).toBeDisabled();
     await expect(page.getByTestId("email-address")).toHaveValue(
       "jake@example.com",
     );
     await expect(submit).toBeDisabled();
-    await expect(page.getByTestId("email-status")).toHaveText("sending");
+    await expect(page.getByTestId("email-status")).toHaveText("sent");
+    await expect(page.getByTestId("verification-code")).toBeVisible();
 
     const delivered = await request.post(
       `http://127.0.0.1:${EMAIL_EVENTS_PORT}/api/email-events`,
@@ -123,12 +128,12 @@ test("email delivery and code verification survive refreshes", async ({
     expect(delivered.status()).toBe(204);
 
     await expect(collector).toBeVisible();
-    await expect(collector).toHaveAttribute("data-state", "sent");
-    await expect(page.getByTestId("email-status")).toHaveText("sent");
+    await expect(collector).toHaveAttribute("data-state", "delivered");
+    await expect(page.getByTestId("email-status")).toHaveText("delivered");
     await expect(page.getByTestId("verification-code")).toBeVisible();
 
     await page.reload();
-    await expect(collector).toHaveAttribute("data-state", "sent");
+    await expect(collector).toHaveAttribute("data-state", "delivered");
     await expect(page.getByTestId("email-address")).toHaveValue(
       "jake@example.com",
     );

@@ -51,23 +51,33 @@ export const emailAddresses = pgTable(
 );
 
 /** Delivery lifecycle of one send; transitions are forward-only by rank. */
-export const EMAIL_STATES = ["submitted", "sending", "sent", "failed"] as const;
+export const EMAIL_STATES = [
+  "submitted",
+  "sending",
+  "sent",
+  "delivered",
+  "failed",
+] as const;
 export type EmailState = (typeof EMAIL_STATES)[number];
 
-/** Forward-only transition rank; sent and failed are terminal. */
+/** Sent accepts either terminal provider outcome; terminal states are final. */
 export const STATE_RANK: Record<EmailState, number> = {
   submitted: 0,
   sending: 1,
   sent: 2,
-  failed: 2,
+  delivered: 3,
+  failed: 3,
 };
 
 /** States a send never leaves. */
-export const TERMINAL: ReadonlySet<EmailState> = new Set(["sent", "failed"]);
+export const TERMINAL: ReadonlySet<EmailState> = new Set([
+  "delivered",
+  "failed",
+]);
 
 // One send attempt, including attempts that fail before producer acceptance.
-// The id is the webhook correlation handle; state/state_at track only the
-// current transition, not an append-only history.
+// The id is the webhook correlation handle; timestamps record confirmed
+// transitions rather than an append-only history.
 export const emails = pgTable(
   "emails",
   {
@@ -79,9 +89,10 @@ export const emails = pgTable(
       .references(() => emailAddresses.id),
     kind: text("kind").notNull(),
     state: text("state", { enum: EMAIL_STATES }).notNull().default("submitted"),
-    stateAt: timestamp("state_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    sentToProducerAt: timestamp("sent_to_producer_at", {
+      withTimezone: true,
+    }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

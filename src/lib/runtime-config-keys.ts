@@ -9,8 +9,4 @@ export const runtimeConfigKeys = {
     schema: Type.Union([Type.Literal("mailpace"), Type.Literal("king")]),
     defaultValue: "mailpace",
   },
-  "delivery-confirmation": {
-    schema: Type.Union([Type.Literal("webhook"), Type.Literal("timer")]),
-    defaultValue: "webhook",
-  },
 };

@@ -1,25 +1,7 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 
 import type { Db } from "../src/lib/db";
-
-const timerEvents: { name: string; fields: Record<string, unknown> }[] = [];
-
-mock.module("../src/lib/log", () => ({
-  Logger: class {
-    static debug(): void {}
-    static info(): void {}
-    static warn(): void {}
-    static error(): void {}
-    static abuseProtectionEvaluated(): void {}
-    static abuseProtectionFailed(): void {}
-    static event(name: string, fields: Record<string, unknown>): void {
-      timerEvents.push({ name, fields });
-    }
-  },
-}));
-
-const { EmailDelivery, scheduleTimerConfirmation } =
-  await import("../src/lib/email-delivery");
+import { EmailDelivery } from "../src/lib/email-delivery";
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
@@ -81,7 +63,6 @@ beforeEach(() => {
   notifies = [];
   snapshotRows = [];
   failExecute = false;
-  timerEvents.length = 0;
 });
 
 describe("EmailDelivery.recordEvent", () => {
@@ -95,23 +76,48 @@ describe("EmailDelivery.recordEvent", () => {
       at,
     );
     expect(result).toBe("applied");
-    expect(updateSets).toEqual([{ state: "sent", stateAt: at }]);
+    expect(updateSets).toEqual([{ state: "sent", sentToProducerAt: at }]);
     expect(notifies).toHaveLength(1);
   });
 
-  test("applies failed over sending, drops terminal-over-terminal", async () => {
-    txRows = [{ state: "sending", sessionId: SESSION_ID }];
+  test("records optional provider delivery after producer acceptance", async () => {
+    txRows = [{ state: "sent", sessionId: SESSION_ID }];
+    const at = new Date("2026-10-25T12:01:00Z");
+    expect(
+      await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "delivered", at),
+    ).toBe("applied");
+    expect(updateSets).toEqual([{ state: "delivered", deliveredAt: at }]);
+    expect(notifies).toHaveLength(1);
+  });
+
+  test("applies failure after acceptance and drops terminal transitions", async () => {
+    txRows = [{ state: "sent", sessionId: SESSION_ID }];
     expect(
       await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "failed", new Date()),
     ).toBe("applied");
-    txRows = [{ state: "sent", sessionId: SESSION_ID }];
+    txRows = [{ state: "delivered", sessionId: SESSION_ID }];
     expect(
       await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "failed", new Date()),
     ).toBe("stale");
     txRows = [{ state: "failed", sessionId: SESSION_ID }];
     expect(
-      await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", new Date()),
+      await EmailDelivery.recordEvent(
+        fakeDb,
+        EMAIL_ID,
+        "delivered",
+        new Date(),
+      ),
     ).toBe("stale");
+  });
+
+  test("retains producer acceptance when a provider outcome arrives first", async () => {
+    txRows = [{ state: "delivered", sessionId: SESSION_ID }];
+    const at = new Date("2026-10-25T12:00:00Z");
+    expect(await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", at)).toBe(
+      "stale",
+    );
+    expect(updateSets).toEqual([{ sentToProducerAt: at }]);
+    expect(notifies).toHaveLength(0);
   });
 
   test("drops a duplicate or regressive redelivery without a write", async () => {
@@ -186,35 +192,4 @@ describe("EmailDelivery.latestForSession", () => {
     snapshotRows = [];
     expect(await EmailDelivery.latestForSession(fakeDb, SESSION_ID)).toBeNull();
   });
-});
-
-describe("scheduleTimerConfirmation", () => {
-  const sleep = (ms: number): Promise<void> =>
-    new Promise((resolve) => setTimeout(resolve, ms));
-
-  test("applies the sent transition and notify after the delay", async () => {
-    txRows = [{ state: "sending", sessionId: SESSION_ID }];
-    scheduleTimerConfirmation(fakeDb, EMAIL_ID, 1);
-    await sleep(30);
-    expect(updateSets.map((s) => s.state)).toEqual(["sent"]);
-    expect(notifies).toHaveLength(1);
-    expect(timerEvents).toEqual([]);
-  }, 5_000);
-
-  test("emits one failure event when the transition cannot be applied", async () => {
-    txRows = [{ state: "sending", sessionId: SESSION_ID }];
-    failExecute = true;
-    scheduleTimerConfirmation(fakeDb, EMAIL_ID, 1);
-    await sleep(30);
-    expect(timerEvents).toEqual([
-      {
-        name: "email.delivery.timer-failed",
-        fields: {
-          err: "TIMER_CONFIRMATION_FAILED",
-          operation: "email-delivery.record-event",
-          cause: "DB_OPERATION_FAILED",
-        },
-      },
-    ]);
-  }, 5_000);
 });
