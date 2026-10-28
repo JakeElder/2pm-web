@@ -12,7 +12,7 @@ export const SPEC = {
     validator: str({ choices: ["file", "valkey"], default: "file" }),
   },
   RUNTIME_CONFIG_FILE: {
-    validator: str({ default: "./tmp/runtime-config.json" }),
+    validator: str({ default: "./runtime.config.json" }),
   },
   RUNTIME_CONFIG_NAMESPACE: {
     validator: str({ default: "2pm-web" }),
