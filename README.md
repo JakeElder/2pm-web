@@ -255,6 +255,9 @@ even when `LOG_LEVEL=info`. The default `none` suppresses only these routine
 records. Failures always remain visible: Arcjet fail-open is a warning and Cap
 fail-closed is an error. Arcjet diagnostics include its decision id, normalized
 rule outcomes, rate-limit details, and IP provenance, never the IP itself.
+Failures also carry a normalized stage (`fingerprint`, `local_rule`, or
+`remote_decision`) and reason such as `client_ip_missing`, so fail-open causes
+are visible without logging raw provider errors.
 
 Named occurrences use the registry instead:
 
@@ -307,10 +310,13 @@ Resources include `service.name`, `deployment.environment.name` from
 `OTEL_RESOURCE_ATTRIBUTES` wins (for example `host.name=m5.local`).
 OpenObserve renders dotted fields with underscores. A successful email
 submission has the span shape `POST /email-addresses` ->
-`email-addresses.request-code` ->
-`http.post` for `siteverify` -> database and producer spans. Cap does not emit
-its own spans or consume the injected trace context; the client span is the
-visibility boundary. Cap browser metrics and pod logs remain separate from
+`email-addresses.request-code` -> `cap.verify` -> `http.post` for `siteverify`,
+plus `arcjet.protect` -> database and producer spans. Both protection CLIENT
+spans record duration and outcomes without secrets. Arcjet spans carry the
+decision id, conclusion, IP provenance, and normalized failure details; their
+error events are emitted inside the Arcjet span. Normal denials are not span
+errors. Cap does not consume the injected trace context; the client span is
+the visibility boundary. Cap browser metrics and pod logs remain separate from
 application events and traces.
 
 Background resources own recovery: pool errors are logged without
