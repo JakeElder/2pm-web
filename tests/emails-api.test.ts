@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { AppError, ErrorCode } from "../src/lib/errors";
-import { type EventName, EVENTS } from "../src/lib/events";
 import { t } from "../src/lib/i18n/t";
+import { expectLog, makeLogger } from "./mocks/log";
 
 let calls: { sessionId: string; address: string }[];
 let checkCalls: { sessionId: string; code: string }[];
@@ -15,7 +15,8 @@ let capImpl: (token: unknown) => Promise<boolean>;
 let submissionProtectionImpl: () => Promise<Response | null>;
 let verificationProtectionImpl: () => Promise<Response | null>;
 let sessionError: unknown;
-let logs: { level: string; fields: Record<string, unknown>; msg: string }[];
+
+const { Logger, logs } = makeLogger();
 
 mock.module("../src/lib/cap", () => ({
   Cap: class {
@@ -41,37 +42,7 @@ mock.module("../src/lib/email-protection", () => ({
   },
 }));
 mock.module("../src/lib/db", () => ({ db: null }));
-mock.module("../src/lib/log", () => ({
-  Logger: class {
-    static debug(): void {}
-    static info(): void {}
-    static warn(): void {}
-    static error(): void {}
-    static abuseProtectionEvaluated(): void {}
-    static abuseProtectionFailed(fields: {
-      operation: "email-addresses.request-code";
-      provider: "cap";
-      outcome: "failed_closed";
-      err: string;
-    }): void {
-      const name = "abuse.protection.failed";
-      const def = EVENTS[name];
-      logs.push({
-        level: "error",
-        fields: { "event.name": name, ...fields },
-        msg: def.message,
-      });
-    }
-    static event(name: EventName, fields: object): void {
-      const def = EVENTS[name];
-      logs.push({
-        level: def.level,
-        fields: { "event.name": name, ...fields },
-        msg: def.message,
-      });
-    }
-  },
-}));
+mock.module("../src/lib/log", () => ({ Logger }));
 mock.module("../src/lib/session", () => ({
   Session: class {
     static readonly COOKIE = "2pm_session_id";
@@ -145,7 +116,7 @@ describe("POST /email-addresses", () => {
     submissionProtectionImpl = () => Promise.resolve(null);
     verificationProtectionImpl = () => Promise.resolve(null);
     sessionError = undefined;
-    logs = [];
+    logs.length = 0;
   });
 
   test("accepts a valid email with 202", async () => {
@@ -158,14 +129,9 @@ describe("POST /email-addresses", () => {
       { sessionId: "test-session", address: "jake@2pm.io" },
     ]);
     expect(logs).toHaveLength(1);
-    expect(logs[0]).toMatchObject({
-      level: "info",
-      fields: {
-        "event.name": "email.submission.accepted",
-        emailId: "test-email",
-      },
-      msg: EVENTS["email.submission.accepted"].message,
-    });
+    expect(logs[0]).toMatchObject(
+      expectLog("email.submission.accepted", { emailId: "test-email" }),
+    );
   });
 
   test("rejects malformed bodies with 400 and never touches verification", async () => {
@@ -193,14 +159,9 @@ describe("POST /email-addresses", () => {
     expect(capCalls).toEqual([undefined, undefined, undefined]);
     expect(submissionProtectionCalls).toHaveLength(0);
     expect(logs).toEqual(
-      Array(3).fill({
-        level: "info",
-        fields: {
-          "event.name": "email.submission.rejected",
-          reason: "cap_invalid",
-        },
-        msg: EVENTS["email.submission.rejected"].message,
-      }),
+      Array(3).fill(
+        expectLog("email.submission.rejected", { reason: "cap_invalid" }),
+      ),
     );
   });
 
@@ -212,10 +173,9 @@ describe("POST /email-addresses", () => {
     }
     expect(calls).toHaveLength(0);
     expect(logs.map((entry) => entry.fields)).toEqual(
-      Array(3).fill({
-        "event.name": "email.submission.rejected",
-        reason: "cap_invalid",
-      }),
+      Array(3).fill(
+        expectLog("email.submission.rejected", { reason: "cap_invalid" }).fields,
+      ),
     );
   });
 
@@ -244,10 +204,9 @@ describe("POST /email-addresses", () => {
     expect(await res.text()).toBe(t("failure.response.verification-failed"));
     expect(calls).toHaveLength(0);
     expect(logs).toEqual([
-      {
-        level: "error",
-        fields: {
-          "event.name": "abuse.protection.failed",
+      expectLog(
+        "abuse.protection.failed",
+        {
           operation: "email-addresses.request-code",
           provider: "cap",
           outcome: "failed_closed",
@@ -257,8 +216,8 @@ describe("POST /email-addresses", () => {
           status: 502,
           cause: "Error",
         },
-        msg: EVENTS["abuse.protection.failed"].message,
-      },
+        "error",
+      ),
     ]);
   });
 

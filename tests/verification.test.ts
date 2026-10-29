@@ -10,6 +10,7 @@ import {
 } from "../src/lib/db/schema";
 import { AppError, ErrorCode } from "../src/lib/errors";
 import { t } from "../src/lib/i18n/t";
+import { configWith } from "./mocks/config";
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const ADDRESS_ID = "019a1f2e-1111-7e5f-8a9b-0c1d2e3f4a5b";
@@ -39,11 +40,11 @@ let updateError: Error | null;
 let lane: "mailpace" | "king";
 
 mock.module("../src/lib/config", () => ({
-  config: {
+  config: configWith({
     MAIL_PRODUCER_URL: "http://test-mailer",
     MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
     LOG_LEVEL: "info",
-  },
+  }),
 }));
 mock.module("../src/lib/runtime-config", () => ({
   runtimeConfig: {

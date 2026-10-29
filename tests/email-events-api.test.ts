@@ -1,10 +1,11 @@
-import { SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
+import { SpanKind, SpanStatusCode } from "@opentelemetry/api";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
 import { emails } from "../src/lib/db/schema";
-import { type EventName, EVENTS } from "../src/lib/events";
+import { configWith } from "./mocks/config";
+import { makeLogger } from "./mocks/log";
 import { memory } from "./tracing";
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
@@ -25,37 +26,17 @@ let snapshotRows: {
 }[];
 let notify: ((payload: string) => void) | null;
 let transactionError: Error | null;
-let logs: { level: string; fields: Record<string, unknown>; msg: string }[];
-let logSpanIds: (string | undefined)[];
+
+const { Logger, logs } = makeLogger({ traceSpans: true });
 
 mock.module("../src/lib/config", () => ({
-  config: {
+  config: configWith({
     EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test-token",
-    COOKIE_SECURE: true,
     MAIL_PRODUCER_URL: "http://test-mailer",
     MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
-    LOG_LEVEL: "info",
-  },
+  }),
 }));
-mock.module("../src/lib/log", () => ({
-  Logger: class {
-    static debug(): void {}
-    static info(): void {}
-    static warn(): void {}
-    static error(): void {}
-    static abuseProtectionEvaluated(): void {}
-    static abuseProtectionFailed(): void {}
-    static event(name: EventName, fields: object): void {
-      logSpanIds.push(trace.getActiveSpan()?.spanContext().spanId);
-      const def = EVENTS[name];
-      logs.push({
-        level: def.level,
-        fields: { "event.name": name, ...fields },
-        msg: def.message,
-      });
-    }
-  },
-}));
+mock.module("../src/lib/log", () => ({ Logger }));
 mock.module("../src/lib/db", () => ({
   db: {
     select: () => ({
@@ -137,8 +118,7 @@ beforeEach(() => {
   snapshotRows = [];
   notify = null;
   transactionError = null;
-  logs = [];
-  logSpanIds = [];
+  logs.length = 0;
   memory.reset();
 });
 
@@ -195,7 +175,9 @@ describe("POST /api/email-events", () => {
       "url.path": "/api/email-events",
       "http.response.status_code": 204,
     });
-    expect(logSpanIds).toEqual([span!.spanContext().spanId]);
+    expect(logs.map((entry) => entry.spanId)).toEqual([
+      span!.spanContext().spanId,
+    ]);
   });
 
   test("answers stale redeliveries 204 and unknown tags 404", async () => {
@@ -233,11 +215,13 @@ describe("POST /api/email-events", () => {
     expect(span!.attributes).toMatchObject({
       "http.response.status_code": 500,
     });
-    expect(logSpanIds).toEqual([span!.spanContext().spanId]);
+    expect(logs.map((entry) => entry.spanId)).toEqual([
+      span!.spanContext().spanId,
+    ]);
   });
 });
 
-describe("internal email event listener", () => {
+  describe("internal email event listener", () => {
   test("routes only exact POST webhook requests", async () => {
     const request = (method: string, path: string) =>
       new Request(`http://test${path}`, { method });
