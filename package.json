@@ -7,6 +7,7 @@
     "build": "bun --bun waku build && bun build ./src/internal-email-events.ts --target=bun --packages=external --outfile=./dist/internal-email-events.js",
     "start": "bun --bun --preload ./src/instrument.ts --preload ./dist/internal-email-events.js node_modules/.bin/waku start",
     "typecheck": "tsc --noEmit",
+    "test": "bun test --isolate",
     "lint": "eslint .",
     "test:e2e": "playwright test",
     "drizzle": "drizzle-kit",

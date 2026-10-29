@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { ErrorCode } from "../src/lib/errors";
 import { tracer, wrapFetch } from "../src/lib/otel";
+import { configWith } from "./mocks/config";
 import { memory, provider } from "./tracing";
 
 const TOKEN = "8f97254ef5:0123456789abcdef:0123456789abcdef0123456789abcd";
@@ -20,13 +21,13 @@ let calls: {
 let responder: () => Response | Promise<Response>;
 
 mock.module("../src/lib/config", () => ({
-  config: {
+  config: configWith({
     get EMAIL_CAP_ENABLED() {
       return enabled;
     },
     CAP_SITEVERIFY_URL: VERIFY_URL,
     CAP_SECRET: SECRET,
-  },
+  }),
 }));
 
 const { Cap } = await import("../src/lib/cap");

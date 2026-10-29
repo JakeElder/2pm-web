@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Hono } from "hono";
 
 import { Session, type SessionVariables } from "../src/lib/session";
+import { configWith } from "./mocks/config";
 import { memory } from "./tracing";
 
 const VALID_ID = "019a1f2e-3c4d-7e5f-8a9b-0c1d2e3f4a5b";
@@ -18,7 +19,7 @@ let selectError: Error | null;
 let inserted: Record<string, unknown>[];
 
 mock.module("../src/lib/config", () => ({
-  config: { COOKIE_SECURE: true, LOG_LEVEL: "info" },
+  config: configWith({ COOKIE_SECURE: true, LOG_LEVEL: "info" }),
 }));
 mock.module("../src/lib/db", () => ({
   db: {

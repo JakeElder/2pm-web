@@ -40,7 +40,7 @@ Useful commands:
 | `bun run dev`       | Dev servers on ports 3000 and 8081            |
 | `bun run build`     | Production Waku and internal-listener bundles |
 | `bun run start`     | Production servers on ports 8080 and 8081     |
-| `bun test`          | Unit and route tests                          |
+| `bun run test`       | Unit and route tests (isolated per file)          |
 | `bun run test:e2e`  | Headless Chromium browser flow                |
 | `bun run typecheck` | Strict TypeScript check, including tests      |
 | `bun run lint`      | Braced bodies and deterministic import order  |
@@ -348,7 +348,10 @@ Unit and route tests are env-independent and database-free, using drizzle
 fakes and module-boundary mocks. Cap tests cover token rejection, provider
 failure, disabled development mode, response validation, secret exclusion,
 and trace parentage. `mock.module` registrations are
-process-global, so factories must satisfy every consumer. The global otel
+process-global; shared factories in `tests/mocks/` provide the complete
+Logger surface and a complete config fixture so any registration satisfies
+every consumer, and CI runs `bun test --isolate` so each file gets a fresh
+module registry regardless. The global otel
 provider has one registration site; logger and process-fatal behavior uses
 isolated child processes.
 

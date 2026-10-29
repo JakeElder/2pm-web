@@ -2,10 +2,8 @@ import { SpanKind } from "@opentelemetry/api";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { AppError, ErrorCode } from "../src/lib/errors";
-import {
-  handleRxClaimRequest,
-  type RxClaimRequestDependencies,
-} from "../src/lib/rx-claim-request";
+import type { RxClaimRequestDependencies } from "../src/lib/rx-claim-request";
+import { expectLog, makeLogger } from "./mocks/log";
 import { memory } from "./tracing";
 
 const CLAIM = { addr: "bc1qtest", proof: ["ab".repeat(32)] };
@@ -23,24 +21,13 @@ let protectionCalls: Request[];
 let protectionResponse: Response | null;
 let claimCalls: unknown[];
 let claimError: unknown;
-let logs: { name: string; fields: object }[];
 let deps: RxClaimRequestDependencies;
 
-mock.module("../src/lib/log", () => ({
-  Logger: class {
-    static debug(): void {}
-    static info(): void {}
-    static warn(): void {}
-    static error(): void {}
-    static abuseProtectionEvaluated(): void {}
-    static abuseProtectionFailed(fields: object): void {
-      logs.push({ name: "abuse.protection.failed", fields });
-    }
-    static event(name: string, fields: object): void {
-      logs.push({ name, fields });
-    }
-  },
-}));
+const { Logger, logs } = makeLogger();
+
+mock.module("../src/lib/log", () => ({ Logger }));
+
+const { handleRxClaimRequest } = await import("../src/lib/rx-claim-request");
 
 const post = (body: unknown) =>
   handleRxClaimRequest(
@@ -61,7 +48,7 @@ beforeEach(() => {
   protectionResponse = null;
   claimCalls = [];
   claimError = undefined;
-  logs = [];
+  logs.length = 0;
   memory.reset();
   deps = {
     source: SOURCE,
@@ -97,10 +84,7 @@ describe("POST /api/rx-claims", () => {
     expect(protectionCalls).toHaveLength(1);
     expect(claimCalls).toEqual([SOURCE]);
     expect(logs).toEqual([
-      {
-        name: "rx.claim.issued",
-        fields: { proofDigests: CLAIM.proof.length },
-      },
+      expectLog("rx.claim.issued", { proofDigests: CLAIM.proof.length }),
     ]);
     const span = memory
       .getFinishedSpans()
@@ -130,7 +114,7 @@ describe("POST /api/rx-claims", () => {
     expect(protectionCalls).toHaveLength(0);
     expect(claimCalls).toHaveLength(0);
     expect(logs).toEqual([
-      { name: "rx.claim.rejected", fields: { reason: "cap_invalid" } },
+      expectLog("rx.claim.rejected", { reason: "cap_invalid" }),
     ]);
   });
 
@@ -150,9 +134,9 @@ describe("POST /api/rx-claims", () => {
     const res = await post({ capToken: "cap-token" });
     expect(res.status).toBe(502);
     expect(logs).toEqual([
-      {
-        name: "abuse.protection.failed",
-        fields: {
+      expectLog(
+        "abuse.protection.failed",
+        {
           operation: "api.rx-claims",
           provider: "cap",
           outcome: "failed_closed",
@@ -161,7 +145,8 @@ describe("POST /api/rx-claims", () => {
           url: "http://cap/siteverify",
           status: 502,
         },
-      },
+        "error",
+      ),
     ]);
     expect(protectionCalls).toHaveLength(0);
     expect(claimCalls).toHaveLength(0);
@@ -176,15 +161,12 @@ describe("POST /api/rx-claims", () => {
     expect(res.status).toBe(502);
     expect(await res.text()).toBe("claim failed");
     expect(logs).toEqual([
-      {
-        name: "rx.claim.failed",
-        fields: {
-          err: "TELLER_CLAIM_FAILED",
-          code: "TELLER_CLAIM_FAILED",
-          url: "http://teller/claim",
-          status: 500,
-        },
-      },
+      expectLog("rx.claim.failed", {
+        err: "TELLER_CLAIM_FAILED",
+        code: "TELLER_CLAIM_FAILED",
+        url: "http://teller/claim",
+        status: 500,
+      }),
     ]);
   });
 });

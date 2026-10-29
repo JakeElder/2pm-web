@@ -1,8 +1,9 @@
-import { SpanStatusCode, trace } from "@opentelemetry/api";
+import { SpanStatusCode } from "@opentelemetry/api";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
-import type { EventName } from "../src/lib/events";
 import { tracer } from "../src/lib/otel";
+import { configWith } from "./mocks/config";
+import { expectLog, makeLogger } from "./mocks/log";
 import { memory, provider } from "./tracing";
 
 type Reason = "bot" | "email" | "other" | "rateLimit";
@@ -60,9 +61,9 @@ const protectCalls: {
 let submissionImpl: () => Promise<Decision>;
 let verificationImpl: () => Promise<Decision>;
 let claimImpl: () => Promise<Decision>;
-let logs: { name: EventName; payload: object }[];
-let failureSpanIds: (string | undefined)[];
 let ipDetails: { provenance: string; verified: boolean };
+
+const { Logger, logs } = makeLogger({ traceSpans: true });
 
 mock.module("@arcjet/node", () => ({
   default: (options: (typeof clientOptions)[number]) => {
@@ -84,26 +85,9 @@ mock.module("@arcjet/node", () => ({
   detectBot: (options: unknown) => ({ kind: "bot", options }),
 }));
 mock.module("../src/lib/config", () => ({
-  config: {
-    ARCJET_KEY: "ajkey_test",
-    ARCJET_MODE: "LIVE",
-    ARCJET_PROXIES: "10.0.0.0/8, 192.168.0.0/16",
-  },
+  config: configWith({ ARCJET_PROXIES: "10.0.0.0/8, 192.168.0.0/16" }),
 }));
-mock.module("../src/lib/log", () => ({
-  Logger: class {
-    static abuseProtectionEvaluated(payload: object): void {
-      logs.push({ name: "abuse.protection.evaluated", payload });
-    }
-    static abuseProtectionFailed(payload: object): void {
-      failureSpanIds.push(trace.getActiveSpan()?.spanContext().spanId);
-      logs.push({ name: "abuse.protection.failed", payload });
-    }
-    static event(name: EventName, payload: object): void {
-      logs.push({ name, payload });
-    }
-  },
-}));
+mock.module("../src/lib/log", () => ({ Logger }));
 
 const { EmailProtection } = await import("../src/lib/email-protection");
 const { RxClaimProtection } = await import("../src/lib/rx-claim-protection");
@@ -125,8 +109,7 @@ describe("EmailProtection", () => {
     submissionImpl = () => Promise.resolve(decision());
     verificationImpl = () => Promise.resolve(decision());
     claimImpl = () => Promise.resolve(decision());
-    logs = [];
-    failureSpanIds = [];
+    logs.length = 0;
     ipDetails = { provenance: "trusted-proxy", verified: true };
     memory.reset();
   });
@@ -192,9 +175,8 @@ describe("EmailProtection", () => {
       },
     ]);
     expect(logs).toEqual([
-      {
-        name: "abuse.protection.evaluated",
-        payload: {
+      expect.objectContaining(
+        expectLog("abuse.protection.evaluated", {
           operation: "email-addresses.request-code",
           provider: "arcjet",
           outcome: "allowed",
@@ -203,8 +185,8 @@ describe("EmailProtection", () => {
           rateLimit: undefined,
           ipProvenance: "trusted-proxy",
           ipVerified: true,
-        },
-      },
+        }),
+      ),
     ]);
   });
 
@@ -243,9 +225,8 @@ describe("EmailProtection", () => {
       await EmailProtection.checkSubmission(request(), "jake@2pm.io"),
     ).toBeNull();
     expect(logs).toEqual([
-      {
-        name: "abuse.protection.evaluated",
-        payload: {
+      expect.objectContaining(
+        expectLog("abuse.protection.evaluated", {
           operation: "email-addresses.request-code",
           provider: "arcjet",
           outcome: "dry_run",
@@ -256,8 +237,8 @@ describe("EmailProtection", () => {
           rateLimit: { max: 5, remaining: 4, reset: 600 },
           ipProvenance: "trusted-proxy",
           ipVerified: true,
-        },
-      },
+        }),
+      ),
     ]);
   });
 
@@ -275,10 +256,11 @@ describe("EmailProtection", () => {
         "jake@2pm.io",
       );
       expect(res?.status).toBe(item.status);
-      expect(logs.at(-1)).toEqual({
-        name: "email.submission.rejected",
-        payload: { reason: item.event },
-      });
+      expect(logs.at(-1)).toEqual(
+        expect.objectContaining(
+          expectLog("email.submission.rejected", { reason: item.event }),
+        ),
+      );
     }
     expect(JSON.stringify(logs)).not.toContain("jake@2pm.io");
   });
@@ -291,10 +273,11 @@ describe("EmailProtection", () => {
     expect(await res?.text()).toBe("too many requests");
     expect(protectCalls[0].client).toBe(1);
     expect(logs).toEqual([
-      {
-        name: "email.verification.rejected",
-        payload: { reason: "arcjet_rate_limited" },
-      },
+      expect.objectContaining(
+        expectLog("email.verification.rejected", {
+          reason: "arcjet_rate_limited",
+        }),
+      ),
     ]);
   });
 
@@ -308,10 +291,11 @@ describe("EmailProtection", () => {
       const res = await RxClaimProtection.check(request());
       expect(res?.status).toBe(item.status);
       expect(protectCalls.at(-1)?.client).toBe(2);
-      expect(logs.at(-1)).toEqual({
-        name: "rx.claim.rejected",
-        payload: { reason: item.event },
-      });
+      expect(logs.at(-1)).toEqual(
+        expect.objectContaining(
+          expectLog("rx.claim.rejected", { reason: item.event }),
+        ),
+      );
     }
   });
 
@@ -323,9 +307,8 @@ describe("EmailProtection", () => {
     verificationImpl = () => Promise.reject(new Error("unavailable"));
     expect(await EmailProtection.checkVerification(request())).toBeNull();
     expect(logs).toEqual([
-      {
-        name: "abuse.protection.failed",
-        payload: {
+      expect.objectContaining(
+        expectLog("abuse.protection.failed", {
           operation: "email-addresses.request-code",
           provider: "arcjet",
           outcome: "failed_open",
@@ -335,11 +318,10 @@ describe("EmailProtection", () => {
           errorReason: "provider_error",
           ipProvenance: "trusted-proxy",
           ipVerified: true,
-        },
-      },
-      {
-        name: "abuse.protection.failed",
-        payload: {
+        }),
+      ),
+      expect.objectContaining(
+        expectLog("abuse.protection.failed", {
           operation: "email-addresses.verify-code",
           provider: "arcjet",
           outcome: "failed_open",
@@ -348,8 +330,8 @@ describe("EmailProtection", () => {
           errorReason: "provider_error",
           ipProvenance: "trusted-proxy",
           ipVerified: true,
-        },
-      },
+        }),
+      ),
     ]);
     await provider.forceFlush();
     const spans = memory
@@ -359,7 +341,7 @@ describe("EmailProtection", () => {
     for (const span of spans) {
       expect(span.status.code).toBe(SpanStatusCode.UNSET);
     }
-    expect(failureSpanIds[0]).toBe(spans[0].spanContext().spanId);
+    expect(logs[0]?.spanId).toBe(spans[0].spanContext().spanId);
   });
 
   test("surfaces a missing client IP with the Arcjet span and event", async () => {
@@ -373,9 +355,8 @@ describe("EmailProtection", () => {
       await EmailProtection.checkSubmission(request(), "jake@2pm.io"),
     ).toBeNull();
     expect(logs).toEqual([
-      {
-        name: "abuse.protection.failed",
-        payload: {
+      expect.objectContaining(
+        expectLog("abuse.protection.failed", {
           operation: "email-addresses.request-code",
           provider: "arcjet",
           outcome: "failed_open",
@@ -385,8 +366,8 @@ describe("EmailProtection", () => {
           errorReason: "client_ip_missing",
           ipProvenance: "none",
           ipVerified: false,
-        },
-      },
+        }),
+      ),
     ]);
     await provider.forceFlush();
     const span = memory
@@ -400,6 +381,8 @@ describe("EmailProtection", () => {
       "arcjet.error.reason": "client_ip_missing",
     });
     expect(span?.status.code).toBe(SpanStatusCode.UNSET);
-    expect(failureSpanIds).toEqual([span?.spanContext().spanId]);
+    expect(logs.map((entry) => entry.spanId)).toEqual([
+      span?.spanContext().spanId,
+    ]);
   });
 });
