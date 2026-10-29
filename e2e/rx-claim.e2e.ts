@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 test("claim renders automatically once cap is solved", async ({ page }) => {
-  const claim = { addr: "bc1qtest", proof: ["ab".repeat(32)] };
+  const claim = {
+    addr: "bc1qtest",
+    proof: ["ab".repeat(32)],
+    script: "0020" + "ab".repeat(32),
+    sig: "-----BEGIN PGP SIGNED MESSAGE-----",
+  };
   await page.route("**/api/rx-claims", async (route) => {
     expect(route.request().method()).toBe("POST");
     await route.fulfill({
