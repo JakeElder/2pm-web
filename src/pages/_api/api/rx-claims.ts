@@ -13,5 +13,9 @@ export const POST = async (req: Request) =>
     },
     verifyCap: Cap.verify,
     protect: RxClaimProtection.check,
-    claim: Teller.claim,
+    claim: (source) =>
+      Teller.claimSigned(
+        source,
+        Buffer.from(config.X_2PM_WEB_PRIVATE_KEY_B64, "base64").toString(),
+      ),
   });
