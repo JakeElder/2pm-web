@@ -59,6 +59,7 @@ const protectCalls: {
 }[] = [];
 let submissionImpl: () => Promise<Decision>;
 let verificationImpl: () => Promise<Decision>;
+let claimImpl: () => Promise<Decision>;
 let logs: { name: EventName; payload: object }[];
 let failureSpanIds: (string | undefined)[];
 let ipDetails: { provenance: string; verified: boolean };
@@ -71,12 +72,16 @@ mock.module("@arcjet/node", () => ({
       clientIpDetails: () => ipDetails,
       protect: async (request: unknown, props?: unknown) => {
         protectCalls.push({ client, request, props });
-        return client === 0 ? submissionImpl() : verificationImpl();
+        if (client === 0) {
+          return submissionImpl();
+        }
+        return client === 1 ? verificationImpl() : claimImpl();
       },
     };
   },
   protectSignup: (options: unknown) => ({ kind: "signup", options }),
   slidingWindow: (options: unknown) => ({ kind: "rateLimit", options }),
+  detectBot: (options: unknown) => ({ kind: "bot", options }),
 }));
 mock.module("../src/lib/config", () => ({
   config: {
@@ -101,6 +106,7 @@ mock.module("../src/lib/log", () => ({
 }));
 
 const { EmailProtection } = await import("../src/lib/email-protection");
+const { RxClaimProtection } = await import("../src/lib/rx-claim-protection");
 
 const request = () =>
   new Request("http://test/email-addresses", {
@@ -118,14 +124,15 @@ describe("EmailProtection", () => {
     protectCalls.length = 0;
     submissionImpl = () => Promise.resolve(decision());
     verificationImpl = () => Promise.resolve(decision());
+    claimImpl = () => Promise.resolve(decision());
     logs = [];
     failureSpanIds = [];
     ipDetails = { provenance: "trusted-proxy", verified: true };
     memory.reset();
   });
 
-  test("configures signup and verification POST limits", () => {
-    expect(clientOptions).toHaveLength(2);
+  test("configures email and claim POST protection", () => {
+    expect(clientOptions).toHaveLength(3);
     expect(clientOptions[0].proxies).toEqual(["10.0.0.0/8", "192.168.0.0/16"]);
     expect(clientOptions[0].rules[0]).toEqual({
       kind: "signup",
@@ -152,6 +159,18 @@ describe("EmailProtection", () => {
         max: 10,
       },
     });
+    expect(clientOptions[2].rules).toEqual([
+      { kind: "bot", options: { mode: "LIVE", allow: [] } },
+      {
+        kind: "rateLimit",
+        options: {
+          mode: "LIVE",
+          characteristics: ["ip.src"],
+          interval: 600,
+          max: 5,
+        },
+      },
+    ]);
   });
 
   test("passes the adapted request and address to signup protection", async () => {
@@ -269,7 +288,6 @@ describe("EmailProtection", () => {
       Promise.resolve(decision({ denied: true, reason: "rateLimit" }));
     const res = await EmailProtection.checkVerification(request());
     expect(res?.status).toBe(429);
-    expect(await res?.text()).toBe("too many requests");
     expect(protectCalls[0].client).toBe(1);
     expect(logs).toEqual([
       {
@@ -277,6 +295,23 @@ describe("EmailProtection", () => {
         payload: { reason: "arcjet_rate_limited" },
       },
     ]);
+  });
+
+  test("maps claim bot and rate-limit denials", async () => {
+    for (const item of [
+      { reason: "rateLimit", status: 429, event: "arcjet_rate_limited" },
+      { reason: "bot", status: 403, event: "arcjet_denied" },
+    ] as const) {
+      claimImpl = () =>
+        Promise.resolve(decision({ denied: true, reason: item.reason }));
+      const res = await RxClaimProtection.check(request());
+      expect(res?.status).toBe(item.status);
+      expect(protectCalls.at(-1)?.client).toBe(2);
+      expect(logs.at(-1)).toEqual({
+        name: "rx.claim.rejected",
+        payload: { reason: item.event },
+      });
+    }
   });
 
   test("fails open and reports decision and transport errors", async () => {

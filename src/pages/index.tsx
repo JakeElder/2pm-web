@@ -1,4 +1,5 @@
 import { EmailCollector } from "../components/client/EmailCollector";
+import { RxClaim } from "../components/client/RxClaim";
 import { I18nProvider } from "../components/I18nProvider";
 import { RuntimeConfig } from "../components/server/RuntimeConfig";
 import { config } from "../lib/config";
@@ -13,6 +14,11 @@ export default function HomePage() {
     <I18nProvider locale={locale} resources={messages}>
       <RuntimeConfig />
       <EmailCollector
+        capApiEndpoint={
+          config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
+        }
+      />
+      <RxClaim
         capApiEndpoint={
           config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
         }

@@ -9,6 +9,10 @@ export const CreateEmailRequest = Type.Intersect([
   Type.Object({ capToken: Type.String({ minLength: 1 }) }),
 ]);
 
+export const RxClaimRequest = Type.Object({
+  capToken: Type.Optional(Type.String({ minLength: 1 })),
+});
+
 export const VerifyEmail = Type.Object({
   code: Type.String({ pattern: "^[0-9]{6}$" }),
 });

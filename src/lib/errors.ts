@@ -19,6 +19,7 @@ export const databaseError = (operation: string, err: unknown): AppError =>
   });
 
 export type AppErrorContext = {
+  operation?: string;
   url: string;
   status?: number;
   cause?: string;
@@ -44,7 +45,7 @@ export const ERRORS = {
   [ErrorCode.CAP_VERIFY_FAILED]: {
     event: "abuse.protection.failed",
     status: 502,
-    clientMessage: () => "verification failed",
+    clientMessage: () => t("failure.response.verification-failed"),
     context: {} as AppErrorContext,
   },
   [ErrorCode.DB_OPERATION_FAILED]: {
@@ -54,25 +55,25 @@ export const ERRORS = {
     context: {} as { operation: string; cause?: string },
   },
   [ErrorCode.TELLER_CLAIM_FAILED]: {
-    event: "email.claim.failed",
+    event: "rx.claim.failed",
     status: 502,
     clientMessage: () => t("home.error.claim-failed"),
     context: {} as AppErrorContext,
   },
   [ErrorCode.ROOTS_FETCH_FAILED]: {
-    event: "email.claim.failed",
+    event: "rx.claim.failed",
     status: 502,
     clientMessage: () => t("home.error.claim-failed"),
     context: {} as AppErrorContext,
   },
   [ErrorCode.CLAIM_VERIFICATION_FAILED]: {
-    event: "email.claim.failed",
+    event: "rx.claim.failed",
     status: 502,
     clientMessage: () => t("home.error.claim-failed"),
     context: {} as ClaimErrorContext,
   },
   [ErrorCode.CLAIM_SIGNING_FAILED]: {
-    event: "email.claim.failed",
+    event: "rx.claim.failed",
     status: 500,
     clientMessage: () => t("home.error.claim-failed"),
     context: {} as ClaimErrorContext,

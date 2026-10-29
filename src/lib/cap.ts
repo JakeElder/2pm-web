@@ -25,10 +25,12 @@ const isSiteverifyResponse = (value: unknown): value is SiteverifyResponse => {
 };
 
 const providerFailure = (
+  operation: AbuseProtectionOperation,
   status?: number,
   cause?: string,
 ): AppError<"CAP_VERIFY_FAILED"> =>
   new AppError(ErrorCode.CAP_VERIFY_FAILED, {
+    operation,
     url: config.CAP_SITEVERIFY_URL,
     status,
     cause,
@@ -70,23 +72,24 @@ export class Cap {
             });
           } catch (err) {
             throw providerFailure(
+              operation,
               undefined,
               err instanceof Error ? err.name : "unknown",
             );
           }
 
           if (res.status >= 500) {
-            throw providerFailure(res.status);
+            throw providerFailure(operation, res.status);
           }
 
           let body: unknown;
           try {
             body = await res.json();
           } catch {
-            throw providerFailure(res.status, "invalid_response");
+            throw providerFailure(operation, res.status, "invalid_response");
           }
           if (!isSiteverifyResponse(body)) {
-            throw providerFailure(res.status, "invalid_response");
+            throw providerFailure(operation, res.status, "invalid_response");
           }
           if (res.ok && body.success) {
             span.setAttribute("cap.result", "allowed");
@@ -101,7 +104,7 @@ export class Cap {
             span.setAttribute("cap.result", "rejected");
             return false;
           }
-          throw providerFailure(res.status, "invalid_response");
+          throw providerFailure(operation, res.status, "invalid_response");
         } catch (err) {
           span.recordException(err as Error);
           span.setStatus({

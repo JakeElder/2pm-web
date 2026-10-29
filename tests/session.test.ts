@@ -50,6 +50,7 @@ app.get("/probe", (c) => c.json({ sid: c.get("sessionId") ?? null }));
 app.post("/email-addresses", (c) => c.text("ok"));
 app.post("/email-addresses/verify", (c) => c.text("ok"));
 app.get("/healthz", () => new Response(null, { status: 200 }));
+app.post("/api/rx-claims", () => new Response(null, { status: 200 }));
 
 describe("Session.decide", () => {
   test("mints when no cookie is presented", () => {
@@ -110,10 +111,15 @@ describe("session middleware", () => {
     memory.reset();
   });
 
-  test("exempt path does no session work", async () => {
-    const res = await app.request("/healthz");
-    expect(res.status).toBe(200);
-    expect(res.headers.get("set-cookie")).toBeNull();
+  test("exempt paths do no session work", async () => {
+    for (const req of [
+      new Request("http://test/healthz"),
+      new Request("http://test/api/rx-claims", { method: "POST" }),
+    ]) {
+      const res = await app.request(req);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("set-cookie")).toBeNull();
+    }
     expect(inserted).toHaveLength(0);
   });
 

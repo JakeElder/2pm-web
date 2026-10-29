@@ -25,7 +25,7 @@ export class Teller {
   private static async fetchClaim(tellerUrl: string): Promise<Claim> {
     const url = `${tellerUrl}/claim`;
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { method: "POST" });
       if (!res.ok) {
         throw new AppError(ErrorCode.TELLER_CLAIM_FAILED, {
           url,

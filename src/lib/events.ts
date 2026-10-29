@@ -1,7 +1,9 @@
 import type { AppErrorContext } from "./errors";
 
 export type AbuseProtectionOperation =
-  "email-addresses.request-code" | "email-addresses.verify-code";
+  | "api.rx-claims"
+  | "email-addresses.request-code"
+  | "email-addresses.verify-code";
 export type AbuseProtectionErrorStage =
   "fingerprint" | "local_rule" | "remote_decision";
 export type AbuseProtectionErrorReason =
@@ -104,7 +106,19 @@ export const EVENTS = {
     message: "database listener reconnected",
     payload: {} as Record<string, never>,
   },
-  "email.claim.failed": {
+  "rx.claim.issued": {
+    level: "info",
+    message: "claim issued",
+    payload: {} as { proofDigests: number },
+  },
+  "rx.claim.rejected": {
+    level: "info",
+    message: "claim rejected",
+    payload: {} as {
+      reason: "cap_invalid" | "arcjet_denied" | "arcjet_rate_limited";
+    },
+  },
+  "rx.claim.failed": {
     level: "error",
     message: "claim failed",
     payload: {} as FailurePayload,

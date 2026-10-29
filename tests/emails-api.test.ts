@@ -241,7 +241,7 @@ describe("POST /email-addresses", () => {
       );
     const res = await post(validSubmission());
     expect(res.status).toBe(502);
-    expect(await res.text()).toBe("verification failed");
+    expect(await res.text()).toBe(t("failure.response.verification-failed"));
     expect(calls).toHaveLength(0);
     expect(logs).toEqual([
       {
