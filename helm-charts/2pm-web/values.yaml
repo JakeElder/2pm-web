@@ -32,7 +32,7 @@ env:
   - name: CAP_API_ENDPOINT
     value: "https://cap.2pm.io/8f97254ef5/"
   - name: CAP_SITEVERIFY_URL
-    value: "http://cap-standalone.cap.svc.cluster.local:3000/8f97254ef5/siteverify"
+    value: "http://cap-standalone-svc.cap.svc.cluster.local:3000/8f97254ef5/siteverify"
   - name: ARCJET_PROXIES
     value: "10.0.0.0/8"
   - name: RUNTIME_CONFIG_BACKEND
@@ -68,7 +68,7 @@ deliveryRelay:
     repository: 10.10.0.31:3000/infra/infra-mail-delivery-relay
     tag: "0.1.0"
   acceptOrigin: "2pm-web"
-  targetUrl: "http://x-2pm-web:8081/api/email-events"
+  targetUrl: "http://x-2pm-web-svc:8081/api/email-events"
   mailPacePublicKey: "C16FscrMqeUoMF6EElNSdAF8UnIFcVKHs7mM6aPR7W4="
   env:
     - name: TZ
