@@ -26,7 +26,7 @@ env:
   - name: MAIL_PRODUCER_URL
     value: "http://infra-mail-producer-svc.mail.svc.cluster.local"
   - name: COOKIE_SECURE
-    value: "true"
+    value: "false"
   - name: EMAIL_CAP_ENABLED
     value: "true"
   - name: CAP_API_ENDPOINT
