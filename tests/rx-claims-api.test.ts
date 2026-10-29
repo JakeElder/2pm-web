@@ -29,6 +29,11 @@ let deps: RxClaimRequestDependencies;
 
 mock.module("../src/lib/log", () => ({
   Logger: class {
+    static debug(): void {}
+    static info(): void {}
+    static warn(): void {}
+    static error(): void {}
+    static abuseProtectionEvaluated(): void {}
     static abuseProtectionFailed(fields: object): void {
       logs.push({ name: "abuse.protection.failed", fields });
     }
