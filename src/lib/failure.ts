@@ -15,7 +15,10 @@ import { tracer } from "./otel";
 export const logFailure = (err: unknown): void => {
   if (err instanceof AppError && err.code === ErrorCode.CAP_VERIFY_FAILED) {
     Logger.abuseProtectionFailed({
-      operation: "email-addresses.request-code",
+      operation:
+        err.context.operation === "api.rx-claims"
+          ? "api.rx-claims"
+          : "email-addresses.request-code",
       provider: "cap",
       outcome: "failed_closed",
       err: err.message,

@@ -11,6 +11,11 @@ export const CreateEmailRequest = Type.Intersect([
   Type.Object({ capToken: Type.String({ minLength: 1 }) }),
 ]);
 
+/** Public claim request; Cap remains optional only when explicitly disabled. */
+export const RxClaimRequest = Type.Object({
+  capToken: Type.Optional(Type.String({ minLength: 1 })),
+});
+
 /** Six-digit code submitted for the session's latest verification send. */
 export const VerifyEmail = Type.Object({
   code: Type.String({ pattern: "^[0-9]{6}$" }),

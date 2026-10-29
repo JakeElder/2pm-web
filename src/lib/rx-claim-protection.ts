@@ -1,0 +1,52 @@
+import arcjet, {
+  type ArcjetMode,
+  detectBot,
+  slidingWindow,
+} from "@arcjet/node";
+
+import { protectRequest } from "./arcjet";
+import { config } from "./config";
+import { Logger } from "./log";
+
+const mode: ArcjetMode = config.ARCJET_MODE === "DRY_RUN" ? "DRY_RUN" : "LIVE";
+const proxies = config.ARCJET_PROXIES.split(",")
+  .map((proxy) => proxy.trim())
+  .filter((proxy) => proxy.length > 0);
+
+const claimProtection = config.ARCJET_KEY
+  ? arcjet({
+      key: config.ARCJET_KEY,
+      proxies,
+      rules: [
+        detectBot({ mode, allow: [] }),
+        slidingWindow({
+          mode,
+          characteristics: ["ip.src"],
+          interval: 600,
+          max: 5,
+        }),
+      ],
+    })
+  : undefined;
+
+/** Bot and per-IP claim gate; an absent key leaves the route unchanged. */
+export class RxClaimProtection {
+  static async check(req: Request): Promise<Response | null> {
+    const decision = await protectRequest(
+      claimProtection,
+      req,
+      "api.rx-claims",
+    );
+    if (!decision) {
+      return null;
+    }
+    if (decision.reason.isRateLimit()) {
+      Logger.event("rx.claim.rejected", {
+        reason: "arcjet_rate_limited",
+      });
+      return new Response("too many requests", { status: 429 });
+    }
+    Logger.event("rx.claim.rejected", { reason: "arcjet_denied" });
+    return new Response("claim rejected", { status: 403 });
+  }
+}

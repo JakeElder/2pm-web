@@ -8,7 +8,7 @@ import { withFailureBoundary } from "../lib/failure";
 import { Session, type SessionVariables } from "../lib/session";
 
 // Health and SSE skip middleware session creation; SSE resolves it in-handler.
-const OPEN_PATHS = new Set(["/healthz", "/api/email-events"]);
+const OPEN_PATHS = new Set(["/healthz", "/api/email-events", "/api/rx-claims"]);
 
 // Known paths get low-cardinality span routes; everything else is unmatched.
 const ROUTES = new Set([

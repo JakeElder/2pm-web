@@ -36,6 +36,7 @@ const ROOT = "381fcfaa1ffba232a22207a824286dc85fd5052ae8bdf8f4e8ec37e455f70044";
 let tellerRes: () => Response;
 let rootsRes: () => Response;
 let tellerCalls: number;
+let tellerMethods: (string | undefined)[];
 let rootsCalls: number;
 let armoredKey: string;
 let publicKey: string;
@@ -54,15 +55,17 @@ beforeAll(async () => {
 beforeEach(() => {
   RootsCache.clear();
   tellerCalls = 0;
+  tellerMethods = [];
   rootsCalls = 0;
   tellerRes = () =>
     new Response(JSON.stringify({ addr: ADDR, proof: PROOF }), {
       status: 200,
     });
   rootsRes = () => new Response(JSON.stringify([ROOT]), { status: 200 });
-  global.fetch = mock((url: unknown) => {
+  global.fetch = mock((url: unknown, init?: RequestInit) => {
     if (String(url).startsWith(SOURCE.tellerUrl)) {
       tellerCalls += 1;
+      tellerMethods.push(init?.method);
       return Promise.resolve(tellerRes());
     }
     rootsCalls += 1;
@@ -74,6 +77,7 @@ describe("Teller.claim", () => {
   test("returns the verified claim", async () => {
     expect(await Teller.claim(SOURCE)).toEqual({ addr: ADDR, proof: PROOF });
     expect(tellerCalls).toBe(1);
+    expect(tellerMethods).toEqual(["POST"]);
     expect(rootsCalls).toBe(1);
   });
 

@@ -11,6 +11,7 @@ import {
   type VerificationState,
   VerifyEmail,
 } from "../../lib/schemas";
+import { solveCap } from "./cap";
 
 type EmailFormValues = { email: string };
 type CodeFormValues = { code: string };
@@ -144,15 +145,9 @@ export const EmailCollector = ({
     events.current?.close();
     try {
       let submission: EmailFormValues & { capToken?: string } = values;
-      if (capApiEndpoint) {
-        const capOrigin = new URL(capApiEndpoint).origin;
-        window.CAP_CUSTOM_WASM_URL = `${capOrigin}/assets/cap_wasm_bg.wasm`;
-        window.CAP_CUSTOM_HASHWX_URL = `${capOrigin}/assets/hashwx.wasm`;
-        // Cap preloads WASM at module evaluation, so these URLs must be set first.
-        const { default: Cap } = await import("cap-widget");
-        const cap = new Cap({ apiEndpoint: capApiEndpoint });
-        const { token } = await cap.solve();
-        submission = { ...values, capToken: token };
+      const capToken = await solveCap(capApiEndpoint);
+      if (capToken) {
+        submission = { ...values, capToken };
       }
       const res = await fetch("/email-addresses", {
         method: "POST",

@@ -20,6 +20,7 @@ export const databaseError = (operation: string, err: unknown): AppError =>
 
 /** Non-secret operational facts attached to a mailer failure. */
 export type AppErrorContext = {
+  operation?: string;
   url: string;
   status?: number;
   cause?: string;
@@ -59,25 +60,25 @@ export const ERRORS = {
     context: {} as { operation: string; cause?: string },
   },
   [ErrorCode.TELLER_CLAIM_FAILED]: {
-    event: "email.claim.failed",
+    event: "rx.claim.failed",
     status: 502,
     clientMessage: "claim failed",
     context: {} as AppErrorContext,
   },
   [ErrorCode.ROOTS_FETCH_FAILED]: {
-    event: "email.claim.failed",
+    event: "rx.claim.failed",
     status: 502,
     clientMessage: "claim failed",
     context: {} as AppErrorContext,
   },
   [ErrorCode.CLAIM_VERIFICATION_FAILED]: {
-    event: "email.claim.failed",
+    event: "rx.claim.failed",
     status: 502,
     clientMessage: "claim failed",
     context: {} as ClaimErrorContext,
   },
   [ErrorCode.CLAIM_SIGNING_FAILED]: {
-    event: "email.claim.failed",
+    event: "rx.claim.failed",
     status: 500,
     clientMessage: "claim failed",
     context: {} as ClaimErrorContext,

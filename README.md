@@ -59,6 +59,7 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | ------------------------------ | --------------------------------------------------------------------------------- |
 | `POST /email-addresses`        | Verify Cap and Arcjet, create a send, and return 202 once the producer accepts it |
 | `POST /email-addresses/verify` | Rate-limit with Arcjet, then check the session's latest six-digit code            |
+| `POST /api/rx-claims`              | Verify Cap and Arcjet, then return a fresh verified Teller claim                  |
 | `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale   |
 | `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                         |
 | `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                              |
@@ -80,7 +81,8 @@ listener remains available. Pages
 that depend on middleware or auth use `render: "dynamic"`
 because static assets bypass middleware. `_api` handlers receive a raw
 Request rather than the hono context, so they re-resolve sessions from the
-cookie when required.
+cookie when required. `/api/rx-claims` skips session work entirely and owns a
+`withServerBoundary` span.
 
 ### Sessions
 
@@ -93,11 +95,13 @@ because rendering can replace the Response. Probes and webhooks mint none.
 
 ### Email send lifecycle
 
-Cap protects only `POST /email-addresses`. The browser solves programmatically on each
-attempt and adds a fresh `capToken` at the request boundary; the form schema
-remains email-only. The public Cap endpoint is passed from the server page,
-and both WASM assets load from that same Cap origin rather than jsDelivr.
-The site secret and internal verification URL remain server-only.
+Cap protects `POST /email-addresses` and `POST /api/rx-claims`. The browser solves
+programmatically for each protected request and adds a fresh `capToken`; tokens
+are single-use and are never reused across email and claim calls. The email
+form schema remains email-only, and the claim request has no other inputs. The
+public Cap endpoint is passed from the server page, and both WASM assets load
+from that same Cap origin rather than jsDelivr. The site secret and internal
+verification URL remain server-only.
 
 The route verifies the token before address, email, or producer work. Missing,
 malformed, invalid, expired, and replayed tokens return 400 and emit
@@ -105,13 +109,13 @@ malformed, invalid, expired, and replayed tokens return 400 and emit
 failures fail closed with `CAP_VERIFY_FAILED`, a client-safe 502, and
 `abuse.protection.failed`.
 
-Arcjet is enabled by a non-empty `ARCJET_KEY` and protects only the two public
-email POST handlers, never page loads or SSE. Signup protection runs after Cap
-and before verification writes or producer work: five submissions per ten
-minutes per IP, all detected bots denied, and disposable, invalid, or no-MX
-addresses rejected. Code verification has a separate ten-attempts-per-ten-
-minutes per-IP sliding window. Rate limits return 429, rejected addresses 400,
-and other denials 403. Arcjet errors fail open and emit
+Arcjet is enabled by a non-empty `ARCJET_KEY` and protects the three public
+POST handlers, never page loads or SSE. Signup protection runs after Cap and
+before verification writes or producer work: five submissions per ten minutes
+per IP, all detected bots denied, and disposable, invalid, or no-MX addresses
+rejected. Code verification has a separate ten-attempts-per-ten-minutes per-IP
+sliding window. Claims have bot detection and five requests per ten minutes
+per IP. Rate limits return 429, rejected addresses 400, and other denials 403. Arcjet errors fail open and emit
 `abuse.protection.failed`; `ARCJET_MODE=DRY_RUN` evaluates without denying.
 Use `ARCJET_ENV=development` for local testing with a key.
 Set `ARCJET_PROXIES` to comma-separated trusted ingress IPs or CIDRs so the
@@ -143,6 +147,13 @@ attempts and `valid` from consumption, so both survive refresh without client
 storage. `checking` exists only while the browser's verification request runs.
 
 ### Address claims
+
+The index page's client component claims as soon as the Cap proof is solved
+(immediately when Cap is disabled) with no button gate, and renders the
+complete JSON in a `pre`; every page load consumes one claim. `POST
+/api/rx-claims` is per-request rather than session-backed; it POSTs to Teller and
+returns the verified unsigned `{addr, proof}` response. The SU-only `GET
+/claim` page still returns the signed payload.
 
 `Teller.claimSigned` keeps fetch -> verify -> sign in one place. External
 responses are TypeBox-decoded, the script derives from the address itself,
@@ -199,23 +210,23 @@ sets the switch explicitly to true.
 
 Optional, with defaults:
 
-| Key                          | Default                     |
-| ---------------------------- | --------------------------- |
-| `EMAIL_CAP_ENABLED`          | `true`                      |
-| `ARCJET_KEY`                 | empty, protection disabled  |
-| `ARCJET_ENV`                 | `production`                |
-| `ARCJET_MODE`                | `LIVE`                      |
-| `ARCJET_PROXIES`             | empty                       |
-| `ABUSE_PROTECTION_LOG_LEVEL` | `none`                      |
-| `LOG_LEVEL`                  | `info`                      |
-| `PORT`                       | `3000`                      |
-| `OTEL_ENABLED`               | `false`                     |
-| `OTEL_SERVICE_NAME`          | `2pm-web`                   |
-| `OTEL_RESOURCE_ATTRIBUTES`   | empty                       |
-| `RUNTIME_CONFIG_BACKEND`     | `file`                      |
-| `RUNTIME_CONFIG_FILE`        | `./runtime.config.json`     |
-| `RUNTIME_CONFIG_VALKEY_DSN`  | empty                       |
-| `RUNTIME_CONFIG_NAMESPACE`   | `2pm-web`                   |
+| Key                          | Default                    |
+| ---------------------------- | -------------------------- |
+| `EMAIL_CAP_ENABLED`          | `true`                     |
+| `ARCJET_KEY`                 | empty, protection disabled |
+| `ARCJET_ENV`                 | `production`               |
+| `ARCJET_MODE`                | `LIVE`                     |
+| `ARCJET_PROXIES`             | empty                      |
+| `ABUSE_PROTECTION_LOG_LEVEL` | `none`                     |
+| `LOG_LEVEL`                  | `info`                     |
+| `PORT`                       | `3000`                     |
+| `OTEL_ENABLED`               | `false`                    |
+| `OTEL_SERVICE_NAME`          | `2pm-web`                  |
+| `OTEL_RESOURCE_ATTRIBUTES`   | empty                      |
+| `RUNTIME_CONFIG_BACKEND`     | `file`                     |
+| `RUNTIME_CONFIG_FILE`        | `./runtime.config.json`    |
+| `RUNTIME_CONFIG_VALKEY_DSN`  | empty                      |
+| `RUNTIME_CONFIG_NAMESPACE`   | `2pm-web`                  |
 
 `RUNTIME_CONFIG_VALKEY_DSN` and `RUNTIME_CONFIG_NAMESPACE` are required only
 when the backend is `valkey`. Local development defaults to a JSON file;
@@ -322,9 +333,10 @@ spans record duration and outcomes without secrets. Arcjet spans carry the
 decision id, conclusion, IP provenance, and normalized failure details; their
 error events are emitted inside the Arcjet span. Arcjet fail-open leaves span
 status `UNSET` while preserving its error attributes and warning event; Cap
-fail-closed sets `ERROR`. Cap does not consume the injected trace context; the client span is
-the visibility boundary. Cap browser metrics and pod logs remain separate from
-application events and traces.
+fail-closed sets `ERROR`. `POST /api/rx-claims` is the SERVER parent for its Cap,
+Arcjet, and outgoing Teller CLIENT spans. Cap does not consume the injected
+trace context; the client span is the visibility boundary. Cap browser metrics
+and pod logs remain separate from application events and traces.
 
 Background resources own recovery: pool errors are logged without
 crashing, and LISTEN connections reconnect with non-throwing cleanup.

@@ -1,0 +1,17 @@
+import { Cap } from "../../../lib/cap";
+import { config } from "../../../lib/config";
+import { RxClaimProtection } from "../../../lib/rx-claim-protection";
+import { handleRxClaimRequest } from "../../../lib/rx-claim-request";
+import { Teller } from "../../../lib/teller";
+
+export const POST = async (req: Request) =>
+  handleRxClaimRequest(req, {
+    source: {
+      tellerUrl: config.TELLER_URL,
+      rootsUrl: config.SCTK_VERIFY_ROOT_JSON_URL,
+      rootsPat: config.SCTK_VERIFY_GITHUB_PAT,
+    },
+    verifyCap: Cap.verify,
+    protect: RxClaimProtection.check,
+    claim: Teller.claim,
+  });
