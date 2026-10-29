@@ -52,6 +52,7 @@ app.post("/email-addresses", (c) => c.text("ok"));
 app.post("/email-addresses/verify", (c) => c.text("ok"));
 app.get("/healthz", () => new Response(null, { status: 200 }));
 app.post("/api/rx-claims", () => new Response(null, { status: 200 }));
+app.get("/api/runtime-config", () => new Response(null, { status: 200 }));
 
 describe("Session.decide", () => {
   test("mints when no cookie is presented", () => {
@@ -116,6 +117,7 @@ describe("session middleware", () => {
     for (const req of [
       new Request("http://test/healthz"),
       new Request("http://test/api/rx-claims", { method: "POST" }),
+      new Request("http://test/api/runtime-config"),
     ]) {
       const res = await app.request(req);
       expect(res.status).toBe(200);
