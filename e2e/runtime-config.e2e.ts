@@ -33,6 +33,8 @@ test("runtime config updates through the public stream", async ({ page }) => {
     await write(false, "king");
     await expect(value).toHaveText(/"maintenance-mode":\s*false/);
     await expect(value).toHaveText(/"mail-lane":\s*"king"/);
+    await write(false, "maileroo");
+    await expect(value).toHaveText(/"mail-lane":\s*"maileroo"/);
   } finally {
     await rm(path, { force: true });
   }

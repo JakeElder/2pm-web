@@ -6,7 +6,11 @@ export const runtimeConfigKeys = {
     defaultValue: false,
   },
   "mail-lane": {
-    schema: Type.Union([Type.Literal("mailpace"), Type.Literal("king")]),
+    schema: Type.Union([
+      Type.Literal("mailpace"),
+      Type.Literal("king"),
+      Type.Literal("maileroo"),
+    ]),
     defaultValue: "mailpace",
   },
 };

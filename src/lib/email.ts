@@ -4,7 +4,7 @@ import { t } from "./i18n/t";
 import { runtimeConfig } from "./runtime-config";
 import { render, templates } from "./templates";
 
-type Lane = "mailpace" | "king";
+type Lane = "mailpace" | "king" | "maileroo";
 
 export class Email {
   static async send(msg: {
