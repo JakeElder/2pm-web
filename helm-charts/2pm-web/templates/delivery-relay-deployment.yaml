@@ -39,6 +39,11 @@ spec:
                 secretKeyRef:
                   name: web-env
                   key: EMAIL_EVENTS_BEARER_AUTH_TOKEN
+            - name: MAILEROO_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: web-env
+                  key: MAILEROO_WEBHOOK_SECRET
             - name: MAILPACE_PUBLIC_KEY
               value: {{ .Values.deliveryRelay.mailPacePublicKey | quote }}
             {{- with .Values.deliveryRelay.env }}{{ toYaml . | nindent 12 }}{{- end }}

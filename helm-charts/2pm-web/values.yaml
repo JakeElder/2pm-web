@@ -94,5 +94,7 @@ deliveryRelay:
     namespace: kube-system
     httpsListener: infra-https
     host: infra.2pm.io
-    path: /webhooks/mailpace
+    paths:
+      - /webhooks/mailpace
+      - /webhooks/maileroo
   clusterIssuer: letsencrypt-prod
