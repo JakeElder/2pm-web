@@ -4,7 +4,7 @@ import { validate as isUuid } from "uuid";
 import type { Db } from "./db";
 import { sessions } from "./db/schema";
 import { databaseError } from "./errors";
-import type { Locale } from "./i18n/messages";
+import { defaultLocale, type Locale } from "./i18n/messages";
 
 export type SessionRow = Row<typeof sessions>;
 export type SessionVariables = { sessionId: string };
@@ -65,6 +65,19 @@ export class Session {
   static async retrieve(db: Db, id: string): Promise<SessionRow | null> {
     const [row] = await db.select().from(sessions).where(eq(sessions.id, id));
     return row ?? null;
+  }
+
+  /** Returns the durable locale used by session-scoped messages. */
+  static async getLocale(db: Db, id: string): Promise<Locale> {
+    try {
+      const [row] = await db
+        .select({ locale: sessions.locale })
+        .from(sessions)
+        .where(eq(sessions.id, id));
+      return row?.locale ?? defaultLocale;
+    } catch (err) {
+      throw databaseError("session.get_locale", err);
+    }
   }
 
   /**

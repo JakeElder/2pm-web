@@ -4,8 +4,9 @@ import { AppError, ErrorCode } from "../src/lib/errors";
 import type { VerificationResult } from "../src/lib/schemas";
 import { expectLog, makeLogger } from "./mocks/log";
 
-let calls: { sessionId: string; address: string }[];
+let calls: { sessionId: string; address: string; locale: "en" | "th" }[];
 let checkCalls: { sessionId: string; code: string }[];
+let sessionLocale: "en" | "th";
 let checkResult: VerificationResult;
 let capCalls: unknown[];
 let submissionProtectionCalls: { req: Request; email: string }[];
@@ -46,6 +47,9 @@ mock.module("../src/lib/session", () => ({
       }
       return { id: "test-session" };
     }
+    static async getLocale(): Promise<"en" | "th"> {
+      return sessionLocale;
+    }
   },
 }));
 mock.module("../src/lib/verification", () => ({
@@ -54,8 +58,9 @@ mock.module("../src/lib/verification", () => ({
       _db: unknown,
       sessionId: string,
       address: string,
+      locale: "en" | "th",
     ): Promise<{ emailId: string }> {
-      calls.push({ sessionId, address });
+      calls.push({ sessionId, address, locale });
       await impl();
       return { emailId: "test-email" };
     }
@@ -108,6 +113,7 @@ describe("POST /email-addresses", () => {
     capImpl = (token) => Promise.resolve(token === CAP_TOKEN);
     submissionProtectionImpl = () => Promise.resolve(null);
     sessionError = undefined;
+    sessionLocale = "en";
     logs.length = 0;
   });
 
@@ -118,10 +124,19 @@ describe("POST /email-addresses", () => {
     expect(submissionProtectionCalls).toHaveLength(1);
     expect(submissionProtectionCalls[0].email).toBe("jake@2pm.io");
     expect(calls).toEqual([
-      { sessionId: "test-session", address: "jake@2pm.io" },
+      { sessionId: "test-session", address: "jake@2pm.io", locale: "en" },
     ]);
     expect(logs).toEqual([
       expectLog("email.submission.accepted", { emailId: "test-email" }),
+    ]);
+  });
+
+  test("uses the durable session locale for verification email", async () => {
+    sessionLocale = "th";
+    const res = await post(validSubmission());
+    expect(res.status).toBe(202);
+    expect(calls).toEqual([
+      { sessionId: "test-session", address: "jake@2pm.io", locale: "th" },
     ]);
   });
 

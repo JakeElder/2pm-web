@@ -35,7 +35,7 @@ let verificationRows: {
   expiresAt: Date;
   consumedAt: Date | null;
 }[];
-let rendered: { code: string }[];
+let rendered: { code: string; locale: "en" | "th" }[];
 let sends: { url: string; init: RequestInit }[];
 let sendRes: () => Response;
 let updateError: Error | null;
@@ -49,7 +49,12 @@ mock.module("../src/lib/config", () => ({
 }));
 mock.module("../src/lib/templates", () => ({
   templates: { "verification-code": null },
-  render: (_component: unknown, props: { code: string }) => {
+  getSubject: (_template: string, locale: "en" | "th") =>
+    locale === "th" ? "รหัสยืนยัน 2pm ของคุณ" : "Your 2pm verification code",
+  render: (
+    _component: unknown,
+    props: { code: string; locale: "en" | "th" },
+  ) => {
     rendered.push(props);
     return Promise.resolve(`<html>code:${props.code}</html>`);
   },
@@ -188,6 +193,13 @@ describe("Verification.requestCode", () => {
     expect(body.subject).toBe("Your 2pm verification code");
     expect(body.tag).toBe(`2pm-web:verification:${EMAIL_ID}`);
     expect(body.html).toContain(rendered[0].code);
+  });
+
+  test("uses Thai for the template and subject", async () => {
+    await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS, "th");
+    expect(rendered[0].locale).toBe("th");
+    const body = JSON.parse(sends[0].init.body as string);
+    expect(body.subject).toBe("รหัสยืนยัน 2pm ของคุณ");
   });
 
   test("marks the send failed and rethrows when the send fails", async () => {

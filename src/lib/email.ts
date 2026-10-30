@@ -1,6 +1,7 @@
 import { config } from "./config";
 import { AppError, ErrorCode } from "./errors";
-import { render, templates } from "./templates";
+import { defaultLocale, type Locale } from "./i18n/messages";
+import { getSubject, render, templates } from "./templates";
 
 /**
  * Pure transport to the infra-mail-producer.
@@ -56,11 +57,15 @@ export class Email {
     to: string,
     code: string,
     tag: string,
+    locale: Locale = defaultLocale,
   ): Promise<void> {
-    const html = await render(templates["verification-code"], { code });
+    const html = await render(templates["verification-code"], {
+      code,
+      locale,
+    });
     await Email.send({
       to,
-      subject: "Your 2pm verification code",
+      subject: getSubject("verification-code", locale),
       html,
       tag,
     });
