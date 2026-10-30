@@ -58,6 +58,6 @@ describe("Sign.claim", () => {
   });
 
   test("throws on a garbage private key", async () => {
-    expect(Sign.claim("not a key", ADDR)).rejects.toThrow();
+    await expect(Sign.claim("not a key", ADDR)).rejects.toThrow();
   });
 });

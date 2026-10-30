@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
 import type { Db } from "../src/lib/db";
 import {
@@ -10,6 +10,8 @@ import {
 } from "../src/lib/db/schema";
 import { AppError, ErrorCode } from "../src/lib/errors";
 import { configWith } from "./mocks/config";
+
+const originalFetch = global.fetch;
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const ADDRESS_ID = "019a1f2e-1111-7e5f-8a9b-0c1d2e3f4a5b";
@@ -133,6 +135,10 @@ const fakeDb = {
   update: fakeTx.update,
   transaction: (cb: (tx: unknown) => Promise<unknown>) => cb(fakeTx),
 } as unknown as Db;
+
+afterAll(() => {
+  global.fetch = originalFetch;
+});
 
 beforeEach(() => {
   addressInserts = [];

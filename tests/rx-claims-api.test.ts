@@ -117,6 +117,7 @@ describe("POST /api/rx-claims", () => {
     expect((await post({ capToken: "" })).status).toBe(400);
     expect((await post("not json")).status).toBe(400);
     expect(capToken).toBeUndefined();
+    expect(callOrder).toEqual([]);
     expect(protectionCalls).toHaveLength(0);
     expect(claimCalls).toHaveLength(0);
   });
@@ -152,6 +153,7 @@ describe("POST /api/rx-claims", () => {
     protectionResponse = new Response("too many requests", { status: 429 });
     const res = await post({});
     expect(res.status).toBe(429);
+    expect(callOrder).toEqual(["cap", "arcjet"]);
     expect(claimCalls).toHaveLength(0);
   });
 

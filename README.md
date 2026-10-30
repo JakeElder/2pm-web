@@ -114,9 +114,10 @@ POST handlers, never page loads or SSE. Signup protection runs after Cap and
 before verification writes or producer work: five submissions per ten minutes
 per IP, all detected bots denied, and disposable, invalid, or no-MX addresses
 rejected. Code verification has a separate ten-attempts-per-ten-minutes per-IP
-sliding window. Claims have bot detection and five requests per ten minutes
-per IP. Rate limits return 429, rejected addresses 400, and other denials 403. Arcjet errors fail open and emit
-`abuse.protection.failed`; `ARCJET_MODE=DRY_RUN` evaluates without denying.
+sliding window. Claims have bot detection and ten requests per minute per IP.
+Rate limits return 429, rejected addresses 400, and other denials 403. Arcjet
+errors fail open and emit `abuse.protection.failed`; `ARCJET_MODE=DRY_RUN`
+evaluates without denying.
 Use `ARCJET_ENV=development` for local testing with a key.
 Set `ARCJET_PROXIES` to comma-separated trusted ingress IPs or CIDRs so the
 SDK resolves the client IP from the forwarding chain correctly. The chart

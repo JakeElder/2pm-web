@@ -103,7 +103,7 @@ const request = () =>
     },
   });
 
-describe("EmailProtection", () => {
+describe("POST protection", () => {
   beforeEach(() => {
     protectCalls.length = 0;
     submissionImpl = () => Promise.resolve(decision());
@@ -114,7 +114,7 @@ describe("EmailProtection", () => {
     memory.reset();
   });
 
-  test("configures email and claim POST protection", () => {
+  test("configures submission, verification, and claim protection", () => {
     expect(clientOptions).toHaveLength(3);
     expect(clientOptions[0].proxies).toEqual(["10.0.0.0/8", "192.168.0.0/16"]);
     expect(clientOptions[0].rules[0]).toEqual({
@@ -149,8 +149,8 @@ describe("EmailProtection", () => {
         options: {
           mode: "LIVE",
           characteristics: ["ip.src"],
-          interval: 600,
-          max: 5,
+          interval: 60,
+          max: 10,
         },
       },
     ]);

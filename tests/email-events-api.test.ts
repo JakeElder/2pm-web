@@ -223,7 +223,7 @@ describe("POST /api/email-events", () => {
   });
 });
 
-  describe("internal email event listener", () => {
+describe("internal email event listener", () => {
   test("routes only exact POST webhook requests", async () => {
     const request = (method: string, path: string) =>
       new Request(`http://test${path}`, { method });

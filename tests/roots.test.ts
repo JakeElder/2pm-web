@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { ErrorCode } from "../src/lib/errors";
 import { RootsCache } from "../src/lib/roots";
@@ -15,7 +15,13 @@ const good = () =>
 
 let calls: { url: unknown; init: RequestInit | undefined }[];
 const realNow = Date.now;
+const realFetch = global.fetch;
 let fakeNow: number;
+
+afterAll(() => {
+  Date.now = realNow;
+  global.fetch = realFetch;
+});
 
 beforeEach(() => {
   calls = [];
@@ -78,7 +84,7 @@ describe("RootsCache.get", () => {
         new Response(JSON.stringify(["not-hex"]), { status: 200 }),
       ),
     ) as unknown as typeof fetch;
-    expect(RootsCache.get(URL, PAT)).rejects.toThrow();
+    await expect(RootsCache.get(URL, PAT)).rejects.toThrow();
   });
 
   test("a rejection is not cached - the next call retries", async () => {
