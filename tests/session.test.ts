@@ -1,6 +1,7 @@
 import { SpanKind } from "@opentelemetry/api";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { Hono } from "hono";
+import type { LanguageVariables } from "hono/language";
 
 import { t } from "../src/lib/i18n/t";
 import { Session, type SessionVariables } from "../src/lib/session";
@@ -45,7 +46,9 @@ mock.module("../src/lib/db", () => ({
 const { default: sessionMiddleware } =
   await import("../src/middleware/03-session");
 
-const app = new Hono<{ Variables: SessionVariables }>();
+const app = new Hono<{
+  Variables: SessionVariables & LanguageVariables;
+}>();
 app.use(sessionMiddleware());
 app.get("/probe", (c) => c.json({ sid: c.get("sessionId") ?? null }));
 app.post("/email-addresses", (c) => c.text("ok"));
@@ -140,6 +143,16 @@ describe("session middleware", () => {
     expect(cookie).toContain(`Max-Age=${Session.TTL_MS / 1000}`);
     expect(inserted).toHaveLength(1);
     expect(inserted[0].id).toBeUndefined();
+    expect(inserted[0].locale).toBe("en");
+  });
+
+  test("stores the detected browser locale when minting", async () => {
+    const res = await app.request("/probe", {
+      headers: { "accept-language": "th-TH,th;q=0.9" },
+    });
+    expect(res.status).toBe(200);
+    expect(inserted).toHaveLength(1);
+    expect(inserted[0].locale).toBe("th");
   });
 
   test("a live known session round-trips with no Set-Cookie", async () => {
@@ -158,7 +171,9 @@ describe("session middleware", () => {
     });
     expect(await res.json()).toEqual({ sid: VALID_ID });
     expect(res.headers.get("set-cookie")).toBeNull();
-    expect(inserted).toEqual([{ id: VALID_ID, expiresAt: expect.any(Date) }]);
+    expect(inserted).toEqual([
+      { id: VALID_ID, expiresAt: expect.any(Date), locale: "en" },
+    ]);
   });
 
   test("an expired known id mints a replacement and sets the cookie", async () => {

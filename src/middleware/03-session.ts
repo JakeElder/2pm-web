@@ -1,10 +1,14 @@
 import { SpanKind, SpanStatusCode } from "@opentelemetry/api";
 import type { MiddlewareHandler } from "hono";
+import { every } from "hono/combine";
 import { generateCookie, getCookie } from "hono/cookie";
+import type { LanguageVariables } from "hono/language";
 
 import { config } from "../lib/config";
 import { db } from "../lib/db";
 import { withFailureBoundary } from "../lib/failure";
+import { detectLocale } from "../lib/i18n/detector";
+import type { Locale } from "../lib/i18n/messages";
 import { Session, type SessionVariables } from "../lib/session";
 
 const OPEN_PATHS = new Set([
@@ -21,10 +25,9 @@ const ROUTES = new Set([
   "/claim",
 ]);
 
-const session: MiddlewareHandler<{ Variables: SessionVariables }> = async (
-  c,
-  next,
-) => {
+const session: MiddlewareHandler<{
+  Variables: SessionVariables & LanguageVariables;
+}> = async (c, next) => {
   if (OPEN_PATHS.has(c.req.path)) {
     return next();
   }
@@ -33,7 +36,11 @@ const session: MiddlewareHandler<{ Variables: SessionVariables }> = async (
   return withFailureBoundary(
     `${c.req.method} ${route}`,
     async (span) => {
-      const { id } = await Session.ensure(db, presented);
+      const { id } = await Session.ensure(
+        db,
+        presented,
+        c.get("language") as Locale,
+      );
       c.set("sessionId", id);
       await next();
       span.setAttribute("http.response.status_code", c.res.status);
@@ -70,4 +77,4 @@ const session: MiddlewareHandler<{ Variables: SessionVariables }> = async (
   );
 };
 
-export default () => session;
+export default () => every(detectLocale, session);

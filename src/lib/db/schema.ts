@@ -9,11 +9,14 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { Locale } from "../i18n/messages";
+
 export const sessions = pgTable("sessions", {
   id: uuid("id")
     .primaryKey()
     .default(sql`uuidv7()`),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  locale: text("locale").$type<Locale>().notNull().default("en"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

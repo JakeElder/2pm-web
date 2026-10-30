@@ -4,6 +4,7 @@ import { validate as isUuid } from "uuid";
 import type { Db } from "./db";
 import { sessions } from "./db/schema";
 import { databaseError } from "./errors";
+import type { Locale } from "./i18n/messages";
 
 export type SessionRow = Row<typeof sessions>;
 export type SessionVariables = { sessionId: string };
@@ -41,25 +42,38 @@ export class Session {
 
   static async insert(
     db: Db,
-    values: { id?: string; expiresAt: Date },
+    values: { id?: string; expiresAt: Date; locale?: Locale },
   ): Promise<string> {
     if (values.id) {
       await db
         .insert(sessions)
-        .values({ id: values.id, expiresAt: values.expiresAt })
+        .values({
+          id: values.id,
+          expiresAt: values.expiresAt,
+          locale: values.locale,
+        })
         .onConflictDoNothing();
       return values.id;
     }
     const [minted] = await db
       .insert(sessions)
-      .values({ expiresAt: values.expiresAt })
+      .values({ expiresAt: values.expiresAt, locale: values.locale })
       .returning();
     return minted.id;
+  }
+
+  static async setLocale(db: Db, id: string, locale: Locale): Promise<void> {
+    try {
+      await db.update(sessions).set({ locale }).where(eq(sessions.id, id));
+    } catch (err) {
+      throw databaseError("session.set_locale", err);
+    }
   }
 
   static async ensure(
     db: Db,
     presented: string | undefined,
+    initialLocale?: Locale,
   ): Promise<{ id: string }> {
     try {
       const existing =
@@ -74,6 +88,7 @@ export class Session {
       const id = await Session.insert(db, {
         id: decision.kind === "adopt" ? decision.id : undefined,
         expiresAt,
+        locale: initialLocale,
       });
       return { id };
     } catch (err) {
