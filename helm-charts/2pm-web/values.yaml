@@ -66,7 +66,7 @@ tolerations:
 deliveryRelay:
   image:
     repository: 10.10.0.31:3000/infra/infra-mail-delivery-relay
-    tag: "ddc4596a"
+    tag: "5119ea3b"
   acceptOrigin: "2pm-web"
   targetUrl: "http://x-2pm-web-svc:8081/api/email-events"
   mailPacePublicKey: "C16FscrMqeUoMF6EElNSdAF8UnIFcVKHs7mM6aPR7W4="
