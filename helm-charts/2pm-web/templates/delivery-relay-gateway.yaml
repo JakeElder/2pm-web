@@ -14,9 +14,11 @@ spec:
     - {{ .Values.deliveryRelay.gateway.host | quote }}
   rules:
     - matches:
+        {{- range .Values.deliveryRelay.gateway.paths }}
         - path:
             type: Exact
-            value: {{ .Values.deliveryRelay.gateway.path | quote }}
+            value: {{ . | quote }}
+        {{- end }}
       backendRefs:
         - name: infra-mail-delivery-relay-svc
           port: 80
