@@ -239,8 +239,8 @@ backend failures retain the last known good values.
 
 Server components use `runtimeConfig.get()` for the complete typed snapshot or
 `get(key)` for one value. The public registry currently contains
-`maintenance-mode` and `mail-lane` (`mailpace`, `king`, or `maileroo`). Public
-values flow through `RuntimeConfigProvider` to client components using the same
+`maintenance-mode`. Public values flow through `RuntimeConfigProvider` to
+client components using the same
 keyed or full-snapshot `useRuntimeConfig` API. `/api/runtime-config` watches every
 registered key and sends complete snapshots; its exemption from maintenance
 responses lets clients observe recovery. See `@infra/runtime-config` for the

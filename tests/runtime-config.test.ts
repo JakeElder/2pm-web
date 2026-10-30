@@ -24,22 +24,12 @@ describe("runtime config keys", () => {
     const adapter = createMemoryAdapter();
     const client = createRuntimeConfig({ adapter, keys: runtimeConfigKeys });
     await client.start();
-    expect(client.get()).toEqual({
-      "maintenance-mode": false,
-      "mail-lane": "mailpace",
-    });
+    expect(client.get()).toEqual({ "maintenance-mode": false });
 
     adapter.set("maintenance-mode", "true");
-    adapter.set("mail-lane", '"king"');
     await eventually(() =>
-      expect(client.get()).toEqual({
-        "maintenance-mode": true,
-        "mail-lane": "king",
-      }),
+      expect(client.get()).toEqual({ "maintenance-mode": true }),
     );
-
-    adapter.set("mail-lane", '"maileroo"');
-    await eventually(() => expect(client.get("mail-lane")).toBe("maileroo"));
     await client.close();
   });
 });

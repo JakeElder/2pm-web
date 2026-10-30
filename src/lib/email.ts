@@ -1,10 +1,6 @@
 import { config } from "./config";
 import { AppError, ErrorCode } from "./errors";
-import { runtimeConfig } from "./runtime-config";
 import { render, templates } from "./templates";
-
-// Mirrors the mail-lane runtime key's literal union; drift fails loudly at send.
-type Lane = "mailpace" | "king" | "maileroo";
 
 /**
  * Pure transport to the infra-mail-producer.
@@ -21,7 +17,6 @@ export class Email {
    *   with the configured mailer url in context
    */
   static async send(msg: {
-    lane: Lane;
     to: string;
     subject: string;
     html: string;
@@ -55,9 +50,7 @@ export class Email {
 
   /**
    * Renders and sends the 6-digit verification code email.
-   *
-   * Runtime config selects the producer lane. The tag correlates this send
-   * with its delivery webhook events.
+   * The tag correlates this send with its delivery webhook events.
    */
   static async sendVerificationCode(
     to: string,
@@ -66,7 +59,6 @@ export class Email {
   ): Promise<void> {
     const html = await render(templates["verification-code"], { code });
     await Email.send({
-      lane: runtimeConfig.get("mail-lane"),
       to,
       subject: "Your 2pm verification code",
       html,

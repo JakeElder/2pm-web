@@ -39,7 +39,6 @@ let rendered: { code: string }[];
 let sends: { url: string; init: RequestInit }[];
 let sendRes: () => Response;
 let updateError: Error | null;
-let lane: "mailpace" | "king" | "maileroo";
 
 mock.module("../src/lib/config", () => ({
   config: configWith({
@@ -47,16 +46,6 @@ mock.module("../src/lib/config", () => ({
     MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
     LOG_LEVEL: "info",
   }),
-}));
-mock.module("../src/lib/runtime-config", () => ({
-  runtimeConfig: {
-    get: (key: string) => {
-      if (key === "mail-lane") {
-        return lane;
-      }
-      throw new Error(`Unexpected runtime config key: ${key}`);
-    },
-  },
 }));
 mock.module("../src/lib/templates", () => ({
   templates: { "verification-code": null },
@@ -154,7 +143,6 @@ beforeEach(() => {
   rendered = [];
   sends = [];
   updateError = null;
-  lane = "mailpace";
   sendRes = () => new Response(null, { status: 202 });
   global.fetch = mock((url: unknown, init: unknown) => {
     sends.push({ url: String(url), init: init as RequestInit });
@@ -195,28 +183,12 @@ describe("Verification.requestCode", () => {
     const headers = init.headers as Record<string, string>;
     expect(headers.authorization).toBe("Bearer test-token");
     const body = JSON.parse(init.body as string);
-    expect(Object.keys(body).sort()).toEqual([
-      "html",
-      "lane",
-      "subject",
-      "tag",
-      "to",
-    ]);
-    expect(body.lane).toBe("mailpace");
+    expect(Object.keys(body).sort()).toEqual(["html", "subject", "tag", "to"]);
     expect(body.to).toBe(ADDRESS);
     expect(body.subject).toBe("Your 2pm verification code");
     expect(body.tag).toBe(`2pm-web:verification:${EMAIL_ID}`);
     expect(body.html).toContain(rendered[0].code);
   });
-
-  for (const configuredLane of ["king", "maileroo"] as const) {
-    test(`uses the configured ${configuredLane} mail lane`, async () => {
-      lane = configuredLane;
-      await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
-      const body = JSON.parse(sends[0].init.body as string);
-      expect(body.lane).toBe(configuredLane);
-    });
-  }
 
   test("marks the send failed and rethrows when the send fails", async () => {
     sendRes = () => new Response("boom", { status: 500 });
