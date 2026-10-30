@@ -73,7 +73,7 @@ Responses are terse text or empty bodies. Client-safe failure messages come
 from the error registry; internal details stay in telemetry.
 
 The numbered hono middleware chain is `00-log -> 01-su -> 02-gate ->
-02-maintenance -> 03-session`. The gate is intentionally open pre-launch;
+02-maintenance -> 03-session -> 04-locale`. The gate is intentionally open pre-launch;
 `/claim` checks SU itself. Maintenance mode returns `503` with `Retry-After:
 60` and body `maintenance` before session creation. `/healthz` and the public
 runtime-config stream stay open, and the separate internal email-events
@@ -92,6 +92,23 @@ expired -> mint. Expired ids are never resurrected, adopt races are safe,
 and a database outage never silently mints a replacement. Cookies are
 HttpOnly, SameSite=Lax, and Secure in production, written after `next()`
 because rendering can replace the Response. Probes and webhooks mint none.
+
+### Localization
+
+The home page supports English and Thai. First visits negotiate
+`Accept-Language`, including regional tags, with English as the fallback. New
+sessions persist the detected locale in `sessions.locale` for future localized
+email, but detection alone writes no locale cookie. The footer language link
+sends an explicit `?lang=en` or `?lang=th` selection; locale middleware stores
+that choice in both the session row and a first-party `2pm_locale` cookie, then
+redirects with 303 to the clean URL. The explicit cookie takes precedence over
+browser preferences on later requests.
+
+`src/lib/i18n/messages/{en,th}.json` holds the interface catalogs. The locale
+middleware isolates request state with `AsyncLocalStorage`; the server page
+passes the selected serializable catalog to the client email collector. Submit,
+sent, delivered, and verified copy is localized without a client-side i18n
+runtime.
 
 ### Email send lifecycle
 

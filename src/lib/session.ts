@@ -4,6 +4,7 @@ import { validate as isUuid } from "uuid";
 import type { Db } from "./db";
 import { sessions } from "./db/schema";
 import { databaseError } from "./errors";
+import type { Locale } from "./i18n/messages";
 
 export type SessionRow = Row<typeof sessions>;
 export type SessionVariables = { sessionId: string };
@@ -73,23 +74,37 @@ export class Session {
    * insert conflict needs no retry.
    *
    * @param values.id - presented id to adopt; omit to mint db-side (uuidv7)
+   * @param values.locale - initial browser locale; omit for the database default
    */
   static async insert(
     db: Db,
-    values: { id?: string; expiresAt: Date },
+    values: { id?: string; expiresAt: Date; locale?: Locale },
   ): Promise<string> {
     if (values.id) {
       await db
         .insert(sessions)
-        .values({ id: values.id, expiresAt: values.expiresAt })
+        .values({
+          id: values.id,
+          expiresAt: values.expiresAt,
+          locale: values.locale,
+        })
         .onConflictDoNothing();
       return values.id;
     }
     const [minted] = await db
       .insert(sessions)
-      .values({ expiresAt: values.expiresAt })
+      .values({ expiresAt: values.expiresAt, locale: values.locale })
       .returning();
     return minted.id;
+  }
+
+  /** Persists the locale used by future session-scoped messages. */
+  static async setLocale(db: Db, id: string, locale: Locale): Promise<void> {
+    try {
+      await db.update(sessions).set({ locale }).where(eq(sessions.id, id));
+    } catch (err) {
+      throw databaseError("session.set_locale", err);
+    }
   }
 
   /**
@@ -97,12 +112,14 @@ export class Session {
    *
    * @param db - database handle (injected so tests stay db-free)
    * @param presented - raw cookie value, if any
+   * @param initialLocale - detected locale for a newly inserted session
    * @returns the live session id
    * @throws on database failure - never silently mints over an outage
    */
   static async ensure(
     db: Db,
     presented: string | undefined,
+    initialLocale?: Locale,
   ): Promise<{ id: string }> {
     try {
       const existing =
@@ -117,6 +134,7 @@ export class Session {
       const id = await Session.insert(db, {
         id: decision.kind === "adopt" ? decision.id : undefined,
         expiresAt,
+        locale: initialLocale,
       });
       return { id };
     } catch (err) {

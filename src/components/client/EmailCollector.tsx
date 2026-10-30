@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import type { EmailState } from "../../lib/db/schema";
+import type { Messages } from "../../lib/i18n/messages";
 import {
   CreateEmail,
   type VerificationResult,
@@ -20,15 +21,38 @@ type ClientVerificationState = VerificationState | "checking";
 type OnEmailSubmit = (values: EmailFormValues) => Promise<void>;
 type OnCodeSubmit = (values: CodeFormValues) => Promise<void>;
 
+const emailStatusText = (
+  state: CollectorState,
+  verified: boolean,
+  copy: Messages,
+): string => {
+  if (verified) {
+    return `${copy.verified} ✓`;
+  }
+  switch (state) {
+    case "submitted":
+    case "sending":
+      return "sending";
+    case "sent":
+      return copy.sent;
+    case "delivered":
+      return copy.delivered;
+    default:
+      return state;
+  }
+};
+
 const EmailForm = ({
   state,
   address,
   verified,
+  copy,
   onSubmit,
 }: {
   state: CollectorState;
   address: string;
   verified: boolean;
+  copy: Messages;
   onSubmit: OnEmailSubmit;
 }) => {
   const { register, handleSubmit, reset } = useForm<EmailFormValues>({
@@ -51,11 +75,11 @@ const EmailForm = ({
         disabled={disabled}
       />
       <button type="submit" data-testid="email-submit" disabled={disabled}>
-        Submit
+        {copy.submit}
       </button>
       {state !== "idle" && (
         <span role="status" data-testid="email-status">
-          {verified ? "verified ✓" : sending ? "sending" : state}
+          {emailStatusText(state, verified, copy)}
         </span>
       )}
     </form>
@@ -64,10 +88,12 @@ const EmailForm = ({
 
 const VerificationForm = ({
   state,
+  copy,
   onSubmit,
   onRequestCode,
 }: {
   state: ClientVerificationState;
+  copy: Messages;
   onSubmit: OnCodeSubmit;
   onRequestCode: () => Promise<void>;
 }) => {
@@ -91,7 +117,7 @@ const VerificationForm = ({
         data-testid="verification-submit"
         disabled={disabled}
       >
-        Submit
+        {copy.submit}
       </button>
       {state === "locked" && (
         <button
@@ -113,8 +139,10 @@ const VerificationForm = ({
 
 export const EmailCollector = ({
   capApiEndpoint,
+  copy,
 }: {
   capApiEndpoint?: string;
+  copy: Messages;
 }) => {
   const [state, setState] = useState<CollectorState>("idle");
   const [address, setAddress] = useState("");
@@ -209,12 +237,14 @@ export const EmailCollector = ({
         state={state}
         address={address}
         verified={verificationState === "valid"}
+        copy={copy}
         onSubmit={onSubmit}
       />
       {(state === "sent" || state === "delivered") &&
         verificationState !== "valid" && (
           <VerificationForm
             state={verificationState}
+            copy={copy}
             onSubmit={onVerify}
             onRequestCode={() => onSubmit({ email: address })}
           />

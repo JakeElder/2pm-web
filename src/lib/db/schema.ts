@@ -9,6 +9,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { Locale } from "../i18n/messages";
+
 // Every visitor gets a row from the session middleware on first
 // contact. The id is db-minted uuidv7 (requires pg18) so pk inserts
 // stay append-mostly on the btree.
@@ -17,6 +19,7 @@ export const sessions = pgTable("sessions", {
     .primaryKey()
     .default(sql`uuidv7()`),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  locale: text("locale").$type<Locale>().notNull().default("en"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
