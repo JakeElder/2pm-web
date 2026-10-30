@@ -9,6 +9,7 @@ import {
   verificationEmails,
 } from "../src/lib/db/schema";
 import { AppError, ErrorCode } from "../src/lib/errors";
+import { VERIFICATION_MAX_ATTEMPTS } from "../src/lib/schemas";
 import { configWith } from "./mocks/config";
 
 const originalFetch = global.fetch;
@@ -286,6 +287,29 @@ describe("Verification.checkCode", () => {
       "incorrect",
     );
     expect(verificationSets).toEqual([{ attempts: 1 }, { attempts: 1 }]);
+    expect(verifiedSets).toHaveLength(0);
+  });
+
+  test("accepts a correct code on the final available attempt", async () => {
+    verificationRows = [{ ...row(), attempts: VERIFICATION_MAX_ATTEMPTS - 1 }];
+    expect(await Verification.checkCode(fakeDb, SESSION_ID, "123456")).toBe(
+      "valid",
+    );
+    expect(verifiedSets).toEqual([{ verifiedAt: expect.any(Date) }]);
+  });
+
+  test("locks on the final failed attempt and rejects subsequent guesses", async () => {
+    verificationRows = [{ ...row(), attempts: VERIFICATION_MAX_ATTEMPTS - 1 }];
+    expect(await Verification.checkCode(fakeDb, SESSION_ID, "654321")).toBe(
+      "locked",
+    );
+    expect(verificationSets).toEqual([{ attempts: VERIFICATION_MAX_ATTEMPTS }]);
+
+    verificationRows = [{ ...row(), attempts: VERIFICATION_MAX_ATTEMPTS }];
+    expect(await Verification.checkCode(fakeDb, SESSION_ID, "123456")).toBe(
+      "locked",
+    );
+    expect(verificationSets).toHaveLength(1);
     expect(verifiedSets).toHaveLength(0);
   });
 

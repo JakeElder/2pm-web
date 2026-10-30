@@ -63,14 +63,17 @@ const EmailForm = ({
 const VerificationForm = ({
   state,
   onSubmit,
+  onRequestCode,
 }: {
   state: ClientVerificationState;
   onSubmit: OnCodeSubmit;
+  onRequestCode: () => Promise<void>;
 }) => {
   const { register, handleSubmit } = useForm<CodeFormValues>({
     resolver: typeboxResolver(VerifyEmail),
   });
-  const disabled = state === "checking" || state === "valid";
+  const disabled =
+    state === "checking" || state === "valid" || state === "locked";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
@@ -88,6 +91,15 @@ const VerificationForm = ({
       >
         Submit
       </button>
+      {state === "locked" && (
+        <button
+          type="button"
+          data-testid="verification-new-code"
+          onClick={() => void onRequestCode()}
+        >
+          Request new code
+        </button>
+      )}
       {state !== "idle" && (
         <span role="status" data-testid="verification-status">
           {state}
@@ -193,7 +205,11 @@ export const EmailCollector = ({
     >
       <EmailForm state={state} address={address} onSubmit={onSubmit} />
       {(state === "sent" || state === "delivered") && (
-        <VerificationForm state={verificationState} onSubmit={onVerify} />
+        <VerificationForm
+          state={verificationState}
+          onSubmit={onVerify}
+          onRequestCode={() => onSubmit({ email: address })}
+        />
       )}
     </div>
   );

@@ -1,13 +1,8 @@
 import type { AppErrorContext } from "./errors";
 
 export type AbuseProtectionOperation =
-  | "api.rx-claims"
-  | "email-addresses.request-code"
-  | "email-addresses.verify-code";
-export type CapOperation = Exclude<
-  AbuseProtectionOperation,
-  "email-addresses.verify-code"
->;
+  "api.rx-claims" | "email-addresses.request-code";
+export type CapOperation = AbuseProtectionOperation;
 export type AbuseProtectionErrorStage =
   "fingerprint" | "local_rule" | "remote_decision";
 export type AbuseProtectionErrorReason =
@@ -80,12 +75,6 @@ export const EVENTS = {
       reason:
         "cap_invalid" | "arcjet_bot" | "arcjet_email" | "arcjet_rate_limited";
     },
-  },
-  /** Arcjet rejected a code check before the verification transaction. */
-  "email.verification.rejected": {
-    level: "info",
-    message: "email verification rejected",
-    payload: {} as { reason: "arcjet_denied" | "arcjet_rate_limited" },
   },
   /** Routine provider diagnostics, enabled independently of LOG_LEVEL. */
   "abuse.protection.evaluated": {

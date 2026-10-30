@@ -21,8 +21,11 @@ export const VerifyEmail = Type.Object({
   code: Type.String({ pattern: "^[0-9]{6}$" }),
 });
 
+/** Maximum failed guesses against one issued code. */
+export const VERIFICATION_MAX_ATTEMPTS = 10;
+
 /** Result returned by the code-check endpoint. */
-export type VerificationResult = "incorrect" | "valid";
+export type VerificationResult = "incorrect" | "locked" | "valid";
 /** Code state derived from the latest verification row for SSE snapshots. */
 export type VerificationState = "idle" | VerificationResult;
 

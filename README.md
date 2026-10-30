@@ -58,7 +58,7 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | Surface                        | Contract                                                                          |
 | ------------------------------ | --------------------------------------------------------------------------------- |
 | `POST /email-addresses`        | Verify Cap and Arcjet, create a send, and return 202 once the producer accepts it |
-| `POST /email-addresses/verify` | Rate-limit with Arcjet, then check the session's latest six-digit code            |
+| `POST /email-addresses/verify` | Check the session's latest six-digit code with an atomic attempt limit           |
 | `POST /api/rx-claims`          | Verify Cap and Arcjet, then return a fresh verified, signed Teller claim          |
 | `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale   |
 | `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                         |
@@ -109,12 +109,11 @@ malformed, invalid, expired, and replayed tokens return 400 and emit
 failures fail closed with `CAP_VERIFY_FAILED`, a client-safe 502, and
 `abuse.protection.failed`.
 
-Arcjet is enabled by a non-empty `ARCJET_KEY` and protects the three public
-POST handlers, never page loads or SSE. Signup protection runs after Cap and
-before verification writes or producer work: five submissions per ten minutes
-per IP, all detected bots denied, and disposable, invalid, or no-MX addresses
-rejected. Code verification has a separate ten-attempts-per-ten-minutes per-IP
-sliding window. Claims have bot detection and ten requests per minute per IP.
+Arcjet is enabled by a non-empty `ARCJET_KEY` and protects email submission and
+Rx claims, never page loads, code checks, or SSE. Signup protection runs after
+Cap and before verification writes or producer work: five submissions per ten
+minutes per IP, all detected bots denied, and disposable, invalid, or no-MX
+addresses rejected. Claims have bot detection and ten requests per minute per IP.
 Rate limits return 429, rejected addresses 400, and other denials 403. Arcjet
 errors fail open and emit `abuse.protection.failed`; `ARCJET_MODE=DRY_RUN`
 evaluates without denying.
@@ -143,9 +142,13 @@ the browser then shows the OTP input for both `sent` and `delivered`.
 
 `Verification.checkCode` locks the session's latest verification row. A valid,
 live code atomically consumes the verification and marks its address verified;
-other attempts increment `attempts`. The SSE snapshot derives `incorrect` from
-attempts and `valid` from consumption, so both survive refresh without client
-storage. `checking` exists only while the browser's verification request runs.
+other attempts increment `attempts`. The tenth failed attempt returns `locked`,
+and later guesses are rejected without another write. A correct code still
+succeeds on the final available attempt. Requesting a new code uses the normal
+Cap and Arcjet-protected submission path and starts a fresh attempt count. The
+SSE snapshot derives `incorrect` and `locked` from attempts and `valid` from
+consumption, so all survive refresh without client storage. `checking` exists
+only while the browser's verification request runs.
 
 ### Address claims
 

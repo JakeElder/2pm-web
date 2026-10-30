@@ -10,7 +10,7 @@ import {
   verificationEmails,
 } from "./db/schema";
 import { databaseError } from "./errors";
-import type { VerificationState } from "./schemas";
+import { VERIFICATION_MAX_ATTEMPTS, type VerificationState } from "./schemas";
 
 /** The pg channel carrying { sessionId, emailId, state } on applied transitions. */
 export const EMAIL_STATUS_CHANNEL = "email_status";
@@ -117,9 +117,11 @@ export class EmailDelivery {
         state: row.state,
         verificationState: row.consumedAt
           ? "valid"
-          : row.attempts > 0
-            ? "incorrect"
-            : "idle",
+          : row.attempts >= VERIFICATION_MAX_ATTEMPTS
+            ? "locked"
+            : row.attempts > 0
+              ? "incorrect"
+              : "idle",
       };
     } catch (err) {
       throw databaseError("email-delivery.latest-for-session", err);
