@@ -66,8 +66,9 @@ export class Teller {
     const claim = await Teller.claim(source);
     try {
       return {
-        ...claim,
         script: Script.fromAddress(claim.addr).toString("hex"),
+        proof: claim.proof,
+        addr: claim.addr,
         sig: await Sign.claim(armoredKey, claim.addr),
       };
     } catch (err) {
