@@ -7,7 +7,7 @@
       "dependencies": {
         "@arcjet/node": "^1.14.1",
         "@hookform/resolvers": "^6.0.0",
-        "@infra/email-templates": "0.3.0-dev.df11d09a16fd",
+        "@infra/email-templates": "0.3.1",
         "@infra/runtime-config": "0.4.0",
         "@opentelemetry/api": "^1.10.0",
         "@opentelemetry/exporter-trace-otlp-http": "^0.300.0",
@@ -185,7 +185,7 @@
 
     "@humanwhocodes/retry": ["@humanwhocodes/retry@0.4.3", "", {}, "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ=="],
 
-    "@infra/email-templates": ["@infra/email-templates@0.3.0-dev.df11d09a16fd", "http://10.10.0.31:3000/api/packages/infra/npm/%40infra%2Femail-templates/-/0.3.0-dev.df11d09a16fd/email-templates-0.3.0-dev.df11d09a16fd.tgz", { "dependencies": { "@react-email/components": "^1.0.12", "@react-email/render": "^2.1.1" }, "peerDependencies": { "react": "^19.0.0" } }, "sha512-kCTP+svIOxeE20TMiY1hgNEU7ysuhAKcsIOH2iKXTJKfd6w1q9MvpTuIjxWChRCRUXA20DTChiDLfkDYKSsqOA=="],
+    "@infra/email-templates": ["@infra/email-templates@0.3.1", "http://10.10.0.31:3000/api/packages/infra/npm/%40infra%2Femail-templates/-/0.3.1/email-templates-0.3.1.tgz", { "dependencies": { "@react-email/components": "^1.0.12", "@react-email/render": "^2.1.1" }, "peerDependencies": { "react": "^19.0.0" } }, "sha512-WktY6Ii69z6LLRyComn9SqitubPek5+GiKJPXVIDptbMB/YSxwf+ZuIx5E9RHFtOyWCFSZ5NcByIwgItUACaaA=="],
 
     "@infra/runtime-config": ["@infra/runtime-config@0.4.0", "http://10.10.0.31:3000/api/packages/infra/npm/%40infra%2Fruntime-config/-/0.4.0/runtime-config-0.4.0.tgz", { "dependencies": { "@sinclair/typebox": "^0.34.52", "iovalkey": "^0.4.0" }, "peerDependencies": { "react": ">=18" }, "optionalPeers": ["react"] }, "sha512-7Sh5C0Jhxa6wS1+n5ajWTtzDl20fZWr3+mJYzgmkZWblT3+HJDfdyDqEt1siZP/B2TgPH7vpfA1gTlejgbvcXg=="],
 
