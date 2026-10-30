@@ -368,7 +368,7 @@ producer is mocked. It starts isolated app and listener ports and never
 reuses a development server. CI runs frozen install, tests, lint, and typecheck
 in the pinned Bun image. Run `bun run format` before committing.
 
-## Image and release
+## Image and deployment
 
 The two-stage Dockerfile has three important sync contracts:
 
@@ -378,11 +378,11 @@ The two-stage Dockerfile has three important sync contracts:
   `src/instrument.ts`'s import graph.
 - `bunfig.toml` and `NPM_READ_TOKEN` are present for both installs.
 
-CI verifies, computes the next version from conventional commits, builds
-and pushes the image, then updates the changelog and chart tag. The image
-exists before git can reference it. Release commits use `[skip ci]`; their
-push triggers Argo CD's refresh and auto-sync. CI never mutates the
-cluster directly.
+CI on `develop` verifies, builds and pushes an `<8-char-sha>` image, then
+commits the chart tag back to `develop` for the Argo CD stage environment.
+The image exists before git can reference it. Deployment commits use
+`[skip ci]`; their push triggers Argo CD's refresh and auto-sync. CI never
+mutates the cluster directly.
 
 ## Comments
 
