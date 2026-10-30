@@ -39,10 +39,12 @@ const verificationStatusKeys = {
 const EmailForm = ({
   state,
   address,
+  verified,
   onSubmit,
 }: {
   state: CollectorState;
   address: string;
+  verified: boolean;
   onSubmit: OnEmailSubmit;
 }) => {
   const { t } = useTranslation();
@@ -70,7 +72,9 @@ const EmailForm = ({
       </button>
       {state !== "idle" && (
         <span role="status" data-testid="email-status">
-          {t(sending ? emailStatusKeys.sending : emailStatusKeys[state])}
+          {verified
+            ? t("email-form.status.verified")
+            : t(sending ? emailStatusKeys.sending : emailStatusKeys[state])}
         </span>
       )}
     </form>
@@ -213,14 +217,21 @@ export const EmailCollector = ({
     }
   };
 
+  const verified = verificationState === "valid";
+
   return (
     <div
       data-testid="email-collector"
       data-state={state}
       data-verification-state={verificationState}
     >
-      <EmailForm state={state} address={address} onSubmit={onSubmit} />
-      {(state === "sent" || state === "delivered") && (
+      <EmailForm
+        state={state}
+        address={address}
+        verified={verified}
+        onSubmit={onSubmit}
+      />
+      {(state === "sent" || state === "delivered") && !verified && (
         <VerificationForm
           state={verificationState}
           onSubmit={onVerify}

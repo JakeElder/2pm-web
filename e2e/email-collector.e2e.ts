@@ -239,18 +239,20 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
 
     await codeInput.fill(recoveredCode);
     await codeSubmit.click();
-    await expect(verificationStatus).toHaveText(
-      copy["verification-form.status.valid"],
+    await expect(page.getByTestId("email-status")).toHaveText(
+      copy["email-form.status.verified"],
     );
-    await expect(codeInput).toBeDisabled();
-    await expect(codeSubmit).toBeDisabled();
+    await expect(codeInput).toHaveCount(0);
+    await expect(codeSubmit).toHaveCount(0);
+    await expect(verificationStatus).toHaveCount(0);
 
     await page.reload();
-    await expect(verificationStatus).toHaveText(
-      copy["verification-form.status.valid"],
+    await expect(page.getByTestId("email-status")).toHaveText(
+      copy["email-form.status.verified"],
     );
-    await expect(codeInput).toBeDisabled();
-    await expect(codeSubmit).toBeDisabled();
+    await expect(codeInput).toHaveCount(0);
+    await expect(codeSubmit).toHaveCount(0);
+    await expect(verificationStatus).toHaveCount(0);
   } finally {
     releaseProducer();
     releaseVerification();
