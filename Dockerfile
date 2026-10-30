@@ -28,6 +28,7 @@ RUN bun run build
 
 FROM oven/bun:1.4.3-slim
 ARG NPM_READ_TOKEN
+ARG BUILD_VERSION=development
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile --production
@@ -43,5 +44,5 @@ COPY src/lib/log.ts ./src/lib/log.ts
 COPY src/lib/otel.ts ./src/lib/otel.ts
 USER bun
 EXPOSE 8080
-ENV NODE_ENV=production PORT=8080
+ENV NODE_ENV=production PORT=8080 BUILD_VERSION=$BUILD_VERSION
 CMD ["bun", "run", "start"]

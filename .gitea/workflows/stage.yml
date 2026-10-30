@@ -33,7 +33,10 @@ jobs:
           set -e
           echo "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
           IMG=10.10.0.31:3000/2pm/2pm-web:$IMAGE_TAG
-          docker build --build-arg NPM_READ_TOKEN="${{ secrets.NPM_READ_TOKEN }}" -t "$IMG" .
+          docker build \
+            --build-arg NPM_READ_TOKEN="${{ secrets.NPM_READ_TOKEN }}" \
+            --build-arg BUILD_VERSION="$IMAGE_TAG" \
+            -t "$IMG" .
           docker push "$IMG"
 
       - name: bump chart tag

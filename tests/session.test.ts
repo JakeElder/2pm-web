@@ -55,6 +55,7 @@ app.get("/probe", (c) => c.json({ sid: c.get("sessionId") ?? null }));
 app.post("/email-addresses", (c) => c.text("ok"));
 app.post("/email-addresses/verify", (c) => c.text("ok"));
 app.get("/healthz", () => new Response(null, { status: 200 }));
+app.get("/statusz", () => new Response(null, { status: 200 }));
 app.post("/api/rx-claims", () => new Response(null, { status: 200 }));
 app.get("/api/email-events", () => new Response(null, { status: 200 }));
 app.get("/api/runtime-config", () => new Response(null, { status: 200 }));
@@ -137,6 +138,7 @@ describe("session middleware", () => {
   test("exempt paths do no session work", async () => {
     for (const req of [
       new Request("http://test/healthz"),
+      new Request("http://test/statusz"),
       new Request("http://test/api/rx-claims", { method: "POST" }),
       new Request("http://test/api/email-events"),
       new Request("http://test/api/runtime-config"),
