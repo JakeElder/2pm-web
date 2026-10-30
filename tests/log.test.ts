@@ -71,6 +71,7 @@ test("Logger.event emits registered messages and fields through pino", () => {
     const { Logger } = await import("./src/lib/log.ts");
     Logger.event("email.submission.accepted", { emailId: "test-email" });
     Logger.event("email.submission.failed", { err: "mailer down" });
+    Logger.event("runtime.config.changed", { diff: "-false\\n+true" });
   `;
   const proc = Bun.spawnSync(["bun", "--bun", "-e", script], {
     cwd: `${import.meta.dir}/..`,
@@ -85,6 +86,11 @@ test("Logger.event emits registered messages and fields through pino", () => {
   expect(stdout).toContain("email submission failed");
   expect(stdout).toContain("test-email");
   expect(stdout).toContain("mailer down");
+  expect(stdout).toContain("runtime config changed");
+  expect(stdout).toContain("diff:\n");
+  expect(stdout).toContain("-false");
+  expect(stdout).toContain("+true");
+  expect(stdout).not.toContain('diff: "-false\\n+true"');
   expect(stdout).not.toContain("event.name");
 });
 

@@ -21,6 +21,7 @@ const create = (): PinoLogger => {
       translateTime: "SYS:HH:MM:ss",
       ignore: "pid,hostname,event\\.name",
       customPrettifiers: {
+        diff: (value) => `\n${String(value).trimEnd()}`,
         // The env report uses aligned lines and distinguishes explicit values
         // from defaults by marker and color.
         env: (v) =>
