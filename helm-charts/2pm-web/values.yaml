@@ -1,6 +1,6 @@
 image:
   repository: 10.10.0.31:3000/2pm/2pm-web
-  tag: "d82a7aea"
+  tag: "eeb785a9"
 
 imagePullSecrets:
   - name: gitea-registry
