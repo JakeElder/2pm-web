@@ -9,7 +9,6 @@ import {
   verificationEmails,
 } from "../src/lib/db/schema";
 import { AppError, ErrorCode } from "../src/lib/errors";
-import { t } from "../src/lib/i18n/t";
 import { VERIFICATION_MAX_ATTEMPTS } from "../src/lib/schemas";
 import { configWith } from "./mocks/config";
 
@@ -19,6 +18,10 @@ const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const ADDRESS_ID = "019a1f2e-1111-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
 const ADDRESS = "jake@2pm.io";
+const SUBJECTS: Record<"en" | "th", string> = {
+  en: "verification code subject en",
+  th: "verification code subject th",
+};
 
 let addressInserts: Record<string, unknown>[];
 let emailInserts: Record<string, unknown>[];
@@ -36,7 +39,7 @@ let verificationRows: {
   expiresAt: Date;
   consumedAt: Date | null;
 }[];
-let rendered: { code: string }[];
+let rendered: { code: string; locale: "en" | "th" }[];
 let sends: { url: string; init: RequestInit }[];
 let sendRes: () => Response;
 let updateError: Error | null;
@@ -50,7 +53,11 @@ mock.module("../src/lib/config", () => ({
 }));
 mock.module("../src/lib/templates", () => ({
   templates: { "verification-code": null },
-  render: (_component: unknown, props: { code: string }) => {
+  getSubject: (_template: string, locale: "en" | "th") => SUBJECTS[locale],
+  render: (
+    _component: unknown,
+    props: { code: string; locale: "en" | "th" },
+  ) => {
     rendered.push(props);
     return Promise.resolve(`<html>code:${props.code}</html>`);
   },
@@ -185,9 +192,16 @@ describe("Verification.requestCode", () => {
     const body = JSON.parse(init.body as string);
     expect(Object.keys(body).sort()).toEqual(["html", "subject", "tag", "to"]);
     expect(body.to).toBe(ADDRESS);
-    expect(body.subject).toBe(t("verification-email.subject"));
+    expect(body.subject).toBe(SUBJECTS.en);
     expect(body.tag).toBe(`2pm-web:verification:${EMAIL_ID}`);
     expect(body.html).toContain(rendered[0].code);
+  });
+
+  test("uses Thai for the template and subject", async () => {
+    await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS, "th");
+    expect(rendered[0].locale).toBe("th");
+    const body = JSON.parse(sends[0].init.body as string);
+    expect(body.subject).toBe(SUBJECTS.th);
   });
 
   test("marks the send failed and rethrows when the send fails", async () => {

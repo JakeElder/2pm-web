@@ -1,7 +1,7 @@
 import { config } from "./config";
 import { AppError, ErrorCode } from "./errors";
-import { t } from "./i18n/t";
-import { render, templates } from "./templates";
+import { defaultLocale, type Locale } from "./i18n/messages";
+import { getSubject, render, templates } from "./templates";
 
 export class Email {
   static async send(msg: {
@@ -40,11 +40,15 @@ export class Email {
     to: string,
     code: string,
     tag: string,
+    locale: Locale = defaultLocale,
   ): Promise<void> {
-    const html = await render(templates["verification-code"], { code });
+    const html = await render(templates["verification-code"], {
+      code,
+      locale,
+    });
     await Email.send({
       to,
-      subject: t("verification-email.subject"),
+      subject: getSubject("verification-code", locale),
       html,
       tag,
     });

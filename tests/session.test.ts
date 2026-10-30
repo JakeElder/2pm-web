@@ -43,6 +43,7 @@ mock.module("../src/lib/db", () => ({
   },
 }));
 
+const { db } = await import("../src/lib/db");
 const { default: sessionMiddleware } =
   await import("../src/middleware/03-session");
 
@@ -106,6 +107,22 @@ describe("Session.decide", () => {
     expect(Session.decide(VALID_ID, { expiresAt: NOW }, NOW)).toEqual({
       kind: "mint",
     });
+  });
+});
+
+describe("Session.getLocale", () => {
+  beforeEach(() => {
+    selectResult = [];
+    selectError = null;
+  });
+
+  test("returns the durable session locale", async () => {
+    selectResult = [{ locale: "th" }];
+    expect(await Session.getLocale(db, VALID_ID)).toBe("th");
+  });
+
+  test("falls back to English when the session is missing", async () => {
+    expect(await Session.getLocale(db, VALID_ID)).toBe("en");
   });
 });
 

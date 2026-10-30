@@ -7,6 +7,7 @@ import { emailAddresses, emails, verificationEmails } from "./db/schema";
 import { Email } from "./email";
 import { EmailDelivery } from "./email-delivery";
 import { AppError, databaseError, ErrorCode } from "./errors";
+import { defaultLocale, type Locale } from "./i18n/messages";
 import { VERIFICATION_MAX_ATTEMPTS, type VerificationResult } from "./schemas";
 
 export class Verification {
@@ -20,6 +21,7 @@ export class Verification {
     db: Db,
     sessionId: string,
     address: string,
+    locale: Locale = defaultLocale,
   ): Promise<{ emailId: string }> {
     const [emailAddress] = await db
       .insert(emailAddresses)
@@ -47,6 +49,7 @@ export class Verification {
         address,
         code,
         `2pm-web:verification:${email.id}`,
+        locale,
       );
     } catch (err) {
       try {

@@ -35,8 +35,9 @@ export const POST = async (req: Request) => {
     }
     const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
     const { id: sessionId } = await Session.ensure(db, presented);
+    const locale = await Session.getLocale(db, sessionId);
     const [{ emailId }] = await Promise.all([
-      Verification.requestCode(db, sessionId, body.email),
+      Verification.requestCode(db, sessionId, body.email, locale),
       new Promise<void>((resolve) => {
         setTimeout(resolve, 1_000);
       }),
