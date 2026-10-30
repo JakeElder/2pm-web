@@ -118,12 +118,25 @@ describe("EmailDelivery.recordEvent", () => {
     expect(notifies).toHaveLength(0);
   });
 
-  test("drops a duplicate or regressive redelivery without a write", async () => {
+  test("drops a regressive redelivery without a write", async () => {
     txRows = [{ state: "sent", sessionId: SESSION_ID }];
     const result = await EmailDelivery.recordEvent(
       fakeDb,
       EMAIL_ID,
       "sending",
+      new Date(),
+    );
+    expect(result).toBe("stale");
+    expect(updateSets).toHaveLength(0);
+    expect(notifies).toHaveLength(0);
+  });
+
+  test("drops a duplicate redelivery without a write", async () => {
+    txRows = [{ state: "sent", sessionId: SESSION_ID }];
+    const result = await EmailDelivery.recordEvent(
+      fakeDb,
+      EMAIL_ID,
+      "sent",
       new Date(),
     );
     expect(result).toBe("stale");
@@ -145,7 +158,7 @@ describe("EmailDelivery.recordEvent", () => {
 });
 
 describe("EmailDelivery.latestForSession", () => {
-  test("returns the latest send and verification state, or null", async () => {
+  test("maps a send snapshot and its verification state, or null", async () => {
     snapshotRows = [
       {
         id: EMAIL_ID,

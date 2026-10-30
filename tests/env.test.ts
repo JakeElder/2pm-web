@@ -101,7 +101,7 @@ describe("buildEnvReport", () => {
     expect(rows.CAP_SECRET.source).toBe("missing");
   });
 
-  test("allows an explicit development opt-out without Cap settings", () => {
+  test("allows an explicit Cap opt-out without provider settings", () => {
     const env: Record<string, string> = {
       ...VALID,
       EMAIL_CAP_ENABLED: "false",

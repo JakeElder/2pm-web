@@ -1,5 +1,10 @@
+import type { SPEC } from "../../src/lib/env";
+
+type ConfigKey = keyof typeof SPEC;
+
 const BASE = {
-  ABUSE_PROTECTION_LOG_LEVEL: "info",
+  ABUSE_PROTECTION_LOG_LEVEL: "none",
+  ARCJET_ENV: "production",
   ARCJET_KEY: "ajkey_test",
   ARCJET_MODE: "LIVE",
   ARCJET_PROXIES: "",
@@ -9,19 +14,31 @@ const BASE = {
   COOKIE_SECURE: true,
   EMAIL_CAP_ENABLED: true,
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test-token",
+  EMAIL_EVENTS_PORT: 8081,
   LOG_LEVEL: "info",
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
   MAIL_PRODUCER_URL: "http://test-mailer",
+  OTEL_ENABLED: false,
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector.test",
+  OTEL_RESOURCE_ATTRIBUTES: "",
+  OTEL_SERVICE_NAME: "2pm-web",
   PG_DSN: "postgres://test:test@localhost:5432/test",
+  PORT: 3000,
+  RUNTIME_CONFIG_BACKEND: "file",
+  RUNTIME_CONFIG_FILE: "./runtime.config.json",
+  RUNTIME_CONFIG_NAMESPACE: "2pm-web",
+  RUNTIME_CONFIG_VALKEY_DSN: "",
   SCTK_VERIFY_GITHUB_PAT: "ghp_test",
   SCTK_VERIFY_ROOT_JSON_URL:
     "https://roots.test/repos/sctk-verify/contents/roots.json",
   TELLER_URL: "http://teller.test",
   X_2PM_WEB_PRIVATE_KEY_B64: Buffer.from("test-key").toString("base64"),
   X_2PM_WEB_SU_TOKEN: "su-test",
-};
+} satisfies Record<ConfigKey, unknown>;
 
-export const configWith = (overrides: Record<string, unknown> = {}) => {
+export const configWith = (
+  overrides: Partial<Record<ConfigKey, unknown>> = {},
+) => {
   const config: Record<string, unknown> = { ...BASE };
   for (const key of Reflect.ownKeys(overrides) as string[]) {
     Object.defineProperty(

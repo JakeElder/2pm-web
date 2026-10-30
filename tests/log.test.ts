@@ -69,7 +69,7 @@ test("startup logs the hydrated runtime config values", () => {
   expect(stdout).not.toContain("event.name");
 });
 
-test("Logger.event emits through pino with the registered level and fields", () => {
+test("Logger.event emits registered messages and fields through pino", () => {
   const script = `
     const { Logger } = await import("./src/lib/log.ts");
     Logger.event("email.submission.accepted", { emailId: "test-email" });

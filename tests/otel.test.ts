@@ -1,10 +1,17 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { SpanStatusCode } from "@opentelemetry/api";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 
 import { tracer, wrapFetch } from "../src/lib/otel";
 import { memory, provider } from "./tracing";
 
+const originalFetch = globalThis.fetch;
+
 let calls: { url: string; headers: Headers }[];
 let responder: () => Response;
+
+afterAll(() => {
+  globalThis.fetch = originalFetch;
+});
 
 beforeEach(() => {
   memory.reset();
@@ -49,7 +56,7 @@ describe("wrapFetch", () => {
     await fetch("http://mailer.test/send", { method: "POST" });
     await provider.forceFlush();
     const span = memory.getFinishedSpans().find((s) => s.name === "http.post");
-    expect(span!.status.code).toBe(2);
+    expect(span!.status.code).toBe(SpanStatusCode.ERROR);
   });
 
   test("records exceptions and rethrows", async () => {
@@ -58,6 +65,6 @@ describe("wrapFetch", () => {
     await expect(fetch("http://mailer.test/")).rejects.toThrow("down");
     await provider.forceFlush();
     const span = memory.getFinishedSpans().find((s) => s.name === "http.get");
-    expect(span!.status.code).toBe(2);
+    expect(span!.status.code).toBe(SpanStatusCode.ERROR);
   });
 });

@@ -1,9 +1,19 @@
-import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  test,
+} from "bun:test";
 import * as openpgp from "openpgp";
 
 import { ErrorCode } from "../src/lib/errors";
 import { RootsCache } from "../src/lib/roots";
 import { Teller } from "../src/lib/teller";
+
+const originalFetch = global.fetch;
 
 const SOURCE = {
   tellerUrl: "http://test-teller",
@@ -39,6 +49,10 @@ let tellerMethods: (string | undefined)[];
 let rootsCalls: number;
 let armoredKey: string;
 let publicKey: string;
+
+afterAll(() => {
+  global.fetch = originalFetch;
+});
 
 beforeAll(async () => {
   const keypair = await openpgp.generateKey({
@@ -93,7 +107,7 @@ describe("Teller.claim", () => {
       new Response(JSON.stringify({ addr: ADDR, proof: ["zz"] }), {
         status: 200,
       });
-    expect(Teller.claim(SOURCE)).rejects.toThrow();
+    await expect(Teller.claim(SOURCE)).rejects.toThrow();
   });
 
   test("throws when the claim never verifies", async () => {
