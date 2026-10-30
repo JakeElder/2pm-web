@@ -4,7 +4,7 @@ import { runtimeConfig } from "./runtime-config";
 import { render, templates } from "./templates";
 
 // Mirrors the mail-lane runtime key's literal union; drift fails loudly at send.
-type Lane = "mailpace" | "king";
+type Lane = "mailpace" | "king" | "maileroo";
 
 /**
  * Pure transport to the infra-mail-producer.

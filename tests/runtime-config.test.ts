@@ -37,6 +37,9 @@ describe("runtime config keys", () => {
         "mail-lane": "king",
       }),
     );
+
+    adapter.set("mail-lane", '"maileroo"');
+    await eventually(() => expect(client.get("mail-lane")).toBe("maileroo"));
     await client.close();
   });
 });

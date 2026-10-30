@@ -39,7 +39,7 @@ let rendered: { code: string }[];
 let sends: { url: string; init: RequestInit }[];
 let sendRes: () => Response;
 let updateError: Error | null;
-let lane: "mailpace" | "king";
+let lane: "mailpace" | "king" | "maileroo";
 
 mock.module("../src/lib/config", () => ({
   config: configWith({
@@ -209,12 +209,14 @@ describe("Verification.requestCode", () => {
     expect(body.html).toContain(rendered[0].code);
   });
 
-  test("uses the configured mail lane", async () => {
-    lane = "king";
-    await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
-    const body = JSON.parse(sends[0].init.body as string);
-    expect(body.lane).toBe("king");
-  });
+  for (const configuredLane of ["king", "maileroo"] as const) {
+    test(`uses the configured ${configuredLane} mail lane`, async () => {
+      lane = configuredLane;
+      await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
+      const body = JSON.parse(sends[0].init.body as string);
+      expect(body.lane).toBe(configuredLane);
+    });
+  }
 
   test("marks the send failed and rethrows when the send fails", async () => {
     sendRes = () => new Response("boom", { status: 500 });
