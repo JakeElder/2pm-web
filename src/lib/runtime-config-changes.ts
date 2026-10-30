@@ -1,0 +1,51 @@
+import type {
+  RuntimeConfigClient,
+  RuntimeConfigKeyDefinitions,
+} from "@infra/runtime-config";
+import { structuredPatch } from "diff";
+
+const serialize = (value: unknown): string =>
+  `${JSON.stringify(value, null, 2) ?? String(value)}\n`;
+
+export const createRuntimeConfigDiff = (
+  previousValue: unknown,
+  value: unknown,
+): string =>
+  structuredPatch(
+    "previous",
+    "current",
+    serialize(previousValue),
+    serialize(value),
+    "",
+    "",
+    { context: 3 },
+  )
+    .hunks.flatMap((hunk) => hunk.lines)
+    .join("\n");
+
+export const watchRuntimeConfigChanges = <
+  Definitions extends RuntimeConfigKeyDefinitions,
+>(
+  runtime: RuntimeConfigClient<Definitions>,
+  watcher: (change: {
+    previousValue: unknown;
+    value: unknown;
+    diff: string;
+  }) => void,
+): void => {
+  const keys = Object.keys(runtime.get()) as (keyof Definitions)[];
+  for (const key of keys) {
+    runtime.watch(key, ({ previousValue }) => {
+      if (previousValue === undefined) {
+        return;
+      }
+      const value = runtime.get();
+      const previousSnapshot = { ...value, [key]: previousValue };
+      watcher({
+        previousValue: previousSnapshot,
+        value,
+        diff: createRuntimeConfigDiff(previousSnapshot, value),
+      });
+    });
+  }
+};

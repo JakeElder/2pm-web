@@ -36,6 +36,7 @@ COPY src/instrument.ts ./src/instrument.ts
 COPY src/lib/config.ts ./src/lib/config.ts
 COPY src/lib/env.ts ./src/lib/env.ts
 COPY src/lib/runtime-config.ts ./src/lib/runtime-config.ts
+COPY src/lib/runtime-config-changes.ts ./src/lib/runtime-config-changes.ts
 COPY src/lib/runtime-config-keys.ts ./src/lib/runtime-config-keys.ts
 COPY src/lib/events.ts ./src/lib/events.ts
 COPY src/lib/log.ts ./src/lib/log.ts

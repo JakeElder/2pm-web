@@ -15,6 +15,7 @@ import { buildEnvReport } from "./lib/env";
 import { Logger } from "./lib/log";
 import { wrapFetch } from "./lib/otel";
 import { runtimeConfig } from "./lib/runtime-config";
+import { watchRuntimeConfigChanges } from "./lib/runtime-config-changes";
 
 let sdk: NodeSDK | undefined;
 if (config.OTEL_ENABLED) {
@@ -82,6 +83,9 @@ process.once("SIGTERM", () => {
 await runtimeConfig.start();
 Logger.event("runtime.config.initialized", {
   values: runtimeConfig.get(),
+});
+watchRuntimeConfigChanges(runtimeConfig, ({ diff }) => {
+  Logger.event("runtime.config.changed", { diff });
 });
 
 const report = buildEnvReport();

@@ -80,6 +80,11 @@ export const EVENTS = {
     message: "runtime config initialized",
     payload: {} as { values: Record<string, unknown> },
   },
+  "runtime.config.changed": {
+    level: "info",
+    message: "runtime config changed",
+    payload: {} as { diff: string },
+  },
   "server.request.failed": {
     level: "error",
     message: "request failed",
