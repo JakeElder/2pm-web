@@ -23,10 +23,12 @@ type OnCodeSubmit = (values: CodeFormValues) => Promise<void>;
 const EmailForm = ({
   state,
   address,
+  verified,
   onSubmit,
 }: {
   state: CollectorState;
   address: string;
+  verified: boolean;
   onSubmit: OnEmailSubmit;
 }) => {
   const { register, handleSubmit, reset } = useForm<EmailFormValues>({
@@ -53,7 +55,7 @@ const EmailForm = ({
       </button>
       {state !== "idle" && (
         <span role="status" data-testid="email-status">
-          {sending ? "sending" : state}
+          {verified ? "verified ✓" : sending ? "sending" : state}
         </span>
       )}
     </form>
@@ -203,14 +205,20 @@ export const EmailCollector = ({
       data-state={state}
       data-verification-state={verificationState}
     >
-      <EmailForm state={state} address={address} onSubmit={onSubmit} />
-      {(state === "sent" || state === "delivered") && (
-        <VerificationForm
-          state={verificationState}
-          onSubmit={onVerify}
-          onRequestCode={() => onSubmit({ email: address })}
-        />
-      )}
+      <EmailForm
+        state={state}
+        address={address}
+        verified={verificationState === "valid"}
+        onSubmit={onSubmit}
+      />
+      {(state === "sent" || state === "delivered") &&
+        verificationState !== "valid" && (
+          <VerificationForm
+            state={verificationState}
+            onSubmit={onVerify}
+            onRequestCode={() => onSubmit({ email: address })}
+          />
+        )}
     </div>
   );
 };
