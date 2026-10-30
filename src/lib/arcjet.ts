@@ -15,6 +15,10 @@ import { tracer } from "./otel";
 
 export type ArcjetClient = ReturnType<typeof arcjet>;
 
+export type ArcjetOutcome =
+  | { status: "disabled" | "allowed" | "error" }
+  | { status: "denied"; decision: ArcjetDecision };
+
 const asNodeRequest = (req: Request): ArcjetNodeRequest => {
   const headers = Object.fromEntries(req.headers);
   delete headers.authorization;
@@ -147,9 +151,9 @@ export const protectRequest = async (
   req: Request,
   operation: AbuseProtectionOperation,
   props?: { email: string },
-): Promise<ArcjetDecision | null> => {
+): Promise<ArcjetOutcome> => {
   if (!client) {
-    return null;
+    return { status: "disabled" };
   }
   let ip: ClientIpDetails | undefined;
   try {
@@ -159,15 +163,15 @@ export const protectRequest = async (
       client.protect(request, props),
     );
     if (decision.isErrored()) {
-      return null;
+      return { status: "error" };
     }
     if (!decision.isDenied()) {
       logEvaluation(operation, decision, ip);
-      return null;
+      return { status: "allowed" };
     }
-    return decision;
+    return { status: "denied", decision };
   } catch (err) {
     logFailure(operation, err, ip);
-    return null;
+    return { status: "error" };
   }
 };

@@ -13,20 +13,6 @@ import { Logger } from "./log";
 import { tracer } from "./otel";
 
 export const logFailure = (err: unknown): void => {
-  if (err instanceof AppError && err.code === ErrorCode.CAP_VERIFY_FAILED) {
-    Logger.abuseProtectionFailed({
-      operation:
-        err.context.operation === "api.rx-claims"
-          ? "api.rx-claims"
-          : "email-addresses.request-code",
-      provider: "cap",
-      outcome: "failed_closed",
-      err: err.message,
-      code: err.code,
-      ...err.context,
-    });
-    return;
-  }
   if (err instanceof AppError) {
     const definition = ERRORS[err.code as ErrorCode];
     Logger.event(definition.event, {
@@ -57,7 +43,11 @@ export const withFailureBoundary = <T>(
 ): Promise<T | Response> =>
   tracer.startActiveSpan(name, options, async (span) => {
     try {
-      return await work(span);
+      const result = await work(span);
+      if (result instanceof Response && result.status >= 500) {
+        span.setStatus({ code: SpanStatusCode.ERROR });
+      }
+      return result;
     } catch (err) {
       span.recordException(err as Error);
       span.setStatus({ code: SpanStatusCode.ERROR });

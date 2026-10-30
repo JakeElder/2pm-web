@@ -1,7 +1,7 @@
 import { Value } from "@sinclair/typebox/value";
 import { parse } from "hono/utils/cookie";
 
-import { Cap } from "../../lib/cap";
+import { CapProtection } from "../../lib/cap-protection";
 import { db } from "../../lib/db";
 import { EmailProtection } from "../../lib/email-protection";
 import { withFailureBoundary } from "../../lib/failure";
@@ -19,9 +19,12 @@ export const POST = async (req: Request) => {
     const capToken = Value.Check(CreateEmailRequest, body)
       ? body.capToken
       : undefined;
-    if (!(await Cap.verify(capToken, "email-addresses.request-code"))) {
-      Logger.event("email.submission.rejected", { reason: "cap_invalid" });
-      return new Response("cap verification failed", { status: 400 });
+    const capResponse = await CapProtection.check(
+      capToken,
+      "email-addresses.request-code",
+    );
+    if (capResponse) {
+      return capResponse;
     }
     const protectedResponse = await EmailProtection.checkSubmission(
       req,

@@ -153,7 +153,9 @@ describe("POST /email-addresses", () => {
     ]) {
       const res = await post(body);
       expect(res.status).toBe(400);
-      expect(await res.text()).toBe("cap verification failed");
+      expect(await res.text()).toBe(
+        t("failure.response.cap-verification-failed"),
+      );
     }
     expect(calls).toHaveLength(0);
     expect(capCalls).toEqual([undefined, undefined, undefined]);

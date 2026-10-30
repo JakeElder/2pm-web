@@ -23,8 +23,8 @@ const claimProtection = config.ARCJET_KEY
         slidingWindow({
           mode,
           characteristics: ["ip.src"],
-          interval: 600,
-          max: 5,
+          interval: 60,
+          max: 10,
         }),
       ],
     })
@@ -32,14 +32,11 @@ const claimProtection = config.ARCJET_KEY
 
 export class RxClaimProtection {
   static async check(req: Request): Promise<Response | null> {
-    const decision = await protectRequest(
-      claimProtection,
-      req,
-      "api.rx-claims",
-    );
-    if (!decision) {
+    const outcome = await protectRequest(claimProtection, req, "api.rx-claims");
+    if (outcome.status !== "denied") {
       return null;
     }
+    const decision = outcome.decision;
     if (decision.reason.isRateLimit()) {
       Logger.event("rx.claim.rejected", {
         reason: "arcjet_rate_limited",

@@ -1,4 +1,4 @@
-import { Cap } from "../../../lib/cap";
+import { CapProtection } from "../../../lib/cap-protection";
 import { config } from "../../../lib/config";
 import { RxClaimProtection } from "../../../lib/rx-claim-protection";
 import { handleRxClaimRequest } from "../../../lib/rx-claim-request";
@@ -11,7 +11,7 @@ export const POST = async (req: Request) =>
       rootsUrl: config.SCTK_VERIFY_ROOT_JSON_URL,
       rootsPat: config.SCTK_VERIFY_GITHUB_PAT,
     },
-    verifyCap: Cap.verify,
+    checkCap: CapProtection.check,
     protect: RxClaimProtection.check,
     claim: (source) =>
       Teller.claimSigned(

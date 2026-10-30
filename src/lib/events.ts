@@ -4,6 +4,10 @@ export type AbuseProtectionOperation =
   | "api.rx-claims"
   | "email-addresses.request-code"
   | "email-addresses.verify-code";
+export type CapOperation = Exclude<
+  AbuseProtectionOperation,
+  "email-addresses.verify-code"
+>;
 export type AbuseProtectionErrorStage =
   "fingerprint" | "local_rule" | "remote_decision";
 export type AbuseProtectionErrorReason =

@@ -9,6 +9,22 @@ import {
 
 export const tracer: Tracer = trace.getTracer("2pm-web");
 
+export const withOperationSpan = <T>(
+  name: string,
+  work: () => Promise<T>,
+): Promise<T> =>
+  tracer.startActiveSpan(name, { kind: SpanKind.INTERNAL }, async (span) => {
+    try {
+      return await work();
+    } catch (err) {
+      span.recordException(err as Error);
+      span.setStatus({ code: SpanStatusCode.ERROR });
+      throw err;
+    } finally {
+      span.end();
+    }
+  });
+
 export const wrapFetch = (): void => {
   const original = globalThis.fetch;
   globalThis.fetch = (async (
