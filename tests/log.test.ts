@@ -100,7 +100,7 @@ test("abuse evaluation logging is independent of the global log level", () => {
       outcome: "allowed",
     });
     Logger.abuseProtectionFailed({
-      operation: "email-addresses.verify-code",
+      operation: "email-addresses.request-code",
       provider: "arcjet",
       outcome: "failed_open",
       err: "decision_error",

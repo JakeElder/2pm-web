@@ -32,6 +32,7 @@ const emailStatusKeys = {
 const verificationStatusKeys = {
   checking: "verification-form.status.checking",
   incorrect: "verification-form.status.incorrect",
+  locked: "verification-form.status.locked",
   valid: "verification-form.status.valid",
 } as const satisfies Record<Exclude<ClientVerificationState, "idle">, string>;
 
@@ -79,15 +80,18 @@ const EmailForm = ({
 const VerificationForm = ({
   state,
   onSubmit,
+  onRequestCode,
 }: {
   state: ClientVerificationState;
   onSubmit: OnCodeSubmit;
+  onRequestCode: () => Promise<void>;
 }) => {
   const { t } = useTranslation();
   const { register, handleSubmit } = useForm<CodeFormValues>({
     resolver: typeboxResolver(VerifyEmail),
   });
-  const disabled = state === "checking" || state === "valid";
+  const disabled =
+    state === "checking" || state === "valid" || state === "locked";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
@@ -105,6 +109,15 @@ const VerificationForm = ({
       >
         {t("email-form.action.submit")}
       </button>
+      {state === "locked" && (
+        <button
+          type="button"
+          data-testid="verification-new-code"
+          onClick={() => void onRequestCode()}
+        >
+          {t("verification-form.action.request-new-code")}
+        </button>
+      )}
       {state !== "idle" && (
         <span role="status" data-testid="verification-status">
           {t(verificationStatusKeys[state])}
@@ -208,7 +221,11 @@ export const EmailCollector = ({
     >
       <EmailForm state={state} address={address} onSubmit={onSubmit} />
       {(state === "sent" || state === "delivered") && (
-        <VerificationForm state={verificationState} onSubmit={onVerify} />
+        <VerificationForm
+          state={verificationState}
+          onSubmit={onVerify}
+          onRequestCode={() => onSubmit({ email: address })}
+        />
       )}
     </div>
   );

@@ -2,18 +2,17 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { AppError, ErrorCode } from "../src/lib/errors";
 import { t } from "../src/lib/i18n/t";
+import type { VerificationResult } from "../src/lib/schemas";
 import { expectLog, makeLogger } from "./mocks/log";
 
 let calls: { sessionId: string; address: string }[];
 let checkCalls: { sessionId: string; code: string }[];
-let checkResult: "incorrect" | "valid";
+let checkResult: VerificationResult;
 let capCalls: unknown[];
 let submissionProtectionCalls: { req: Request; email: string }[];
-let verificationProtectionCalls: Request[];
 let impl: () => Promise<void>;
 let capImpl: (token: unknown) => Promise<boolean>;
 let submissionProtectionImpl: () => Promise<Response | null>;
-let verificationProtectionImpl: () => Promise<Response | null>;
 let sessionError: unknown;
 
 const { Logger, logs } = makeLogger();
@@ -34,10 +33,6 @@ mock.module("../src/lib/email-protection", () => ({
     ): Promise<Response | null> {
       submissionProtectionCalls.push({ req, email });
       return submissionProtectionImpl();
-    }
-    static async checkVerification(req: Request): Promise<Response | null> {
-      verificationProtectionCalls.push(req);
-      return verificationProtectionImpl();
     }
   },
 }));
@@ -69,7 +64,7 @@ mock.module("../src/lib/verification", () => ({
       _db: unknown,
       sessionId: string,
       code: string,
-    ): Promise<"incorrect" | "valid"> {
+    ): Promise<VerificationResult> {
       checkCalls.push({ sessionId, code });
       return checkResult;
     }
@@ -110,11 +105,9 @@ describe("POST /email-addresses", () => {
     checkResult = "valid";
     capCalls = [];
     submissionProtectionCalls = [];
-    verificationProtectionCalls = [];
     impl = () => Promise.resolve();
     capImpl = (token) => Promise.resolve(token === CAP_TOKEN);
     submissionProtectionImpl = () => Promise.resolve(null);
-    verificationProtectionImpl = () => Promise.resolve(null);
     sessionError = undefined;
     logs.length = 0;
   });
@@ -176,7 +169,8 @@ describe("POST /email-addresses", () => {
     expect(calls).toHaveLength(0);
     expect(logs.map((entry) => entry.fields)).toEqual(
       Array(3).fill(
-        expectLog("email.submission.rejected", { reason: "cap_invalid" }).fields,
+        expectLog("email.submission.rejected", { reason: "cap_invalid" })
+          .fields,
       ),
     );
   });
@@ -276,8 +270,6 @@ describe("POST /email-addresses/verify", () => {
   beforeEach(() => {
     checkCalls = [];
     checkResult = "valid";
-    verificationProtectionCalls = [];
-    verificationProtectionImpl = () => Promise.resolve(null);
   });
 
   test("returns the code check result", async () => {
@@ -290,17 +282,11 @@ describe("POST /email-addresses/verify", () => {
     const incorrect = await postCode({ code: "654321" });
     expect(incorrect.status).toBe(200);
     expect(await incorrect.json()).toEqual({ state: "incorrect" });
-    expect(verificationProtectionCalls).toHaveLength(2);
-  });
-
-  test("returns an Arcjet rate limit without checking the code", async () => {
-    verificationProtectionImpl = () =>
-      Promise.resolve(new Response("too many requests", { status: 429 }));
-    const res = await postCode({ code: "123456" });
-    expect(res.status).toBe(429);
-    expect(await res.text()).toBe("too many requests");
-    expect(verificationProtectionCalls).toHaveLength(1);
-    expect(checkCalls).toHaveLength(0);
+    checkResult = "locked";
+    const locked = await postCode({ code: "123456" });
+    expect(locked.status).toBe(200);
+    expect(await locked.json()).toEqual({ state: "locked" });
+    expect(checkCalls).toHaveLength(3);
   });
 
   test("rejects malformed codes without checking", async () => {
@@ -310,6 +296,5 @@ describe("POST /email-addresses/verify", () => {
     expect((await postCode({})).status).toBe(400);
     expect((await postCode("not json")).status).toBe(400);
     expect(checkCalls).toHaveLength(0);
-    expect(verificationProtectionCalls).toHaveLength(0);
   });
 });

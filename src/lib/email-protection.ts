@@ -1,8 +1,4 @@
-import arcjet, {
-  type ArcjetMode,
-  protectSignup,
-  slidingWindow,
-} from "@arcjet/node";
+import arcjet, { type ArcjetMode, protectSignup } from "@arcjet/node";
 
 import { protectRequest } from "./arcjet";
 import { config } from "./config";
@@ -38,21 +34,6 @@ const submissionProtection = config.ARCJET_KEY
     })
   : undefined;
 
-const verificationProtection = config.ARCJET_KEY
-  ? arcjet({
-      key: config.ARCJET_KEY,
-      proxies,
-      rules: [
-        slidingWindow({
-          mode,
-          characteristics: ["ip.src"],
-          interval: 600,
-          max: 10,
-        }),
-      ],
-    })
-  : undefined;
-
 export class EmailProtection {
   static async checkSubmission(
     req: Request,
@@ -82,27 +63,5 @@ export class EmailProtection {
     }
     Logger.event("email.submission.rejected", { reason: "arcjet_bot" });
     return new Response("submission rejected", { status: 403 });
-  }
-
-  static async checkVerification(req: Request): Promise<Response | null> {
-    const outcome = await protectRequest(
-      verificationProtection,
-      req,
-      "email-addresses.verify-code",
-    );
-    if (outcome.status !== "denied") {
-      return null;
-    }
-    const decision = outcome.decision;
-    if (decision.reason.isRateLimit()) {
-      Logger.event("email.verification.rejected", {
-        reason: "arcjet_rate_limited",
-      });
-      return new Response("too many requests", { status: 429 });
-    }
-    Logger.event("email.verification.rejected", {
-      reason: "arcjet_denied",
-    });
-    return new Response("verification rejected", { status: 403 });
   }
 }

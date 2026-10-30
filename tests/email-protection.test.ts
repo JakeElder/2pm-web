@@ -59,7 +59,6 @@ const protectCalls: {
   props: unknown;
 }[] = [];
 let submissionImpl: () => Promise<Decision>;
-let verificationImpl: () => Promise<Decision>;
 let claimImpl: () => Promise<Decision>;
 let ipDetails: { provenance: string; verified: boolean };
 
@@ -73,10 +72,7 @@ mock.module("@arcjet/node", () => ({
       clientIpDetails: () => ipDetails,
       protect: async (request: unknown, props?: unknown) => {
         protectCalls.push({ client, request, props });
-        if (client === 0) {
-          return submissionImpl();
-        }
-        return client === 1 ? verificationImpl() : claimImpl();
+        return client === 0 ? submissionImpl() : claimImpl();
       },
     };
   },
@@ -107,15 +103,14 @@ describe("POST protection", () => {
   beforeEach(() => {
     protectCalls.length = 0;
     submissionImpl = () => Promise.resolve(decision());
-    verificationImpl = () => Promise.resolve(decision());
     claimImpl = () => Promise.resolve(decision());
     logs.length = 0;
     ipDetails = { provenance: "trusted-proxy", verified: true };
     memory.reset();
   });
 
-  test("configures submission, verification, and claim protection", () => {
-    expect(clientOptions).toHaveLength(3);
+  test("configures submission and claim protection", () => {
+    expect(clientOptions).toHaveLength(2);
     expect(clientOptions[0].proxies).toEqual(["10.0.0.0/8", "192.168.0.0/16"]);
     expect(clientOptions[0].rules[0]).toEqual({
       kind: "signup",
@@ -133,16 +128,7 @@ describe("POST protection", () => {
         },
       },
     });
-    expect(clientOptions[1].rules[0]).toEqual({
-      kind: "rateLimit",
-      options: {
-        mode: "LIVE",
-        characteristics: ["ip.src"],
-        interval: 600,
-        max: 10,
-      },
-    });
-    expect(clientOptions[2].rules).toEqual([
+    expect(clientOptions[1].rules).toEqual([
       { kind: "bot", options: { mode: "LIVE", allow: [] } },
       {
         kind: "rateLimit",
@@ -265,21 +251,6 @@ describe("POST protection", () => {
     expect(JSON.stringify(logs)).not.toContain("jake@2pm.io");
   });
 
-  test("rate limits code verification before returning a result", async () => {
-    verificationImpl = () =>
-      Promise.resolve(decision({ denied: true, reason: "rateLimit" }));
-    const res = await EmailProtection.checkVerification(request());
-    expect(res?.status).toBe(429);
-    expect(protectCalls[0].client).toBe(1);
-    expect(logs).toEqual([
-      expect.objectContaining(
-        expectLog("email.verification.rejected", {
-          reason: "arcjet_rate_limited",
-        }),
-      ),
-    ]);
-  });
-
   test("maps claim bot and rate-limit denials", async () => {
     for (const item of [
       { reason: "rateLimit", status: 429, event: "arcjet_rate_limited" },
@@ -289,7 +260,7 @@ describe("POST protection", () => {
         Promise.resolve(decision({ denied: true, reason: item.reason }));
       const res = await RxClaimProtection.check(request());
       expect(res?.status).toBe(item.status);
-      expect(protectCalls.at(-1)?.client).toBe(2);
+      expect(protectCalls.at(-1)?.client).toBe(1);
       expect(logs.at(-1)).toEqual(
         expect.objectContaining(
           expectLog("rx.claim.rejected", { reason: item.event }),
@@ -303,8 +274,8 @@ describe("POST protection", () => {
     expect(
       await EmailProtection.checkSubmission(request(), "jake@2pm.io"),
     ).toBeNull();
-    verificationImpl = () => Promise.reject(new Error("unavailable"));
-    expect(await EmailProtection.checkVerification(request())).toBeNull();
+    claimImpl = () => Promise.reject(new Error("unavailable"));
+    expect(await RxClaimProtection.check(request())).toBeNull();
     expect(logs).toEqual([
       expect.objectContaining(
         expectLog("abuse.protection.failed", {
@@ -321,7 +292,7 @@ describe("POST protection", () => {
       ),
       expect.objectContaining(
         expectLog("abuse.protection.failed", {
-          operation: "email-addresses.verify-code",
+          operation: "api.rx-claims",
           provider: "arcjet",
           outcome: "failed_open",
           err: "Error",

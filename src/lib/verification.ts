@@ -7,7 +7,7 @@ import { emailAddresses, emails, verificationEmails } from "./db/schema";
 import { Email } from "./email";
 import { EmailDelivery } from "./email-delivery";
 import { AppError, databaseError, ErrorCode } from "./errors";
-import type { VerificationResult } from "./schemas";
+import { VERIFICATION_MAX_ATTEMPTS, type VerificationResult } from "./schemas";
 
 export class Verification {
   static readonly CODE_TTL_MS = 10 * 60 * 1000;
@@ -111,6 +111,10 @@ export class Verification {
           return "incorrect";
         }
 
+        if (row.attempts >= VERIFICATION_MAX_ATTEMPTS) {
+          return "locked";
+        }
+
         const expected = Buffer.from(row.codeHash);
         const presented = Buffer.from(Verification.hashCode(code));
         const matches =
@@ -118,11 +122,12 @@ export class Verification {
           timingSafeEqual(expected, presented);
         const now = new Date();
         if (!matches || row.consumedAt || row.expiresAt <= now) {
+          const attempts = row.attempts + 1;
           await tx
             .update(verificationEmails)
-            .set({ attempts: row.attempts + 1 })
+            .set({ attempts })
             .where(eq(verificationEmails.id, row.id));
-          return "incorrect";
+          return attempts >= VERIFICATION_MAX_ATTEMPTS ? "locked" : "incorrect";
         }
 
         await tx

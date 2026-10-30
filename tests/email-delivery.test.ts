@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 
 import type { Db } from "../src/lib/db";
 import { EmailDelivery } from "../src/lib/email-delivery";
+import { VERIFICATION_MAX_ATTEMPTS } from "../src/lib/schemas";
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
@@ -187,6 +188,19 @@ describe("EmailDelivery.latestForSession", () => {
       (await EmailDelivery.latestForSession(fakeDb, SESSION_ID))
         ?.verificationState,
     ).toBe("incorrect");
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sent",
+        attempts: VERIFICATION_MAX_ATTEMPTS,
+        consumedAt: null,
+      },
+    ];
+    expect(
+      (await EmailDelivery.latestForSession(fakeDb, SESSION_ID))
+        ?.verificationState,
+    ).toBe("locked");
     snapshotRows = [
       {
         id: EMAIL_ID,

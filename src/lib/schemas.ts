@@ -17,7 +17,9 @@ export const VerifyEmail = Type.Object({
   code: Type.String({ pattern: "^[0-9]{6}$" }),
 });
 
-export type VerificationResult = "incorrect" | "valid";
+export const VERIFICATION_MAX_ATTEMPTS = 10;
+
+export type VerificationResult = "incorrect" | "locked" | "valid";
 export type VerificationState = "idle" | VerificationResult;
 
 export const EmailEvent = Type.Object({

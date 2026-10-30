@@ -3,11 +3,12 @@ import { createServer } from "node:http";
 import { expect, test } from "@playwright/test";
 
 import messages from "../src/lib/i18n/messages/en.json";
+import { VERIFICATION_MAX_ATTEMPTS } from "../src/lib/schemas";
 import { EMAIL_EVENTS_PORT, PRODUCER_PORT } from "./constants";
 
 const copy = messages as Record<string, string>;
 
-test("email delivery and code verification survive refreshes", async ({
+test("email delivery, attempt locking, and code recovery survive refreshes", async ({
   page,
   request,
 }) => {
@@ -30,6 +31,13 @@ test("email delivery and code verification survive refreshes", async ({
       captureProducer = resolve;
     },
   );
+  let captureSecondProducer!: (body: { tag: unknown; html: unknown }) => void;
+  const secondProducerRequest = new Promise<{ tag: unknown; html: unknown }>(
+    (resolve) => {
+      captureSecondProducer = resolve;
+    },
+  );
+  let producerRequestCount = 0;
   const producer = createServer((req, res) => {
     if (req.method !== "POST" || req.url !== "/send") {
       res.writeHead(404).end();
@@ -42,7 +50,13 @@ test("email delivery and code verification survive refreshes", async ({
     });
     req.on("end", () => {
       try {
-        captureProducer(JSON.parse(body) as { tag: unknown; html: unknown });
+        const payload = JSON.parse(body) as { tag: unknown; html: unknown };
+        if (producerRequestCount === 0) {
+          captureProducer(payload);
+        } else {
+          captureSecondProducer(payload);
+        }
+        producerRequestCount += 1;
       } catch {
         res.writeHead(400).end();
         return;
@@ -179,7 +193,51 @@ test("email delivery and code verification survive refreshes", async ({
     );
     await expect(codeInput).toBeEnabled();
 
-    await codeInput.fill(code);
+    for (let attempt = 1; attempt < VERIFICATION_MAX_ATTEMPTS; attempt++) {
+      const verificationResponse = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/email-addresses/verify" &&
+          response.request().method() === "POST",
+      );
+      await codeInput.fill(incorrect);
+      await codeSubmit.click();
+      expect((await verificationResponse).status()).toBe(200);
+      await expect(verificationStatus).toHaveText(
+        attempt === VERIFICATION_MAX_ATTEMPTS - 1
+          ? copy["verification-form.status.locked"]
+          : copy["verification-form.status.incorrect"],
+      );
+    }
+    const newCode = page.getByTestId("verification-new-code");
+    await expect(newCode).toBeVisible();
+    await expect(codeInput).toBeDisabled();
+    await expect(codeSubmit).toBeDisabled();
+
+    await page.reload();
+    await expect(verificationStatus).toHaveText(
+      copy["verification-form.status.locked"],
+    );
+    await expect(newCode).toBeVisible();
+
+    const newSubmissionResponse = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/email-addresses" &&
+        response.request().method() === "POST",
+    );
+    await newCode.click();
+    expect((await newSubmissionResponse).status()).toBe(202);
+    const second = await secondProducerRequest;
+    if (typeof second.html !== "string") {
+      throw new Error("Producer request did not include the recovery email");
+    }
+    const recoveredCode = second.html.match(/>([0-9]{6})</)?.[1];
+    if (!recoveredCode) {
+      throw new Error("Recovery email did not include a code");
+    }
+    await expect(collector).toHaveAttribute("data-state", "sent");
+    await expect(codeInput).toBeEnabled();
+
+    await codeInput.fill(recoveredCode);
     await codeSubmit.click();
     await expect(verificationStatus).toHaveText(
       copy["verification-form.status.valid"],
