@@ -156,7 +156,7 @@ The index page's client component claims as soon as the Cap proof is solved
 (immediately when Cap is disabled) with no button gate, and renders the
 complete JSON in a `pre`; every page load consumes one claim. `POST
 `/api/rx-claims` is per-request rather than session-backed; it POSTs to Teller and
-returns the verified signed `{addr, proof, script, sig}` response.
+returns the verified signed `{script, proof, addr, sig}` response.
 
 `Teller.claimSigned` keeps fetch -> verify -> sign in one place. External
 responses are TypeBox-decoded, the script derives from the address itself,

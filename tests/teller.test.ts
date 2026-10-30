@@ -138,6 +138,7 @@ describe("Teller.claim", () => {
 describe("Teller.claimSigned", () => {
   test("returns the verified claim plus script and signature", async () => {
     const signed = await Teller.claimSigned(SOURCE, armoredKey);
+    expect(Object.keys(signed)).toEqual(["script", "proof", "addr", "sig"]);
     expect(signed.addr).toBe(ADDR);
     expect(signed.proof).toEqual(PROOF);
     expect(signed.script).toBe(SCRIPT);

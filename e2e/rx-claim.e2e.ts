@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("claim renders automatically when Cap is disabled", async ({ page }) => {
   const claim = {
-    addr: "bc1qtest",
-    proof: ["ab".repeat(32)],
     script: "0020" + "ab".repeat(32),
+    proof: ["ab".repeat(32)],
+    addr: "bc1qtest",
     sig: "-----BEGIN PGP SIGNED MESSAGE-----",
   };
   let claimRequests = 0;
