@@ -6,11 +6,8 @@ import { expect, test } from "@playwright/test";
 import { RUNTIME_CONFIG_FILE } from "./constants";
 
 const path = RUNTIME_CONFIG_FILE;
-const write = async (enabled: boolean, lane = "mailpace") => {
-  await writeFile(
-    path,
-    JSON.stringify({ "maintenance-mode": enabled, "mail-lane": lane }),
-  );
+const write = async (enabled: boolean) => {
+  await writeFile(path, JSON.stringify({ "maintenance-mode": enabled }));
 };
 
 test("runtime config updates through the public stream", async ({ page }) => {
@@ -27,14 +24,10 @@ test("runtime config updates through the public stream", async ({ page }) => {
 
     const value = page.getByTestId("runtime-config");
     await expect(value).toHaveText(/"maintenance-mode":\s*false/);
-    await expect(value).toHaveText(/"mail-lane":\s*"mailpace"/);
     await write(true);
     await expect(value).toHaveText(/"maintenance-mode":\s*true/);
-    await write(false, "king");
+    await write(false);
     await expect(value).toHaveText(/"maintenance-mode":\s*false/);
-    await expect(value).toHaveText(/"mail-lane":\s*"king"/);
-    await write(false, "maileroo");
-    await expect(value).toHaveText(/"mail-lane":\s*"maileroo"/);
   } finally {
     await rm(path, { force: true });
   }

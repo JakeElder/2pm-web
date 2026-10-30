@@ -1,14 +1,10 @@
 import { config } from "./config";
 import { AppError, ErrorCode } from "./errors";
 import { t } from "./i18n/t";
-import { runtimeConfig } from "./runtime-config";
 import { render, templates } from "./templates";
-
-type Lane = "mailpace" | "king" | "maileroo";
 
 export class Email {
   static async send(msg: {
-    lane: Lane;
     to: string;
     subject: string;
     html: string;
@@ -47,7 +43,6 @@ export class Email {
   ): Promise<void> {
     const html = await render(templates["verification-code"], { code });
     await Email.send({
-      lane: runtimeConfig.get("mail-lane"),
       to,
       subject: t("verification-email.subject"),
       html,
