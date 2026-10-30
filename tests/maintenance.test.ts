@@ -22,6 +22,10 @@ const makeApp = () => {
     downstream += 1;
     return c.text("healthy");
   });
+  app.get("/statusz", (c) => {
+    downstream += 1;
+    return c.text("status");
+  });
   app.get("/api/runtime-config", (c) => {
     downstream += 1;
     return c.text("runtime config");
@@ -52,12 +56,15 @@ describe("maintenance middleware", () => {
     expect(requests()).toBe(0);
   });
 
-  test("keeps health checks and runtime config updates available", async () => {
+  test("keeps operational endpoints available", async () => {
     enabled = true;
     const { app } = makeApp();
     const health = await app.request("/healthz");
     expect(health.status).toBe(200);
     expect(await health.text()).toBe("healthy");
+    const status = await app.request("/statusz");
+    expect(status.status).toBe(200);
+    expect(await status.text()).toBe("status");
     const runtime = await app.request("/api/runtime-config");
     expect(runtime.status).toBe(200);
     expect(await runtime.text()).toBe("runtime config");

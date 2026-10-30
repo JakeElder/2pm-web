@@ -15,6 +15,7 @@ import { Session, type SessionVariables } from "../lib/session";
 // and rx-claims handlers resolve or omit session work in-handler.
 const OPEN_PATHS = new Set([
   "/healthz",
+  "/statusz",
   "/api/email-events",
   "/api/runtime-config",
   "/api/rx-claims",
