@@ -59,15 +59,16 @@ export class EmailProtection {
     req: Request,
     email: string,
   ): Promise<Response | null> {
-    const decision = await protectRequest(
+    const outcome = await protectRequest(
       submissionProtection,
       req,
       "email-addresses.request-code",
       { email },
     );
-    if (!decision) {
+    if (outcome.status !== "denied") {
       return null;
     }
+    const decision = outcome.decision;
     if (decision.reason.isRateLimit()) {
       Logger.event("email.submission.rejected", {
         reason: "arcjet_rate_limited",
@@ -85,14 +86,15 @@ export class EmailProtection {
   }
 
   static async checkVerification(req: Request): Promise<Response | null> {
-    const decision = await protectRequest(
+    const outcome = await protectRequest(
       verificationProtection,
       req,
       "email-addresses.verify-code",
     );
-    if (!decision) {
+    if (outcome.status !== "denied") {
       return null;
     }
+    const decision = outcome.decision;
     if (decision.reason.isRateLimit()) {
       Logger.event("email.verification.rejected", {
         reason: "arcjet_rate_limited",

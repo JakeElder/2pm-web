@@ -1,4 +1,4 @@
-import { SpanStatusCode } from "@opentelemetry/api";
+import { SpanKind, SpanStatusCode } from "@opentelemetry/api";
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { ErrorCode } from "../src/lib/errors";
@@ -197,6 +197,7 @@ describe("Cap.verify", () => {
       operation!.spanContext().spanId,
     );
     expect(client!.parentSpanContext?.spanId).toBe(cap!.spanContext().spanId);
+    expect(cap!.kind).toBe(SpanKind.INTERNAL);
     expect(cap!.attributes).toMatchObject({
       "abuse.protection.operation": "email-addresses.request-code",
       "abuse.protection.provider": "cap",

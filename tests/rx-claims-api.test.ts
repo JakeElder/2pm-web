@@ -1,4 +1,4 @@
-import { SpanKind } from "@opentelemetry/api";
+import { SpanKind, SpanStatusCode } from "@opentelemetry/api";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { AppError, ErrorCode } from "../src/lib/errors";
@@ -15,12 +15,12 @@ const SOURCE = {
 
 let capToken: unknown;
 let capOperation: unknown;
-let capResult: boolean;
-let capError: unknown;
+let capResponse: Response | null;
 let protectionCalls: Request[];
 let protectionResponse: Response | null;
 let claimCalls: unknown[];
 let claimError: unknown;
+let callOrder: string[];
 let deps: RxClaimRequestDependencies;
 
 const { Logger, logs } = makeLogger();
@@ -42,29 +42,29 @@ const post = (body: unknown) =>
 beforeEach(() => {
   capToken = undefined;
   capOperation = undefined;
-  capResult = true;
-  capError = undefined;
+  capResponse = null;
   protectionCalls = [];
   protectionResponse = null;
   claimCalls = [];
   claimError = undefined;
+  callOrder = [];
   logs.length = 0;
   memory.reset();
   deps = {
     source: SOURCE,
-    verifyCap: async (token, operation) => {
+    checkCap: async (token, operation) => {
+      callOrder.push("cap");
       capToken = token;
       capOperation = operation;
-      if (capError) {
-        throw capError;
-      }
-      return capResult;
+      return capResponse;
     },
     protect: async (req) => {
+      callOrder.push("arcjet");
       protectionCalls.push(req);
       return protectionResponse;
     },
     claim: async (source) => {
+      callOrder.push("claim");
       claimCalls.push(source);
       if (claimError) {
         throw claimError;
@@ -83,19 +83,33 @@ describe("POST /api/rx-claims", () => {
     expect(capOperation).toBe("api.rx-claims");
     expect(protectionCalls).toHaveLength(1);
     expect(claimCalls).toEqual([SOURCE]);
+    expect(callOrder).toEqual(["cap", "arcjet", "claim"]);
     expect(logs).toEqual([
       expectLog("rx.claim.issued", { proofDigests: CLAIM.proof.length }),
     ]);
-    const span = memory
-      .getFinishedSpans()
-      .find((candidate) => candidate.name === "POST /api/rx-claims");
-    expect(span).toBeDefined();
-    expect(span?.kind).toBe(SpanKind.SERVER);
-    expect(span?.attributes).toMatchObject({
+    const spans = memory.getFinishedSpans();
+    const server = spans.find(
+      (candidate) => candidate.name === "POST /api/rx-claims",
+    );
+    const operation = spans.find(
+      (candidate) => candidate.name === "api.rx-claims",
+    );
+    const issue = spans.find(
+      (candidate) => candidate.name === "rx.claim.issue",
+    );
+    expect(server).toBeDefined();
+    expect(server?.kind).toBe(SpanKind.SERVER);
+    expect(server?.attributes).toMatchObject({
       "http.request.method": "POST",
       "http.route": "/api/rx-claims",
       "http.response.status_code": 200,
     });
+    expect(operation?.parentSpanContext?.spanId).toBe(
+      server?.spanContext().spanId,
+    );
+    expect(issue?.parentSpanContext?.spanId).toBe(
+      operation?.spanContext().spanId,
+    );
   });
 
   test("rejects malformed requests before provider work", async () => {
@@ -107,48 +121,37 @@ describe("POST /api/rx-claims", () => {
     expect(claimCalls).toHaveLength(0);
   });
 
-  test("rejects an invalid Cap token before Arcjet or Teller", async () => {
-    capResult = false;
+  test("returns a Cap rejection before Arcjet or Teller", async () => {
+    capResponse = new Response("cap verification failed", { status: 400 });
     const res = await post({ capToken: "bad-token" });
     expect(res.status).toBe(400);
     expect(protectionCalls).toHaveLength(0);
     expect(claimCalls).toHaveLength(0);
-    expect(logs).toEqual([
-      expectLog("rx.claim.rejected", { reason: "cap_invalid" }),
-    ]);
+    expect(callOrder).toEqual(["cap"]);
+    expect(logs).toEqual([]);
+  });
+
+  test("marks a Cap gate 502 on the operation and server spans", async () => {
+    capResponse = new Response("verification failed", { status: 502 });
+    const res = await post({ capToken: "cap-token" });
+    expect(res.status).toBe(502);
+    const spans = memory.getFinishedSpans();
+    const server = spans.find(
+      (candidate) => candidate.name === "POST /api/rx-claims",
+    );
+    const operation = spans.find(
+      (candidate) => candidate.name === "api.rx-claims",
+    );
+    expect(server?.status.code).toBe(SpanStatusCode.ERROR);
+    expect(operation?.status.code).toBe(SpanStatusCode.ERROR);
+    expect(protectionCalls).toHaveLength(0);
+    expect(claimCalls).toHaveLength(0);
   });
 
   test("returns Arcjet denials without consuming a claim", async () => {
     protectionResponse = new Response("too many requests", { status: 429 });
     const res = await post({});
     expect(res.status).toBe(429);
-    expect(claimCalls).toHaveLength(0);
-  });
-
-  test("keeps claim operation on Cap provider failures", async () => {
-    capError = new AppError(ErrorCode.CAP_VERIFY_FAILED, {
-      operation: "api.rx-claims",
-      url: "http://cap/siteverify",
-      status: 502,
-    });
-    const res = await post({ capToken: "cap-token" });
-    expect(res.status).toBe(502);
-    expect(logs).toEqual([
-      expectLog(
-        "abuse.protection.failed",
-        {
-          operation: "api.rx-claims",
-          provider: "cap",
-          outcome: "failed_closed",
-          err: "CAP_VERIFY_FAILED",
-          code: "CAP_VERIFY_FAILED",
-          url: "http://cap/siteverify",
-          status: 502,
-        },
-        "error",
-      ),
-    ]);
-    expect(protectionCalls).toHaveLength(0);
     expect(claimCalls).toHaveLength(0);
   });
 

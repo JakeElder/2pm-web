@@ -327,15 +327,18 @@ Resources include `service.name`, `deployment.environment.name` from
 OpenObserve renders dotted fields with underscores. A successful email
 submission has the span shape `POST /email-addresses` ->
 `email-addresses.request-code` -> `cap.verify` -> `http.post` for `siteverify`,
-plus `arcjet.protect` -> database and producer spans. Both protection CLIENT
-spans record duration and outcomes without secrets. Arcjet spans carry the
+plus `arcjet.protect` -> database and producer spans. Cap verification is an
+INTERNAL span around its HTTP CLIENT call; Arcjet protection is a CLIENT span.
+Both record duration and outcomes without secrets. Arcjet spans carry the
 decision id, conclusion, IP provenance, and normalized failure details; their
 error events are emitted inside the Arcjet span. Arcjet fail-open leaves span
 status `UNSET` while preserving its error attributes and warning event; Cap
-fail-closed sets `ERROR`. `POST /api/rx-claims` is the SERVER parent for its Cap,
-Arcjet, and outgoing Teller CLIENT spans. Cap does not consume the injected
-trace context; the client span is the visibility boundary. Cap browser metrics
-and pod logs remain separate from application events and traces.
+fail-closed sets `ERROR`. `POST /api/rx-claims` is the SERVER parent for
+`api.rx-claims`, which sequences Cap, Arcjet, and `rx.claim.issue`. Outgoing
+Teller and roots CLIENT spans sit under the final stage. Cap does not consume
+the injected trace context; the client span is the visibility boundary. Cap
+browser metrics and pod logs remain separate from application events and
+traces.
 
 Background resources own recovery: pool errors are logged without
 crashing, and LISTEN connections reconnect with non-throwing cleanup.

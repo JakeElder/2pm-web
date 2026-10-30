@@ -2,7 +2,7 @@ import { SpanKind, SpanStatusCode } from "@opentelemetry/api";
 
 import { config } from "./config";
 import { AppError, ErrorCode } from "./errors";
-import type { AbuseProtectionOperation } from "./events";
+import type { CapOperation } from "./events";
 import { Logger } from "./log";
 import { tracer } from "./otel";
 
@@ -25,7 +25,7 @@ const isSiteverifyResponse = (value: unknown): value is SiteverifyResponse => {
 };
 
 const providerFailure = (
-  operation: AbuseProtectionOperation,
+  operation: CapOperation,
   status?: number,
   cause?: string,
 ): AppError<"CAP_VERIFY_FAILED"> =>
@@ -44,7 +44,7 @@ export class Cap {
    */
   static async verify(
     token: unknown,
-    operation: AbuseProtectionOperation = "email-addresses.request-code",
+    operation: CapOperation = "email-addresses.request-code",
   ): Promise<boolean> {
     if (!config.EMAIL_CAP_ENABLED) {
       return true;
@@ -56,7 +56,7 @@ export class Cap {
     return tracer.startActiveSpan(
       "cap.verify",
       {
-        kind: SpanKind.CLIENT,
+        kind: SpanKind.INTERNAL,
         attributes: {
           "abuse.protection.operation": operation,
           "abuse.protection.provider": "cap",
