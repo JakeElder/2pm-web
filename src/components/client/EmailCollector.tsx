@@ -1,8 +1,9 @@
 "use client";
 
 import { typeboxResolver } from "@hookform/resolvers/typebox";
+import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 
 import type { EmailState } from "../../lib/db/schema";
 import type { Messages } from "../../lib/i18n/messages";
@@ -13,6 +14,7 @@ import {
   VerifyEmail,
 } from "../../lib/schemas";
 import { solveCap } from "./cap";
+import css from "./EmailCollector.module.css";
 
 type EmailFormValues = { email: string };
 type CodeFormValues = { code: string };
@@ -97,7 +99,8 @@ const VerificationForm = ({
   onSubmit: OnCodeSubmit;
   onRequestCode: () => Promise<void>;
 }) => {
-  const { register, handleSubmit } = useForm<CodeFormValues>({
+  const { control, handleSubmit } = useForm<CodeFormValues>({
+    defaultValues: { code: "" },
     resolver: typeboxResolver(VerifyEmail),
   });
   const disabled =
@@ -105,20 +108,44 @@ const VerificationForm = ({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <input
-        {...register("code")}
-        data-testid="verification-code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        disabled={disabled}
-      />
-      <button
-        type="submit"
-        data-testid="verification-submit"
-        disabled={disabled}
-      >
-        {copy.submit}
-      </button>
+      <div className={css["verification-row"]}>
+        <Controller
+          control={control}
+          name="code"
+          render={({ field }) => (
+            <OTPInput
+              {...field}
+              autoComplete="one-time-code"
+              containerClassName={css["otp"]}
+              data-testid="verification-code"
+              disabled={disabled}
+              inputMode="numeric"
+              maxLength={6}
+              pattern={REGEXP_ONLY_DIGITS}
+              render={({ slots }) => (
+                <>
+                  {slots.map((slot, index) => (
+                    <span
+                      className={css["slot"]}
+                      data-active={slot.isActive || undefined}
+                      key={index}
+                    >
+                      {slot.char ?? (slot.hasFakeCaret ? "|" : "")}
+                    </span>
+                  ))}
+                </>
+              )}
+            />
+          )}
+        />
+        <button
+          type="submit"
+          data-testid="verification-submit"
+          disabled={disabled}
+        >
+          {copy.submit}
+        </button>
+      </div>
       {state === "locked" && (
         <button
           type="button"
