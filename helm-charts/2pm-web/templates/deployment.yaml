@@ -65,24 +65,3 @@ spec:
               port: 8080
             initialDelaySeconds: 2
             periodSeconds: 10
-        - name: storybook
-          image: "{{ .Values.image.repository }}:{{ $tag }}"
-          command: ["bun", "run", "storybook:start"]
-          {{- with .Values.storybook.resources }}
-          resources: {{- toYaml . | nindent 12 }}
-          {{- end }}
-          ports:
-            - name: storybook
-              containerPort: 4000
-          readinessProbe:
-            httpGet:
-              path: /
-              port: 4000
-            initialDelaySeconds: 2
-            periodSeconds: 5
-          livenessProbe:
-            httpGet:
-              path: /
-              port: 4000
-            initialDelaySeconds: 2
-            periodSeconds: 10

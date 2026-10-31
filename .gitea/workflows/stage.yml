@@ -1,6 +1,6 @@
 name: stage
 
-# The image is pushed before its tag lands on develop. Argo CD follows the
+# Images are pushed before their tags land on develop. Argo CD follows the
 # deployment commit; CI never receives cluster credentials.
 on:
   push:
@@ -11,17 +11,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  stage:
+  verify:
     runs-on: self-hosted
     if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: compute image tag
-        run: |
-          IMAGE_TAG="${GITHUB_SHA::8}"
-          echo "computed image tag: $IMAGE_TAG"
-          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
 
       - name: test + lint + typecheck
         run: |
@@ -30,7 +24,19 @@ jobs:
             oven/bun:1.4.3 \
             sh -c "bun install --frozen-lockfile && bun test --isolate && bun run lint && bun run typecheck"
 
-      - name: build + push image
+  app:
+    needs: verify
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: compute image tag
+        run: |
+          IMAGE_TAG="${GITHUB_SHA::8}"
+          echo "computed app image tag: $IMAGE_TAG"
+          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
+
+      - name: build + push app image
         env:
           DOCKER_BUILDKIT: "1"
           BUILDKIT_PROGRESS: "plain"
@@ -44,11 +50,47 @@ jobs:
             -t "$IMG" .
           docker push "$IMG"
 
-      - name: bump chart tag
+  storybook:
+    needs: verify
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: compute image tag
+        run: |
+          IMAGE_TAG="${GITHUB_SHA::8}"
+          echo "computed Storybook image tag: $IMAGE_TAG"
+          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
+
+      - name: build + push Storybook image
+        env:
+          DOCKER_BUILDKIT: "1"
+          BUILDKIT_PROGRESS: "plain"
+        run: |
+          set -e
+          echo "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
+          IMG=10.10.0.31:3000/2pm/2pm-web-storybook:$IMAGE_TAG
+          docker build \
+            --build-arg NPM_READ_TOKEN="${{ secrets.NPM_READ_TOKEN }}" \
+            -f Dockerfile.storybook \
+            -t "$IMG" .
+          docker push "$IMG"
+
+  deploy:
+    needs: [app, storybook]
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: compute image tag
+        run: echo "IMAGE_TAG=${GITHUB_SHA::8}" >> "$GITHUB_ENV"
+
+      - name: bump chart tags
         run: |
           sed -i "s|^  tag: .*|  tag: \"$IMAGE_TAG\"|" helm-charts/2pm-web/values.yaml
+          sed -i "/^storybook:$/,/^  resources:$/s|^    tag: .*|    tag: \"$IMAGE_TAG\"|" helm-charts/2pm-web/values.yaml
 
-      - name: commit + push deployment tag
+      - name: commit + push deployment tags
         run: |
           git config user.name "ci"
           git config user.email "ci@localhost"

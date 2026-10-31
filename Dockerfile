@@ -32,11 +32,6 @@ ARG OTEL_EXPORTER_OTLP_ENDPOINT=ci
 COPY src ./src
 RUN bun run build
 
-FROM dependencies AS storybook-build
-COPY .storybook ./.storybook
-COPY src ./src
-RUN bun run storybook:build
-
 FROM oven/bun:1.4.3-slim
 ARG NPM_READ_TOKEN
 ARG BUILD_VERSION=development
@@ -44,8 +39,6 @@ WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile --production
 COPY --from=build /src/dist ./dist
-COPY --from=storybook-build /src/storybook-static ./storybook-static
-COPY src/storybook-server.ts ./src/storybook-server.ts
 # the otel preload runs outside the bundle, from source
 COPY src/instrument.ts ./src/instrument.ts
 COPY src/lib/config.ts ./src/lib/config.ts
@@ -57,6 +50,6 @@ COPY src/lib/events.ts ./src/lib/events.ts
 COPY src/lib/log.ts ./src/lib/log.ts
 COPY src/lib/otel.ts ./src/lib/otel.ts
 USER bun
-EXPOSE 8080 4000
+EXPOSE 8080
 ENV NODE_ENV=production PORT=8080 BUILD_VERSION=$BUILD_VERSION
 CMD ["bun", "run", "start"]

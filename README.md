@@ -44,7 +44,6 @@ Useful commands:
 | `bun run test:e2e`        | Headless Chromium browser flow                |
 | `bun run storybook`       | UI Storybook on port 4000, without auto-open  |
 | `bun run storybook:build` | Build the static Storybook                    |
-| `bun run storybook:start` | Serve the static Storybook on port 4000       |
 | `bun run gen Name`        | Generate a UI component and its story         |
 | `bun run typecheck`       | Strict TypeScript check, including tests      |
 | `bun run lint`            | Braced bodies and deterministic import order  |
@@ -397,12 +396,13 @@ in the pinned Bun image. Run `bun run format` before committing.
 
 ## Image and deployment
 
-The Dockerfile builds the app and static Storybook in parallel after a shared
-dependency-install stage. The runtime image contains both outputs. The chart
-runs Storybook as a second container without app secrets and exposes it on
-cluster Service port `4000`; no public HTTPRoute is created.
+The app and Storybook have independent Dockerfiles, images, Deployments, and
+Services. `Dockerfile.storybook` builds the static site and serves it with
+Caddy's Go file server on port `4000`; the app runtime contains no Storybook
+output or server. The Storybook Service exposes port `80` and has no public
+HTTPRoute.
 
-The Dockerfile has three important sync contracts:
+The app Dockerfile has three important sync contracts:
 
 - Build ARG placeholders satisfy config while Waku evaluates page modules;
   they track `SPEC` and never reach the runtime image.
@@ -410,9 +410,10 @@ The Dockerfile has three important sync contracts:
   `src/instrument.ts`'s import graph.
 - `bunfig.toml` and `NPM_READ_TOKEN` are present for both installs.
 
-CI on `develop` verifies, builds and pushes an `<8-char-sha>` image, then
-commits the chart tag back to `develop` for the Argo CD stage environment.
-The image exists before git can reference it. Deployment commits use
+CI on `develop` verifies, then builds and pushes app and Storybook
+`<8-char-sha>` images in parallel before committing both chart tags back to
+`develop` for the Argo CD stage environment. The images exist before git can
+reference them. Deployment commits use
 `[skip ci]`; their push triggers Argo CD's refresh and auto-sync. CI never
 mutates the cluster directly.
 
