@@ -1,9 +1,8 @@
-const STREAM_URL =
-  "http://infra-stream-relay-svc.infra-stream-relay.stage-ops.k3s:8080/stream";
+import { config } from "../../../lib/config";
 
 export const GET = async (req: Request) => {
   try {
-    const upstream = await fetch(STREAM_URL, { signal: req.signal });
+    const upstream = await fetch(config.STREAM_URL, { signal: req.signal });
     if (!upstream.ok || !upstream.body) {
       return new Response("stream unavailable", { status: 502 });
     }

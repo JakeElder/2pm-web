@@ -7,6 +7,7 @@ const VALID = {
   RUNTIME_CONFIG_VALKEY_DSN: "valkey://test:test@10.10.0.160:6379/0",
   COOKIE_SECURE: "true",
   TELLER_URL: "http://teller-svc.teller.svc.cluster.local",
+  STREAM_URL: "http://stream-relay/stream",
   SCTK_VERIFY_ROOT_JSON_URL: "https://example.com/roots.json",
   SCTK_VERIFY_GITHUB_PAT: "github_pat_test",
   MAIL_PRODUCER_URL: "http://producer",
