@@ -18,3 +18,7 @@ spec:
       protocol: TCP
       port: 8081
       targetPort: 8081
+    - name: storybook
+      protocol: TCP
+      port: 4000
+      targetPort: 4000

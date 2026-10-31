@@ -13,6 +13,7 @@
     "gen": "hygen component new",
     "storybook": "storybook dev -p 4000 --no-open",
     "storybook:build": "storybook build",
+    "storybook:start": "bun src/storybook-server.ts",
     "drizzle": "drizzle-kit",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
