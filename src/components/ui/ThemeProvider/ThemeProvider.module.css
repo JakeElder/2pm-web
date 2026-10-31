@@ -37,7 +37,8 @@
   --lavender: #c678dd;
 }
 
-.light {
+.light,
+.root:not(.dark) {
   color-scheme: light;
   --base: #fafafa;
   --mantle: #f0f0f0;
@@ -65,4 +66,36 @@
   --sapphire: #61afef;
   --blue: #0184bc;
   --lavender: #c678dd;
+}
+
+@media (prefers-color-scheme: dark) {
+  .root:not(.light) {
+    color-scheme: dark;
+    --base: #282c34;
+    --mantle: #22262e;
+    --crust: #1c1f25;
+    --text: #e9ecf1;
+    --subtext0: #c5cad2;
+    --subtext1: #dcdfe4;
+    --overlay0: #5d677a;
+    --overlay1: #7e8696;
+    --overlay2: #a3b3cc;
+    --surface0: #2d3138;
+    --surface1: #353a44;
+    --surface2: #474e5d;
+    --rosewater: #d5b8a8;
+    --flamingo: #d2afaf;
+    --pink: #e69ba1;
+    --mauve: #c678dd;
+    --red: #e06c75;
+    --maroon: #e06c75;
+    --peach: #e5c07b;
+    --yellow: #e5c07b;
+    --green: #98c379;
+    --teal: #56b6c2;
+    --sky: #56b6c2;
+    --sapphire: #61afef;
+    --blue: #61afef;
+    --lavender: #c678dd;
+  }
 }
