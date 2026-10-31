@@ -3,6 +3,7 @@
 import { typeboxResolver } from "@hookform/resolvers/typebox";
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import {
+  ArrowLeft,
   Hourglass,
   LetterXCircle,
   Lock,
@@ -120,12 +121,14 @@ const EmailForm = ({
 const VerificationForm = ({
   state,
   address,
+  delivered,
   copy,
   onSubmit,
   onRequestCode,
 }: {
   state: ClientVerificationState;
   address: string;
+  delivered: boolean;
   copy: Messages;
   onSubmit: OnCodeSubmit;
   onRequestCode: () => Promise<void>;
@@ -136,6 +139,7 @@ const VerificationForm = ({
   });
   const disabled =
     state === "checking" || state === "valid" || state === "locked";
+  const enterOtp = delivered && state === "idle";
 
   return (
     <form
@@ -183,7 +187,7 @@ const VerificationForm = ({
         >
           {copy.submit}
         </button>
-        {state !== "idle" && (
+        {(state !== "idle" || enterOtp) && (
           <span
             className={[
               css["status"],
@@ -196,6 +200,9 @@ const VerificationForm = ({
             role="status"
             data-testid="verification-status"
           >
+            {enterOtp && (
+              <ArrowLeft className={css["status-icon"]} aria-hidden="true" />
+            )}
             {state === "checking" && (
               <Hourglass className={css["status-icon"]} aria-hidden="true" />
             )}
@@ -208,7 +215,7 @@ const VerificationForm = ({
             {state === "locked" && (
               <Lock className={css["status-icon"]} aria-hidden="true" />
             )}
-            {state === "valid" ? copy.verified : state}
+            {enterOtp ? "enter otp" : state === "valid" ? copy.verified : state}
           </span>
         )}
       </div>
@@ -263,6 +270,7 @@ export const EmailCollectorView = ({
         <VerificationForm
           state={verificationState}
           address={address}
+          delivered={state === "delivered"}
           copy={copy}
           onSubmit={onVerify}
           onRequestCode={onRequestCode}
