@@ -8,8 +8,8 @@ import { Footer } from "../components/ui/Footer";
 import { Header } from "../components/ui/Header";
 import { Hero } from "../components/ui/Hero";
 import { Layout } from "../components/ui/Layout";
-import { Logo } from "../components/ui/Logo";
 import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
+import { SvgLogo } from "../components/ui/SvgLogo";
 import { config } from "../lib/config";
 import { db } from "../lib/db";
 import { EmailDelivery } from "../lib/email-delivery";
@@ -30,7 +30,7 @@ export default async function HomePage() {
   return (
     <Layout>
       <Header>
-        <Logo />
+        <SvgLogo />
         <DotEq />
       </Header>
       <Body>
@@ -59,7 +59,7 @@ export default async function HomePage() {
         <PrivacyPolicy copy={messages[locale].privacy} />
       </Body>
       <Footer>
-        <Logo small />
+        <SvgLogo small />
         <LocaleSwitcher />
       </Footer>
     </Layout>
