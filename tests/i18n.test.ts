@@ -60,6 +60,25 @@ describe("locale catalogs", () => {
       delivered: "delivered",
       verified: "verified",
       switchLanguage: "เปลี่ยนเป็นภาษาไทย",
+      hero: {
+        openSource: "open source",
+        nonToxic: "non toxic",
+        mediaPlatform: "media platform",
+        signUpUpdates: "sign up to receive updates",
+      },
+      privacy: {
+        title: "privacy policy",
+        data: "I have no interest in collecting your data",
+        dataEmphasis: "no interest",
+        platform: "I have no intention of running a full platform",
+        platformEmphasis: "no intention",
+        local:
+          "I would like to run a small local platform that allows people to share with their friends and community",
+        code: "I would like to make the code and infra easy enough for people to set up and learn to manage themselves",
+        rights:
+          "I think you should have the right to privacy and know what algos are doing to you",
+        rightsEmphasis: "you should have the right to privacy",
+      },
     });
     expect(messages.th).toEqual({
       submit: "ส่ง",
@@ -67,6 +86,25 @@ describe("locale catalogs", () => {
       delivered: "ส่งถึงแล้ว",
       verified: "ยืนยันแล้ว",
       switchLanguage: "Switch to English",
+      hero: {
+        openSource: "โอเพนซอร์ส",
+        nonToxic: "ปลอดพิษ",
+        mediaPlatform: "แพลตฟอร์มสื่อ",
+        signUpUpdates: "สมัครรับข่าวสาร",
+      },
+      privacy: {
+        title: "นโยบายความเป็นส่วนตัว",
+        data: "ฉันไม่มีความสนใจที่จะเก็บรวบรวมข้อมูลของคุณ",
+        dataEmphasis: "ไม่มีความสนใจ",
+        platform: "ฉันไม่มีความตั้งใจที่จะดำเนินแพลตฟอร์มเต็มรูปแบบ",
+        platformEmphasis: "ไม่มีความตั้งใจ",
+        local:
+          "ฉันอยากดำเนินแพลตฟอร์มท้องถิ่นขนาดเล็กที่ให้ผู้คนแบ่งปันกับเพื่อนและชุมชนของพวกเขา",
+        code: "ฉันอยากทำให้โค้ดและโครงสร้างพื้นฐานใช้งานง่ายพอที่ผู้คนจะติดตั้งและเรียนรู้จัดการด้วยตนเอง",
+        rights:
+          "ฉันคิดว่าคุณควรมีสิทธิ์ในความเป็นส่วนตัวและรู้ว่าอัลกอริทึมกำลังทำอะไรกับคุณ",
+        rightsEmphasis: "คุณควรมีสิทธิ์ในความเป็นส่วนตัว",
+      },
     });
   });
 });

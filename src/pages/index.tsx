@@ -5,8 +5,10 @@ import { RuntimeConfig } from "../components/server/RuntimeConfig";
 import { Body } from "../components/ui/Body";
 import { Footer } from "../components/ui/Footer";
 import { Header } from "../components/ui/Header";
+import { Hero } from "../components/ui/Hero";
 import { Layout } from "../components/ui/Layout";
 import { Logo } from "../components/ui/Logo";
+import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
 import { config } from "../lib/config";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
@@ -24,6 +26,7 @@ export default function HomePage() {
       </Header>
       <Body>
         <RuntimeConfig />
+        <Hero copy={messages[locale].hero} />
         <EmailCollector
           capApiEndpoint={
             config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
@@ -35,6 +38,7 @@ export default function HomePage() {
             config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
           }
         />
+        <PrivacyPolicy copy={messages[locale].privacy} />
       </Body>
       <Footer>
         <LocaleSwitcher />

@@ -1,168 +1,17 @@
 "use client";
 
-import { typeboxResolver } from "@hookform/resolvers/typebox";
-import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
 
-import type { EmailState } from "../../lib/db/schema";
 import type { Messages } from "../../lib/i18n/messages";
-import {
-  CreateEmail,
-  type VerificationResult,
-  type VerificationState,
-  VerifyEmail,
-} from "../../lib/schemas";
+import type { VerificationResult, VerificationState } from "../../lib/schemas";
 import { solveCap } from "./cap";
-import css from "./EmailCollector.module.css";
-
-type EmailFormValues = { email: string };
-type CodeFormValues = { code: string };
-type CollectorState = EmailState | "idle";
-type ClientVerificationState = VerificationState | "checking";
-type OnEmailSubmit = (values: EmailFormValues) => Promise<void>;
-type OnCodeSubmit = (values: CodeFormValues) => Promise<void>;
-
-const emailStatusText = (
-  state: CollectorState,
-  verified: boolean,
-  copy: Messages,
-): string => {
-  if (verified) {
-    return `${copy.verified} ✓`;
-  }
-  switch (state) {
-    case "submitted":
-    case "sending":
-      return "sending";
-    case "sent":
-      return copy.sent;
-    case "delivered":
-      return copy.delivered;
-    default:
-      return state;
-  }
-};
-
-const EmailForm = ({
-  state,
-  address,
-  verified,
-  copy,
-  onSubmit,
-}: {
-  state: CollectorState;
-  address: string;
-  verified: boolean;
-  copy: Messages;
-  onSubmit: OnEmailSubmit;
-}) => {
-  const { register, handleSubmit, reset } = useForm<EmailFormValues>({
-    resolver: typeboxResolver(CreateEmail),
-  });
-
-  useEffect(() => {
-    if (address) {
-      reset({ email: address });
-    }
-  }, [address, reset]);
-  const sending = state === "submitted" || state === "sending";
-  const disabled = sending || state === "sent" || state === "delivered";
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <input
-        {...register("email")}
-        data-testid="email-address"
-        disabled={disabled}
-      />
-      <button type="submit" data-testid="email-submit" disabled={disabled}>
-        {copy.submit}
-      </button>
-      {state !== "idle" && (
-        <span role="status" data-testid="email-status">
-          {emailStatusText(state, verified, copy)}
-        </span>
-      )}
-    </form>
-  );
-};
-
-const VerificationForm = ({
-  state,
-  copy,
-  onSubmit,
-  onRequestCode,
-}: {
-  state: ClientVerificationState;
-  copy: Messages;
-  onSubmit: OnCodeSubmit;
-  onRequestCode: () => Promise<void>;
-}) => {
-  const { control, handleSubmit } = useForm<CodeFormValues>({
-    defaultValues: { code: "" },
-    resolver: typeboxResolver(VerifyEmail),
-  });
-  const disabled =
-    state === "checking" || state === "valid" || state === "locked";
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <div className={css["verification-row"]}>
-        <Controller
-          control={control}
-          name="code"
-          render={({ field }) => (
-            <OTPInput
-              {...field}
-              autoComplete="one-time-code"
-              containerClassName={css["otp"]}
-              data-testid="verification-code"
-              disabled={disabled}
-              inputMode="numeric"
-              maxLength={6}
-              pattern={REGEXP_ONLY_DIGITS}
-              render={({ slots }) => (
-                <>
-                  {slots.map((slot, index) => (
-                    <span
-                      className={css["slot"]}
-                      data-active={slot.isActive || undefined}
-                      key={index}
-                    >
-                      {slot.char ?? (slot.hasFakeCaret ? "|" : "")}
-                    </span>
-                  ))}
-                </>
-              )}
-            />
-          )}
-        />
-        <button
-          type="submit"
-          data-testid="verification-submit"
-          disabled={disabled}
-        >
-          {copy.submit}
-        </button>
-      </div>
-      {state === "locked" && (
-        <button
-          type="button"
-          data-testid="verification-new-code"
-          onClick={() => void onRequestCode()}
-        >
-          Request new code
-        </button>
-      )}
-      {state !== "idle" && (
-        <span role="status" data-testid="verification-status">
-          {state}
-        </span>
-      )}
-    </form>
-  );
-};
+import {
+  type ClientVerificationState,
+  type CodeFormValues,
+  type CollectorState,
+  EmailCollectorView,
+  type EmailFormValues,
+} from "./EmailCollectorView";
 
 export const EmailCollector = ({
   capApiEndpoint,
@@ -255,27 +104,14 @@ export const EmailCollector = ({
   };
 
   return (
-    <div
-      data-testid="email-collector"
-      data-state={state}
-      data-verification-state={verificationState}
-    >
-      <EmailForm
-        state={state}
-        address={address}
-        verified={verificationState === "valid"}
-        copy={copy}
-        onSubmit={onSubmit}
-      />
-      {(state === "sent" || state === "delivered") &&
-        verificationState !== "valid" && (
-          <VerificationForm
-            state={verificationState}
-            copy={copy}
-            onSubmit={onVerify}
-            onRequestCode={() => onSubmit({ email: address })}
-          />
-        )}
-    </div>
+    <EmailCollectorView
+      state={state}
+      address={address}
+      verificationState={verificationState}
+      copy={copy}
+      onSubmit={onSubmit}
+      onVerify={onVerify}
+      onRequestCode={() => onSubmit({ email: address })}
+    />
   );
 };

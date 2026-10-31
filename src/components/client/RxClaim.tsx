@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { solveCap } from "./cap";
+import { RxClaimView } from "./RxClaimView";
 
 export const RxClaim = ({ capApiEndpoint }: { capApiEndpoint?: string }) => {
   const [claim, setClaim] = useState<unknown>();
@@ -29,11 +30,5 @@ export const RxClaim = ({ capApiEndpoint }: { capApiEndpoint?: string }) => {
     })();
   }, [capApiEndpoint]);
 
-  return (
-    <section>
-      {claim !== undefined && (
-        <pre data-testid="rx-claim">{JSON.stringify(claim, null, 2)}</pre>
-      )}
-    </section>
-  );
+  return <RxClaimView claim={claim} />;
 };
