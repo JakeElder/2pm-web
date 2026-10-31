@@ -11,4 +11,10 @@ type Story = StoryObj<typeof Logo>;
 
 export const Default: Story = {};
 
+export const Small: Story = {
+  args: {
+    small: true,
+  },
+};
+
 export default meta;

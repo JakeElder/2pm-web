@@ -1,0 +1,19 @@
+.root {
+  display: flex;
+  align-items: center;
+}
+
+.column {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.dot {
+  flex: none;
+  background: var(--mantle);
+  border-radius: 50%;
+}
+
+.dot[data-active="true"] {
+  background: var(--overlay0);
+}

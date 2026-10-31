@@ -1,3 +1,4 @@
+import { DotEq } from "../components/client/DotEq";
 import { EmailCollector } from "../components/client/EmailCollector";
 import { RxClaim } from "../components/client/RxClaim";
 import { I18nProvider } from "../components/I18nProvider";
@@ -24,6 +25,7 @@ export default function HomePage() {
       <Layout>
         <Header>
           <Logo />
+          <DotEq />
         </Header>
         <Body>
           <RuntimeConfig />
@@ -41,6 +43,7 @@ export default function HomePage() {
           <PrivacyPolicy />
         </Body>
         <Footer>
+          <Logo small />
           <LocaleSwitcher />
         </Footer>
       </Layout>

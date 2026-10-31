@@ -3,6 +3,19 @@
   padding: 16px 0 40px;
 }
 
+.title {
+  margin: 0 0 20px;
+  color: var(--subtext0);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.slashes {
+  color: var(--text);
+}
+
 .statements {
   width: 100vw;
   margin-left: calc(50% - 50vw);
@@ -20,19 +33,6 @@
   min-width: 100%;
   padding-right: 40px;
   padding-left: max(40px, calc((100vw - 1100px) / 2));
-}
-
-.title {
-  margin: 0 0 20px;
-  color: var(--subtext0);
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-}
-
-.slashes {
-  color: var(--text);
 }
 
 .root p {
