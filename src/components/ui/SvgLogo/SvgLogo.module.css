@@ -1,18 +1,18 @@
 .root {
   display: inline-flex;
   align-items: center;
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1;
 }
 
 .root[data-small="true"] {
-  font-size: 12px;
+  font-size: 10px;
 }
 
 .logo {
   display: block;
   width: auto;
-  height: 1.2em;
+  height: 1em;
 }
 
 .bracket {
