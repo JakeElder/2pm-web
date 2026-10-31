@@ -1,0 +1,8 @@
+.root {
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 40px;
+}

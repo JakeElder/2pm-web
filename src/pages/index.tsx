@@ -2,6 +2,11 @@ import { EmailCollector } from "../components/client/EmailCollector";
 import { RxClaim } from "../components/client/RxClaim";
 import { LocaleSwitcher } from "../components/server/LocaleSwitcher";
 import { RuntimeConfig } from "../components/server/RuntimeConfig";
+import { Body } from "../components/ui/Body";
+import { Footer } from "../components/ui/Footer";
+import { Header } from "../components/ui/Header";
+import { Layout } from "../components/ui/Layout";
+import { Logo } from "../components/ui/Logo";
 import { config } from "../lib/config";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
@@ -13,20 +18,27 @@ export default function HomePage() {
   const locale = getLocale();
 
   return (
-    <>
-      <RuntimeConfig />
-      <EmailCollector
-        capApiEndpoint={
-          config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
-        }
-        copy={messages[locale]}
-      />
-      <RxClaim
-        capApiEndpoint={
-          config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
-        }
-      />
-      <LocaleSwitcher />
-    </>
+    <Layout>
+      <Header>
+        <Logo />
+      </Header>
+      <Body>
+        <RuntimeConfig />
+        <EmailCollector
+          capApiEndpoint={
+            config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
+          }
+          copy={messages[locale]}
+        />
+        <RxClaim
+          capApiEndpoint={
+            config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
+          }
+        />
+      </Body>
+      <Footer>
+        <LocaleSwitcher />
+      </Footer>
+    </Layout>
   );
 }

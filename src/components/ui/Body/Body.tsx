@@ -11,5 +11,5 @@ type BodyProps = {
 };
 
 export const Body = ({ children }: BodyProps) => {
-  return <div className={css["root"]}>{children}</div>;
+  return <main className={css["root"]}>{children}</main>;
 };

@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { Body } from "../Body";
+import { Footer } from "../Footer";
+import { Header } from "../Header";
 import { Layout } from "./Layout";
 
 const meta: Meta<typeof Layout> = {
@@ -10,11 +13,13 @@ const meta: Meta<typeof Layout> = {
 type Story = StoryObj<typeof Layout>;
 
 export const Default: Story = {
-  args: {
-    children: "Body",
-    footer: "Footer",
-    header: "Header",
-  },
+  render: () => (
+    <Layout>
+      <Header>Header</Header>
+      <Body>Body</Body>
+      <Footer>Footer</Footer>
+    </Layout>
+  ),
 };
 
 export default meta;
