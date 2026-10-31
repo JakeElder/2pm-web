@@ -1,0 +1,13 @@
+FROM oven/bun:1.4.3 AS build
+ARG NPM_READ_TOKEN
+WORKDIR /src
+COPY package.json bun.lock bunfig.toml tsconfig.json ./
+RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
+COPY .storybook ./.storybook
+COPY src ./src
+RUN bun run storybook:build
+
+FROM caddy:2.10.2-alpine
+COPY --from=build /src/storybook-static /srv
+EXPOSE 4000
+CMD ["caddy", "file-server", "--listen", ":4000", "--root", "/srv"]

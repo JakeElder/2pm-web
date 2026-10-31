@@ -1,0 +1,48 @@
+{{- $tag := required "storybook.image.tag is required" .Values.storybook.image.tag -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Chart.Name }}-storybook-depl
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Chart.Name }}-storybook-depl
+spec:
+  replicas: {{ .Values.storybook.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Chart.Name }}-storybook-depl
+  template:
+    metadata:
+      labels:
+        app: {{ .Chart.Name }}-storybook-depl
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: storybook
+          image: "{{ .Values.storybook.image.repository }}:{{ $tag }}"
+          {{- with .Values.storybook.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: 4000
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 4000
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 4000
+            initialDelaySeconds: 2
+            periodSeconds: 10
