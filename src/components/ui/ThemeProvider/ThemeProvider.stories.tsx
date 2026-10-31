@@ -12,6 +12,8 @@ const meta: Meta<typeof ThemeProvider> = {
 
 type Story = StoryObj<typeof ThemeProvider>;
 
+export const System: Story = {};
+
 export const Dark: Story = {
   args: {
     theme: "dark",

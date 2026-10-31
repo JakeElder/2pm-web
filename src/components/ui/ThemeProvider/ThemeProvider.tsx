@@ -9,8 +9,12 @@ type Props = {
   theme?: Theme;
 };
 
-const ThemeProvider = ({ children, theme = "light" }: Props) => {
-  return <div className={`${css["root"]} ${css[theme]}`}>{children}</div>;
+const ThemeProvider = ({ children, theme }: Props) => {
+  const className = theme
+    ? `${css["root"]} ${css[theme]}`
+    : css["root"];
+
+  return <div className={className}>{children}</div>;
 };
 
 export default ThemeProvider;
