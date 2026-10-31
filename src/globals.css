@@ -79,6 +79,11 @@ pre {
   overflow: hidden;
 }
 
+::selection {
+  background: var(--sky);
+  color: var(--base);
+}
+
 a,
 a:visited {
   color: inherit;
