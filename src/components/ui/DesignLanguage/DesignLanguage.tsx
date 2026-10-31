@@ -163,11 +163,14 @@ export const DesignLanguage = () => {
             Body copy uses a relaxed line height for longer passages. It should
             remain legible without competing with page headings.
           </TypeSpecimen>
+          <TypeSpecimen label="Thai" className={css["body-text"]}>
+            ภาษาไทยควรอ่านง่ายและเป็นธรรมชาติ
+          </TypeSpecimen>
           <TypeSpecimen label="Small" className={css["small"]}>
             Supporting metadata, timestamps, and helper text
           </TypeSpecimen>
           <TypeSpecimen label="Code" className={css["body-text"]}>
-            <code className={css["code"]}>const theme = &quot;dark&quot;;</code>
+            <pre className={css["code"]}>const theme = &quot;dark&quot;;</pre>
           </TypeSpecimen>
           <TypeSpecimen label="Link" className={css["body-text"]}>
             <span className={css["link"]}>A link-colored text sample</span>

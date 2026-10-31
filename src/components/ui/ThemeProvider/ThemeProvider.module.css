@@ -2,9 +2,7 @@
   min-height: 100dvh;
   background: var(--base);
   color: var(--text);
-  font-family:
-    ui-monospace, "SFMono-Regular", "SF Mono", Consolas, "Liberation Mono",
-    monospace;
+  font-family: "GT Cinetype", "Sarabun", sans-serif;
   font-size: 13px;
   font-weight: 400;
 }
