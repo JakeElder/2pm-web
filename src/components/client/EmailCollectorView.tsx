@@ -3,6 +3,7 @@
 import { typeboxResolver } from "@hookform/resolvers/typebox";
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import {
+  ArrowLeft,
   Hourglass,
   LetterXCircle,
   Lock,
@@ -119,11 +120,13 @@ const EmailForm = ({
 const VerificationForm = ({
   state,
   address,
+  delivered,
   onSubmit,
   onRequestCode,
 }: {
   state: ClientVerificationState;
   address: string;
+  delivered: boolean;
   onSubmit: OnCodeSubmit;
   onRequestCode: () => Promise<void>;
 }) => {
@@ -134,6 +137,7 @@ const VerificationForm = ({
   });
   const disabled =
     state === "checking" || state === "valid" || state === "locked";
+  const enterOtp = delivered && state === "idle";
 
   return (
     <form
@@ -181,7 +185,7 @@ const VerificationForm = ({
         >
           {t("email-form.action.submit")}
         </button>
-        {state !== "idle" && (
+        {(state !== "idle" || enterOtp) && (
           <span
             className={[
               css["status"],
@@ -194,6 +198,9 @@ const VerificationForm = ({
             role="status"
             data-testid="verification-status"
           >
+            {enterOtp && (
+              <ArrowLeft className={css["status-icon"]} aria-hidden="true" />
+            )}
             {state === "checking" && (
               <Hourglass className={css["status-icon"]} aria-hidden="true" />
             )}
@@ -206,9 +213,11 @@ const VerificationForm = ({
             {state === "locked" && (
               <Lock className={css["status-icon"]} aria-hidden="true" />
             )}
-            {state === "valid"
-              ? t("verification-form.status.verified")
-              : t(verificationStatusKeys[state])}
+            {enterOtp
+              ? t("verification-form.prompt.enter-otp")
+              : state === "valid"
+                ? t("verification-form.status.verified")
+                : t(verificationStatusKeys[state])}
           </span>
         )}
       </div>
@@ -260,6 +269,7 @@ export const EmailCollectorView = ({
         <VerificationForm
           state={verificationState}
           address={address}
+          delivered={state === "delivered"}
           onSubmit={onVerify}
           onRequestCode={onRequestCode}
         />
