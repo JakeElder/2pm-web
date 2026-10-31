@@ -65,7 +65,9 @@ input {
 }
 
 pre {
+  max-width: 100%;
   font-family: "GT Cinetype Mono", "Sarabun", monospace;
+  overflow: hidden;
 }
 
 a,

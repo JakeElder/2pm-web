@@ -7,5 +7,5 @@ type HeaderProps = {
 };
 
 export const Header = ({ children }: HeaderProps) => {
-  return <div className={css["root"]}>{children}</div>;
+  return <header className={css["root"]}>{children}</header>;
 };

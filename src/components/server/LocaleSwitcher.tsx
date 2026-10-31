@@ -6,10 +6,8 @@ export const LocaleSwitcher = () => {
   const target = locale === "en" ? "th" : "en";
 
   return (
-    <footer>
-      <a data-testid="locale-switch" href={`/?lang=${target}`}>
-        {t("locale-switch.action.switch")}
-      </a>
-    </footer>
+    <a data-testid="locale-switch" href={`/?lang=${target}`}>
+      {t("locale-switch.action.switch")}
+    </a>
   );
 };

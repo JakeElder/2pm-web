@@ -7,5 +7,5 @@ type FooterProps = {
 };
 
 export const Footer = ({ children }: FooterProps) => {
-  return <div className={css["root"]}>{children}</div>;
+  return <footer className={css["root"]}>{children}</footer>;
 };
