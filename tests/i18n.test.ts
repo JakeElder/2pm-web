@@ -59,7 +59,7 @@ describe("locale catalogs", () => {
       sent: "sent",
       delivered: "delivered",
       verified: "verified",
-      switchLanguage: "เปลี่ยนเป็นภาษาไทย",
+      switchLanguage: "ภาษาไทย",
       hero: {
         openSource: "open source",
         nonToxic: "non toxic",

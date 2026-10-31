@@ -96,8 +96,12 @@
   gap: 6px;
 }
 
+.verification-form[data-disabled="true"] .otp,
+.verification-form[data-disabled="true"] .otp * {
+  cursor: not-allowed !important;
+}
+
 .verification-form[data-disabled="true"] .otp {
-  cursor: not-allowed;
   opacity: 0.6;
 }
 

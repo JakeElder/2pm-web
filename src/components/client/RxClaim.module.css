@@ -6,11 +6,6 @@
   margin-left: calc(50% - 50vw);
   overflow-x: auto;
   background: var(--mantle);
-  scrollbar-width: none;
-}
-
-.root::-webkit-scrollbar {
-  display: none;
 }
 
 .claim {
