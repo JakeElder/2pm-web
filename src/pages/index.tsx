@@ -12,13 +12,20 @@ import { Layout } from "../components/ui/Layout";
 import { Logo } from "../components/ui/Logo";
 import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
 import { config } from "../lib/config";
+import { db } from "../lib/db";
+import { EmailDelivery } from "../lib/email-delivery";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
+import { getRequestSessionId } from "../lib/session-request";
 
 export const getConfig = () => ({ render: "dynamic" as const });
 
-export default function HomePage() {
+export default async function HomePage() {
   const locale = getLocale();
+  const sessionId = getRequestSessionId();
+  const initialEmail = sessionId
+    ? await EmailDelivery.latestForSession(db, sessionId)
+    : null;
 
   return (
     <I18nProvider locale={locale} resources={messages}>
@@ -31,6 +38,15 @@ export default function HomePage() {
           <RuntimeConfig />
           <Hero />
           <EmailCollector
+            initialState={
+              initialEmail
+                ? {
+                    state: initialEmail.state,
+                    address: initialEmail.address,
+                    verificationState: initialEmail.verificationState,
+                  }
+                : { state: "idle", address: "", verificationState: "idle" }
+            }
             capApiEndpoint={
               config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
             }

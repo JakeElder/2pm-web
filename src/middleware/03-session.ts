@@ -10,6 +10,7 @@ import { withFailureBoundary } from "../lib/failure";
 import { detectLocale } from "../lib/i18n/detector";
 import type { Locale } from "../lib/i18n/messages";
 import { Session, type SessionVariables } from "../lib/session";
+import { runWithSessionId } from "../lib/session-request";
 
 const OPEN_PATHS = new Set([
   "/healthz",
@@ -43,7 +44,7 @@ const session: MiddlewareHandler<{
         c.get("language") as Locale,
       );
       c.set("sessionId", id);
-      await next();
+      await runWithSessionId(id, next);
       span.setAttribute("http.response.status_code", c.res.status);
       if (c.res.status >= 500) {
         span.setStatus({ code: SpanStatusCode.ERROR });
