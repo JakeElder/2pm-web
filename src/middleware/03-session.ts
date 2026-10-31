@@ -10,6 +10,7 @@ import { withFailureBoundary } from "../lib/failure";
 import { detectLocale } from "../lib/i18n/detector";
 import type { Locale } from "../lib/i18n/messages";
 import { Session, type SessionVariables } from "../lib/session";
+import { runWithSessionId } from "../lib/session-request";
 
 // Health, SSE, and sessionless API routes skip session creation; the SSE
 // and rx-claims handlers resolve or omit session work in-handler.
@@ -50,7 +51,7 @@ const session: MiddlewareHandler<{
         c.get("language") as Locale,
       );
       c.set("sessionId", id);
-      await next();
+      await runWithSessionId(id, next);
       span.setAttribute("http.response.status_code", c.res.status);
       if (c.res.status >= 500) {
         span.setStatus({ code: SpanStatusCode.ERROR });

@@ -14,16 +14,22 @@ import {
 } from "./EmailCollectorView";
 
 export const EmailCollector = ({
+  initialState,
   capApiEndpoint,
   copy,
 }: {
+  initialState: {
+    state: CollectorState;
+    address: string;
+    verificationState: ClientVerificationState;
+  };
   capApiEndpoint?: string;
   copy: Messages;
 }) => {
-  const [state, setState] = useState<CollectorState>("idle");
-  const [address, setAddress] = useState("");
+  const [state, setState] = useState<CollectorState>(initialState.state);
+  const [address, setAddress] = useState(initialState.address);
   const [verificationState, setVerificationState] =
-    useState<ClientVerificationState>("idle");
+    useState<ClientVerificationState>(initialState.verificationState);
   const events = useRef<EventSource | null>(null);
 
   const subscribe = useCallback(() => {

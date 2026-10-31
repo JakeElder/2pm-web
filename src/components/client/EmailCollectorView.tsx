@@ -65,6 +65,7 @@ const EmailForm = ({
   onSubmit: OnEmailSubmit;
 }) => {
   const { register, handleSubmit, reset } = useForm<EmailFormValues>({
+    defaultValues: { email: address },
     resolver: typeboxResolver(CreateEmail),
   });
 
@@ -93,6 +94,7 @@ const EmailForm = ({
         {...register("email")}
         className={css["input"]}
         data-testid="email-address"
+        defaultValue={address}
         disabled={disabled}
       />
       <button
