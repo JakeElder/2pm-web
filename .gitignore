@@ -1,5 +1,6 @@
 node_modules/
 dist/
+storybook-static/
 src/pages.gen.ts
 postgres-data/
 test-results/
