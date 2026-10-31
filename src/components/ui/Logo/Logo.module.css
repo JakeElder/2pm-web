@@ -4,6 +4,10 @@
   letter-spacing: -0.03em;
 }
 
+.root[data-small="true"] {
+  font-size: 12px;
+}
+
 .bracket {
   color: var(--overlay1);
 }
