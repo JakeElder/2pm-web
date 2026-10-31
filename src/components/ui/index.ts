@@ -4,6 +4,7 @@ export { Header } from "./Header";
 export { Hero } from "./Hero";
 export { Layout } from "./Layout";
 export { Logo } from "./Logo";
+export { PixelartIcons } from "./PixelartIcons";
 export { PrivacyPolicy } from "./PrivacyPolicy";
 export { DesignLanguage } from "./DesignLanguage";
 export { default as ThemeProvider } from "./ThemeProvider";

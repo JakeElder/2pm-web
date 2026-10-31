@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { RxClaimView } from "./RxClaimView";
+import { RxClaimView } from "../../client/RxClaimView";
 
 const meta: Meta<typeof RxClaimView> = {
   title: "Components/RxClaim",

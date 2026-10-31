@@ -2,6 +2,13 @@
 
 import { typeboxResolver } from "@hookform/resolvers/typebox";
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
+import {
+  Hourglass,
+  LetterXCircle,
+  Lock,
+  MailRight,
+  WarningDiamond,
+} from "pixelarticons/react";
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 
@@ -67,6 +74,17 @@ const EmailForm = ({
   }, [address, reset]);
   const sending = state === "submitted" || state === "sending";
   const disabled = sending || state === "sent" || state === "delivered";
+  const statusClass = [
+    css["status"],
+    (verified || state === "sent" || state === "delivered") && css["success"],
+    state === "failed" && css["negative"],
+    sending && css["pending"],
+    state === "sent" && css["sent"],
+    state === "delivered" && css["delivered"],
+    verified && css["verified"],
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <form className={css["email-form"]} onSubmit={handleSubmit(onSubmit)}>
@@ -85,15 +103,13 @@ const EmailForm = ({
         {copy.submit}
       </button>
       {state !== "idle" && (
-        <span
-          className={
-            verified || state === "sent"
-              ? `${css["status"]} ${css["success"]}`
-              : css["status"]
-          }
-          role="status"
-          data-testid="email-status"
-        >
+        <span className={statusClass} role="status" data-testid="email-status">
+          {sending && (
+            <MailRight className={css["status-icon"]} aria-hidden="true" />
+          )}
+          {state === "failed" && (
+            <WarningDiamond className={css["status-icon"]} aria-hidden="true" />
+          )}
           {emailStatusText(state, verified, copy)}
         </span>
       )}
@@ -169,14 +185,29 @@ const VerificationForm = ({
         </button>
         {state !== "idle" && (
           <span
-            className={
-              state === "valid"
-                ? `${css["status"]} ${css["success"]}`
-                : css["status"]
-            }
+            className={[
+              css["status"],
+              state === "valid" && css["success"],
+              state === "checking" && css["pending"],
+              (state === "incorrect" || state === "locked") && css["negative"],
+            ]
+              .filter(Boolean)
+              .join(" ")}
             role="status"
             data-testid="verification-status"
           >
+            {state === "checking" && (
+              <Hourglass className={css["status-icon"]} aria-hidden="true" />
+            )}
+            {state === "incorrect" && (
+              <LetterXCircle
+                className={css["status-icon"]}
+                aria-hidden="true"
+              />
+            )}
+            {state === "locked" && (
+              <Lock className={css["status-icon"]} aria-hidden="true" />
+            )}
             {state === "valid" ? copy.verified : state}
           </span>
         )}
