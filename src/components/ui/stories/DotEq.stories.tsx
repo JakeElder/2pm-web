@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { DotGrid } from "./DotEq";
+import { DotGrid } from "../../client/DotEq";
 
 const levels = Array.from(
   { length: 24 },

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { EmailCollectorView } from "./EmailCollectorView";
+import { EmailCollectorView } from "../../client/EmailCollectorView";
 
 const noop = async () => {};
 
@@ -47,6 +47,13 @@ export const Sending: Story = {
 export const Sent: Story = {
   args: {
     state: "sent",
+    address: "name@example.com",
+  },
+};
+
+export const Delivered: Story = {
+  args: {
+    state: "delivered",
     address: "name@example.com",
   },
 };
