@@ -171,6 +171,12 @@ export const DesignLanguage = () => {
             {t("design-language.specimen-copy.body")}
           </TypeSpecimen>
           <TypeSpecimen
+            label={t("design-language.specimen.thai")}
+            className={css["body-text"]}
+          >
+            {t("design-language.specimen-copy.thai")}
+          </TypeSpecimen>
+          <TypeSpecimen
             label={t("design-language.specimen.small")}
             className={css["small"]}
           >
@@ -180,7 +186,7 @@ export const DesignLanguage = () => {
             label={t("design-language.specimen.code")}
             className={css["body-text"]}
           >
-            <code className={css["code"]}>const theme = &quot;dark&quot;;</code>
+            <pre className={css["code"]}>const theme = &quot;dark&quot;;</pre>
           </TypeSpecimen>
           <TypeSpecimen
             label={t("design-language.specimen.link")}
