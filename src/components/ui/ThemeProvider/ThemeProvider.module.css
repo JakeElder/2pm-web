@@ -2,25 +2,34 @@
   min-height: 100dvh;
   background: var(--base);
   color: var(--text);
-  font-family: "GT Cinetype", "Sarabun", sans-serif;
+  font-family:
+    "GT Cinetype",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "Helvetica Neue",
+    Arial,
+    "Sarabun",
+    sans-serif;
   font-size: 13px;
   font-weight: 400;
 }
 
 .dark {
   color-scheme: dark;
-  --base: #282c34;
-  --mantle: #22262e;
-  --crust: #1c1f25;
-  --text: #e9ecf1;
-  --subtext0: #c5cad2;
-  --subtext1: #dcdfe4;
-  --overlay0: #5d677a;
-  --overlay1: #7e8696;
-  --overlay2: #a3b3cc;
-  --surface0: #2d3138;
-  --surface1: #353a44;
-  --surface2: #474e5d;
+  --base: #2b2d31;
+  --mantle: #26272a;
+  --crust: #1f2023;
+  --text: #ecedee;
+  --subtext0: #c9cbcf;
+  --subtext1: #dedfe2;
+  --overlay0: #666a72;
+  --overlay1: #838891;
+  --overlay2: #b4b7bc;
+  --surface0: #303236;
+  --surface1: #393c41;
+  --surface2: #4d5057;
   --rosewater: #d5b8a8;
   --flamingo: #d2afaf;
   --pink: #e69ba1;
@@ -40,18 +49,18 @@
 .light,
 .root:not(.dark) {
   color-scheme: light;
-  --base: #fafafa;
-  --mantle: #f0f0f0;
-  --crust: #e5e5e5;
-  --text: #383a42;
-  --subtext0: #4f525e;
-  --subtext1: #45474f;
-  --overlay0: #9a9ca8;
-  --overlay1: #777b88;
-  --overlay2: #5e6171;
-  --surface0: #d8d8d8;
-  --surface1: #c8c8c8;
-  --surface2: #bababa;
+  --base: #fff;
+  --mantle: #eff0f1;
+  --crust: #e3e4e7;
+  --text: #393c41;
+  --subtext0: #52555c;
+  --subtext1: #46494e;
+  --overlay0: #9b9fa7;
+  --overlay1: #787d88;
+  --overlay2: #62666e;
+  --surface0: #d6d7da;
+  --surface1: #c5c7cb;
+  --surface2: #b6b9be;
   --rosewater: #b07a6c;
   --flamingo: #b48282;
   --pink: #d33682;
@@ -71,18 +80,18 @@
 @media (prefers-color-scheme: dark) {
   .root:not(.light) {
     color-scheme: dark;
-    --base: #282c34;
-    --mantle: #22262e;
-    --crust: #1c1f25;
-    --text: #e9ecf1;
-    --subtext0: #c5cad2;
-    --subtext1: #dcdfe4;
-    --overlay0: #5d677a;
-    --overlay1: #7e8696;
-    --overlay2: #a3b3cc;
-    --surface0: #2d3138;
-    --surface1: #353a44;
-    --surface2: #474e5d;
+    --base: #2b2d31;
+    --mantle: #26272a;
+    --crust: #1f2023;
+    --text: #ecedee;
+    --subtext0: #c9cbcf;
+    --subtext1: #dedfe2;
+    --overlay0: #666a72;
+    --overlay1: #838891;
+    --overlay2: #b4b7bc;
+    --surface0: #303236;
+    --surface1: #393c41;
+    --surface2: #4d5057;
     --rosewater: #d5b8a8;
     --flamingo: #d2afaf;
     --pink: #e69ba1;

@@ -1,0 +1,29 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.title {
+  margin: 0;
+  color: var(--subtext0);
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.line {
+  display: block;
+}
+
+.slashes {
+  color: var(--text);
+}
+
+.description {
+  margin: 0;
+  color: var(--subtext0);
+  font-size: 14px;
+  line-height: 1.6;
+}

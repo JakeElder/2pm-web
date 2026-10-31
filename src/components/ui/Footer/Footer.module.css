@@ -1,4 +1,5 @@
 .root {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   justify-content: flex-end;
@@ -6,5 +7,21 @@
   max-width: 1180px;
   margin: 0 auto;
   padding: 24px 40px;
-  border-top: 1px solid var(--surface1);
+  color: var(--subtext0);
+  font-size: 11px;
+}
+
+.root::before {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  border-top: 1px solid var(--surface0);
+  content: "";
+}
+
+@media (max-width: 640px) {
+  .root {
+    padding: 20px 18px;
+  }
 }
