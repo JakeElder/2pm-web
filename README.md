@@ -42,15 +42,22 @@ Useful commands:
 | `bun run start`     | Production servers on ports 8080 and 8081     |
 | `bun run test`       | Unit and route tests (isolated per file)          |
 | `bun run test:e2e`  | Headless Chromium browser flow                |
+| `bun run storybook` | UI Storybook on port 4000, without auto-open  |
+| `bun run gen Name`  | Generate a UI component and its story         |
 | `bun run typecheck` | Strict TypeScript check, including tests      |
 | `bun run lint`      | Braced bodies and deterministic import order  |
-| `bun run format`    | Prettier over `src` and `tests`               |
+| `bun run format`    | Prettier over `src`, `tests`, and Storybook   |
 | `bun run check-env` | Print the masked environment report           |
 
 `check-env --strict` exits nonzero on invalid env; setting `CI` enables the
 same gate when the command is invoked.
 
 ## Application shape
+
+Dumb presentational components live in `src/components/ui`, with co-located
+CSS Modules and Storybook stories. Server components belong in
+`src/components/server`; hooks and client-side application behavior belong in
+`src/components/client`. Storybook discovers stories only in the UI directory.
 
 Waku serves pages from `src/pages` and raw `Request` handlers from
 `src/pages/_api`. Route paths strip the first `_api` segment:

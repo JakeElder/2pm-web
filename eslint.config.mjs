@@ -3,7 +3,13 @@ import simpleImportSort from "eslint-plugin-simple-import-sort";
 
 export default [
   {
-    ignores: ["dist/**", "src/pages.gen.ts", "test-results/**", "tmp/**"],
+    ignores: [
+      "dist/**",
+      "storybook-static/**",
+      "src/pages.gen.ts",
+      "test-results/**",
+      "tmp/**",
+    ],
   },
   {
     files: ["**/*.ts", "**/*.tsx"],
