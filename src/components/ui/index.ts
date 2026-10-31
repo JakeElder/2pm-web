@@ -6,6 +6,7 @@ export { Layout } from "./Layout";
 export { Logo } from "./Logo";
 export { PixelartIcons } from "./PixelartIcons";
 export { PrivacyPolicy } from "./PrivacyPolicy";
+export { SvgLogo } from "./SvgLogo";
 export { DesignLanguage } from "./DesignLanguage";
 export { default as ThemeProvider } from "./ThemeProvider";
 export type { Theme } from "./ThemeProvider";
