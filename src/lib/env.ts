@@ -53,6 +53,7 @@ export const SPEC = {
   RUNTIME_CONFIG_VALKEY_DSN: { validator: str({ default: "" }), mask: maskDsn },
   SCTK_VERIFY_GITHUB_PAT: { validator: str(), mask: maskToken },
   SCTK_VERIFY_ROOT_JSON_URL: { validator: str() },
+  STREAM_URL: { validator: str() },
   TELLER_URL: { validator: str() },
   X_2PM_WEB_PRIVATE_KEY_B64: { validator: str(), mask: maskToken },
   X_2PM_WEB_SU_TOKEN: { validator: str(), mask: maskToken },

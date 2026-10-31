@@ -67,7 +67,7 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | Surface                        | Contract                                                                          |
 | ------------------------------ | --------------------------------------------------------------------------------- |
 | `POST /email-addresses`        | Verify Cap and Arcjet, create a send, and return 202 once the producer accepts it |
-| `POST /email-addresses/verify` | Check the session's latest six-digit code with an atomic attempt limit           |
+| `POST /email-addresses/verify` | Check the session's latest six-digit code with an atomic attempt limit            |
 | `POST /api/rx-claims`          | Verify Cap and Arcjet, then return a fresh verified, signed Teller claim          |
 | `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale   |
 | `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                         |
@@ -181,8 +181,8 @@ only while the browser's verification request runs.
 The index page's client component claims as soon as the Cap proof is solved
 (immediately when Cap is disabled) with no button gate, and renders the
 complete JSON in a `pre`; every page load consumes one claim. `POST
-`/api/rx-claims` is per-request rather than session-backed; it POSTs to Teller and
-returns the verified signed `{script, proof, addr, sig}` response.
+`/api/rx-claims`is per-request rather than session-backed; it POSTs to Teller and
+returns the verified signed`{script, proof, addr, sig}` response.
 
 `Teller.claimSigned` keeps fetch -> verify -> sign in one place. External
 responses are TypeBox-decoded, the script derives from the address itself,
@@ -215,6 +215,7 @@ Required in every environment:
 - `PG_DSN`
 - `COOKIE_SECURE`
 - `TELLER_URL`
+- `STREAM_URL`
 - `SCTK_VERIFY_ROOT_JSON_URL`
 - `SCTK_VERIFY_GITHUB_PAT`
 - `MAIL_PRODUCER_URL`

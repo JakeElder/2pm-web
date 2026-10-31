@@ -4,6 +4,7 @@ const ENV = {
   PG_DSN: "postgres://user:pass@localhost/db",
   COOKIE_SECURE: "false",
   TELLER_URL: "http://teller",
+  STREAM_URL: "http://stream-relay/stream",
   SCTK_VERIFY_ROOT_JSON_URL: "https://example.com/roots.json",
   SCTK_VERIFY_GITHUB_PAT: "test",
   MAIL_PRODUCER_URL: "http://mailer",

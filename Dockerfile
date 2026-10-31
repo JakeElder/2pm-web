@@ -10,6 +10,7 @@ FROM dependencies AS build
 # waku build executes page modules, which import the envalid chain;
 # placeholders satisfy it at build time only and never reach the final stage.
 ARG TELLER_URL=ci
+ARG STREAM_URL=ci
 ARG SCTK_VERIFY_ROOT_JSON_URL=ci
 ARG SCTK_VERIFY_GITHUB_PAT=ci
 ARG X_2PM_WEB_SU_TOKEN=ci

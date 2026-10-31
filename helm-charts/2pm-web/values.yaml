@@ -23,6 +23,8 @@ optionalSecretEnv:
 env:
   - name: TELLER_URL
     value: "http://teller-svc.teller.svc.cluster.local"
+  - name: STREAM_URL
+    value: "http://infra-stream-relay-svc.infra-stream-relay.svc.cluster.local/stream"
   - name: SCTK_VERIFY_ROOT_JSON_URL
     value: "https://api.github.com/repos/JakeElder/sctk-verify/contents/roots.json"
   - name: MAIL_PRODUCER_URL

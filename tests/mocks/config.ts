@@ -38,6 +38,7 @@ const BASE = {
   SCTK_VERIFY_GITHUB_PAT: "ghp_test",
   SCTK_VERIFY_ROOT_JSON_URL:
     "https://roots.test/repos/sctk-verify/contents/roots.json",
+  STREAM_URL: "http://stream-relay.test/stream",
   TELLER_URL: "http://teller.test",
   X_2PM_WEB_PRIVATE_KEY_B64: Buffer.from("test-key").toString("base64"),
   X_2PM_WEB_SU_TOKEN: "su-test",
