@@ -39,6 +39,7 @@
     "drizzle-orm": "^0.45.4",
     "envalid": "^8.2.0",
     "i18next": "27.1.1",
+    "input-otp": "^1.5.0",
     "memoize": "^11.0.0",
     "openpgp": "^6.3.2",
     "pg": "^8.23.1",
