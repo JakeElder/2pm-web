@@ -66,6 +66,14 @@ tolerations:
     operator: Exists
     effect: NoSchedule
 
+storybook:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
 deliveryRelay:
   image:
     repository: 10.10.0.31:3000/infra/infra-mail-delivery-relay

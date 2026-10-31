@@ -35,19 +35,21 @@ are available for the future migrations workflow.
 
 Useful commands:
 
-| Command             | Purpose                                       |
-| ------------------- | --------------------------------------------- |
-| `bun run dev`       | Dev servers on ports 3000 and 8081            |
-| `bun run build`     | Production Waku and internal-listener bundles |
-| `bun run start`     | Production servers on ports 8080 and 8081     |
-| `bun run test`       | Unit and route tests (isolated per file)          |
-| `bun run test:e2e`  | Headless Chromium browser flow                |
-| `bun run storybook` | UI Storybook on port 4000, without auto-open  |
-| `bun run gen Name`  | Generate a UI component and its story         |
-| `bun run typecheck` | Strict TypeScript check, including tests      |
-| `bun run lint`      | Braced bodies and deterministic import order  |
-| `bun run format`    | Prettier over `src`, `tests`, and Storybook   |
-| `bun run check-env` | Print the masked environment report           |
+| Command                   | Purpose                                       |
+| ------------------------- | --------------------------------------------- |
+| `bun run dev`             | Dev servers on ports 3000 and 8081            |
+| `bun run build`           | Production Waku and internal-listener bundles |
+| `bun run start`           | Production servers on ports 8080 and 8081     |
+| `bun run test`            | Unit and route tests (isolated per file)      |
+| `bun run test:e2e`        | Headless Chromium browser flow                |
+| `bun run storybook`       | UI Storybook on port 4000, without auto-open  |
+| `bun run storybook:build` | Build the static Storybook                    |
+| `bun run storybook:start` | Serve the static Storybook on port 4000       |
+| `bun run gen Name`        | Generate a UI component and its story         |
+| `bun run typecheck`       | Strict TypeScript check, including tests      |
+| `bun run lint`            | Braced bodies and deterministic import order  |
+| `bun run format`          | Prettier over `src`, `tests`, and Storybook   |
+| `bun run check-env`       | Print the masked environment report           |
 
 `check-env --strict` exits nonzero on invalid env; setting `CI` enables the
 same gate when the command is invoked.
@@ -394,7 +396,12 @@ in the pinned Bun image. Run `bun run format` before committing.
 
 ## Image and deployment
 
-The two-stage Dockerfile has three important sync contracts:
+The Dockerfile builds the app and static Storybook in parallel after a shared
+dependency-install stage. The runtime image contains both outputs. The chart
+runs Storybook as a second container without app secrets and exposes it on
+cluster Service port `4000`; no public HTTPRoute is created.
+
+The Dockerfile has three important sync contracts:
 
 - Build ARG placeholders satisfy config while Waku evaluates page modules;
   they track `SPEC` and never reach the runtime image.
