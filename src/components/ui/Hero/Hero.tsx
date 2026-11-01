@@ -1,21 +1,27 @@
-import type { Messages } from "../../../lib/i18n/messages";
+import { MagicEdit } from "pixelarticons/react";
+
 import css from "./Hero.module.css";
 
-export const Hero = ({ copy }: { copy: Messages["hero"] }) => {
+export const Hero = () => {
   return (
     <section className={css["root"]}>
       <h1 className={css["title"]}>
         <span className={css["line"]}>
-          <span className={css["slashes"]}>//</span> {copy.openSource}
+          <span className={css["slashes"]}>//</span> open source
         </span>
         <span className={css["line"]}>
-          <span className={css["slashes"]}>//</span> {copy.nonToxic}
+          <span className={css["slashes"]}>//</span> non toxic
+          <span className={css["subtle"]}>&nbsp; ( ish )</span>
         </span>
         <span className={css["line"]}>
-          <span className={css["slashes"]}>//</span> {copy.mediaPlatform}
+          <span className={css["slashes"]}>//</span> media platform
         </span>
       </h1>
-      <p className={css["description"]}>{copy.signUpUpdates}</p>
+      <p className={css["lede"]}>
+        <strong>wtaf is going on with big tech.</strong> they can't even{" "}
+        <em>steal</em> innovations well any more. we can build better
+      </p>
+      <p className={css["description"]}>sign up to connect</p>
     </section>
   );
 };

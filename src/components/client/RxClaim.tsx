@@ -15,6 +15,7 @@ const claimAddress = (claim: unknown) => {
 
 export const RxClaim = ({ capApiEndpoint }: { capApiEndpoint?: string }) => {
   const [claim, setClaim] = useState<unknown>();
+  const [showClaim, setShowClaim] = useState(false);
   const requested = useRef(false);
 
   useEffect(() => {
@@ -39,8 +40,13 @@ export const RxClaim = ({ capApiEndpoint }: { capApiEndpoint?: string }) => {
   }, [capApiEndpoint]);
 
   return (
-    <GetInvolved btcAddress={claimAddress(claim)}>
-      <RxClaimView claim={claim} />
-    </GetInvolved>
+    <>
+      <GetInvolved.Donate
+        btcAddress={claimAddress(claim)}
+        showClaim={showClaim}
+        onToggleClaim={() => setShowClaim((visible) => !visible)}
+      />
+      {showClaim && <RxClaimView claim={claim} />}
+    </>
   );
 };

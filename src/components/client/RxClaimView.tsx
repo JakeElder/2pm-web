@@ -1,3 +1,8 @@
+"use client";
+
+import { Blocks, CheckDouble, Copy, ExternalLink } from "pixelarticons/react";
+import { useEffect, useRef, useState } from "react";
+
 import css from "./RxClaim.module.css";
 
 const CLAIM_SKELETON = `{
@@ -18,17 +23,80 @@ const formatClaim = (claim: unknown) =>
   );
 
 export const RxClaimView = ({ claim }: { claim?: unknown }) => {
+  const [copied, setCopied] = useState(false);
+  const copyTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const text =
     claim === undefined ? CLAIM_SKELETON : (formatClaim(claim) ?? "");
 
+  useEffect(() => () => clearTimeout(copyTimeout.current), []);
+
+  const copyClaim = async () => {
+    if (claim === undefined) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      clearTimeout(copyTimeout.current);
+      copyTimeout.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
   return (
-    <pre
-      className={css["claim"]}
-      aria-busy={claim === undefined}
-      aria-hidden={claim === undefined || undefined}
-      data-testid="rx-claim"
-    >
-      {text}
-    </pre>
+    <div className={css["claim-wrapper"]}>
+      <div className={css["claim-separator"]} />
+      <p className={css["claim-description"]}>
+        <span className={css["claim-description-line"]}>
+          <span>
+            if you speak crypto or use an llm that does you can verify an rx
+            belongs to me if you so wish
+          </span>
+        </span>
+      </p>
+      <pre
+        className={css["claim"]}
+        id="rx-claim"
+        aria-busy={claim === undefined}
+        aria-hidden={claim === undefined || undefined}
+        data-testid="rx-claim"
+      >
+        {text}
+      </pre>
+      <div className={css["claim-actions"]}>
+        <button
+          className={css["claim-action"]}
+          type="button"
+          disabled={claim === undefined}
+          aria-live="polite"
+          onClick={() => void copyClaim()}
+        >
+          {copied ? (
+            <CheckDouble aria-hidden="true" />
+          ) : (
+            <Copy aria-hidden="true" />
+          )}
+          {copied ? "copied" : "copy"}
+        </button>
+        <span className={css["claim-action-separator"]}> | </span>
+        {claim === undefined ? (
+          <button className={css["claim-action"]} type="button" disabled>
+            <ExternalLink aria-hidden="true" /> MERKLE ROOTS & PGP
+          </button>
+        ) : (
+          <a
+            className={css["claim-action"]}
+            href="https://github.com/JakeElder/rx-verify/blob/main/readme.md"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <ExternalLink aria-hidden="true" /> MERKLE ROOTS & PGP
+          </a>
+        )}
+      </div>
+    </div>
   );
 };

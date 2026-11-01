@@ -5,7 +5,7 @@
   margin-top: 4px;
 }
 
-.emphasis {
+.root em {
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: var(--surface2);

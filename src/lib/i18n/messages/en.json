@@ -3,22 +3,5 @@
   "sent": "sent",
   "delivered": "delivered",
   "verified": "verified",
-  "switchLanguage": "ภาษาไทย",
-  "hero": {
-    "openSource": "open source",
-    "nonToxic": "non toxic",
-    "mediaPlatform": "media platform",
-    "signUpUpdates": "sign up to receive updates"
-  },
-  "privacy": {
-    "title": "privacy policy",
-    "data": "I have no interest in collecting your data",
-    "dataEmphasis": "no interest",
-    "platform": "I have no intention of running a full platform",
-    "platformEmphasis": "no intention",
-    "local": "I would like to run a small local platform that allows people to share with their friends and community",
-    "code": "I would like to make the code and infra easy enough for people to set up and learn to manage themselves",
-    "rights": "I think you should have the right to privacy and know what algos are doing to you",
-    "rightsEmphasis": "you should have the right to privacy"
-  }
+  "switchLanguage": "ภาษาไทย"
 }

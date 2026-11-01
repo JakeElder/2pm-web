@@ -21,9 +21,44 @@
   color: var(--text);
 }
 
-.description {
+.lede {
   margin: 0;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.lede strong {
+  color: var(--mauve);
+  font-weight: 600;
+}
+
+.lede em {
+  padding: 1px 5px;
+  background: color-mix(in srgb, var(--crust) 50%, var(--base));
+  border-radius: 2px;
+  font-style: normal;
+}
+
+.description-icon {
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  color: var(--overlay1);
+  vertical-align: -2px;
+}
+
+.description {
+  margin: -6px 0 0;
   color: var(--subtext0);
   font-size: 14px;
   line-height: 1.6;
+}
+
+.subtle {
+  display: none;
+  color: var(--mantle);
+  font-size: 16px;
+  vertical-align: middle;
 }

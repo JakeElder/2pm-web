@@ -1,0 +1,95 @@
+"use client";
+
+import { ArrowUp, Mail, Megaphone, Star } from "pixelarticons/react";
+import { useEffect, useRef, useState } from "react";
+
+import { GetInvolved as GetInvolvedView } from "../ui/GetInvolved";
+import { RxClaim } from "./RxClaim";
+
+const SITE_URL = "https://2pm.io";
+
+export const GetInvolved = ({
+  capApiEndpoint,
+}: {
+  capApiEndpoint?: string;
+}) => {
+  const [urlCopied, setUrlCopied] = useState(false);
+  const copyTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+
+  useEffect(() => () => clearTimeout(copyTimeout.current), []);
+
+  const copySiteUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE_URL);
+      setUrlCopied(true);
+      clearTimeout(copyTimeout.current);
+      copyTimeout.current = setTimeout(() => setUrlCopied(false), 2000);
+    } catch {
+      setUrlCopied(false);
+    }
+  };
+
+  return (
+    <GetInvolvedView.Root>
+      <GetInvolvedView.Section>
+        <GetInvolvedView.Header>
+          <GetInvolvedView.Heading>get in touch</GetInvolvedView.Heading>
+          <GetInvolvedView.Icon icon={Mail} />
+        </GetInvolvedView.Header>
+        <GetInvolvedView.Body>
+          email me
+          <GetInvolvedView.Separator />
+          <GetInvolvedView.Link href="mailto:jake@2pm.io">
+            jake@2pm.io
+          </GetInvolvedView.Link>
+        </GetInvolvedView.Body>
+      </GetInvolvedView.Section>
+      <GetInvolvedView.Section>
+        <GetInvolvedView.Header>
+          <GetInvolvedView.Heading>make some noise</GetInvolvedView.Heading>
+          <GetInvolvedView.Icon icon={Megaphone} />
+        </GetInvolvedView.Header>
+        <GetInvolvedView.Body>
+          <GetInvolvedView.Counter />
+          <span>
+            <GetInvolvedView.InlineIcon icon={ArrowUp} />
+            people that think big tech sucks counter. share a link to{" "}
+            <GetInvolvedView.Link href={SITE_URL}>
+              https:
+              <GetInvolvedView.UrlSlashes />
+              2pm.io
+            </GetInvolvedView.Link>
+            <GetInvolvedView.CopyButton
+              copied={urlCopied}
+              label="Copy https://2pm.io"
+              onClick={() => void copySiteUrl()}
+            />{" "}
+            to make the number go up
+          </span>
+        </GetInvolvedView.Body>
+      </GetInvolvedView.Section>
+      <GetInvolvedView.Section>
+        <GetInvolvedView.Header>
+          <GetInvolvedView.Heading>build</GetInvolvedView.Heading>
+          <GetInvolvedView.Icon icon={Star} small />
+        </GetInvolvedView.Header>
+        <GetInvolvedView.Body>
+          an <em>alpha</em> / <em>PoC</em> marketplace and media platform I
+          built are on{" "}
+          <GetInvolvedView.Link
+            target="_blank"
+            href="https://github.com/JakeElder/2pm"
+          >
+            Github
+          </GetInvolvedView.Link>{" "}
+          <GetInvolvedView.Muted>[for now]</GetInvolvedView.Muted>. It's early
+          but if you think it's the right direction <em>star</em> /{" "}
+          <em>follow</em> / <em>fork</em> away
+        </GetInvolvedView.Body>
+      </GetInvolvedView.Section>
+      <RxClaim capApiEndpoint={capApiEndpoint} />
+    </GetInvolvedView.Root>
+  );
+};
