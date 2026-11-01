@@ -14,10 +14,12 @@
     sans-serif;
   font-size: 13px;
   font-weight: 400;
+  --header-footer-border: var(--surface0);
 }
 
 .dark {
   color-scheme: dark;
+  --header-footer-border: var(--surface1);
   --base: #2b2d31;
   --mantle: #26272a;
   --crust: #1f2023;
@@ -80,6 +82,7 @@
 @media (prefers-color-scheme: dark) {
   .root:not(.light) {
     color-scheme: dark;
+    --header-footer-border: var(--surface1);
     --base: #2b2d31;
     --mantle: #26272a;
     --crust: #1f2023;

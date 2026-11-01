@@ -1,1 +1,1 @@
-export { GetInvolved } from "./GetInvolved";
+export * as GetInvolved from "./GetInvolved";
