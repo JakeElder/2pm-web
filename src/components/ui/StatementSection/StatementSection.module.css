@@ -1,0 +1,47 @@
+.root {
+  box-sizing: border-box;
+  padding: 16px 0 40px;
+}
+
+.title {
+  margin: 0 0 20px;
+  color: var(--subtext0);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.slashes {
+  color: var(--text);
+}
+
+.root p {
+  margin: 0 0 4px;
+  color: var(--subtext0);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.root p:last-child {
+  margin-bottom: 0;
+}
+
+.root ul {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  color: var(--subtext0);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.root li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.root li + li {
+  margin-top: 5px;
+}

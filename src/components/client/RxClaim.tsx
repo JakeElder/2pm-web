@@ -3,8 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { GetInvolved } from "../ui/GetInvolved";
 import { solveCap } from "./cap";
 import { RxClaimView } from "./RxClaimView";
+
+const claimAddress = (claim: unknown) => {
+  if (!claim || typeof claim !== "object" || !("addr" in claim)) {
+    return undefined;
+  }
+  return typeof claim.addr === "string" ? claim.addr : undefined;
+};
 
 export const RxClaim = ({ capApiEndpoint }: { capApiEndpoint?: string }) => {
   const [claim, setClaim] = useState<unknown>();
@@ -31,5 +39,9 @@ export const RxClaim = ({ capApiEndpoint }: { capApiEndpoint?: string }) => {
     })();
   }, [capApiEndpoint]);
 
-  return <RxClaimView claim={claim} />;
+  return (
+    <GetInvolved btcAddress={claimAddress(claim)}>
+      <RxClaimView claim={claim} />
+    </GetInvolved>
+  );
 };

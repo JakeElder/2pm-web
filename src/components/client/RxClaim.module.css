@@ -1,23 +1,13 @@
-.root {
-  box-sizing: border-box;
-  width: 100vw;
-  height: 148px;
-  margin-top: 16px;
-  margin-left: calc(50% - 50vw);
-  overflow-x: auto;
-  background: var(--mantle);
-}
-
 .claim {
   box-sizing: border-box;
-  width: max-content;
-  min-width: 100%;
-  max-width: none;
-  margin: 0 auto;
-  overflow: visible;
-  padding: 20px max(40px, calc((100vw - 1100px) / 2));
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  overflow-x: auto;
+  padding: 16px max(40px, calc((100vw - 1100px) / 2)) 20px;
+  border-top: 1px solid #f7931a;
   color: var(--subtext0);
-  font-size: 11px;
+  font-size: 8px;
   line-height: 1.6;
 }
 
