@@ -1,4 +1,7 @@
+import { ArrowRight } from "pixelarticons/react";
+
 import type { Messages } from "../../../lib/i18n/messages";
+import { StatementSection } from "../StatementSection";
 import css from "./PrivacyPolicy.module.css";
 
 const emphasize = (text: string, phrase: string, className: string) => {
@@ -18,21 +21,33 @@ const emphasize = (text: string, phrase: string, className: string) => {
 
 export const PrivacyPolicy = ({ copy }: { copy: Messages["privacy"] }) => {
   return (
-    <section className={css["root"]}>
-      <h2 className={css["title"]}>
-        <span className={css["slashes"]}>//</span> {copy.title}
-      </h2>
-      <div className={css["statements"]}>
-        <div className={css["statements-track"]}>
-          <p>{emphasize(copy.data, copy.dataEmphasis, css["emphasis"])}</p>
-          <p>
+    <StatementSection title={copy.title} className={css["root"]}>
+      <ul>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>{emphasize(copy.data, copy.dataEmphasis, css["emphasis"])}</span>
+        </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>
             {emphasize(copy.platform, copy.platformEmphasis, css["emphasis"])}
-          </p>
-          <p>{copy.local}</p>
-          <p>{copy.code}</p>
-          <p>{emphasize(copy.rights, copy.rightsEmphasis, css["emphasis"])}</p>
-        </div>
-      </div>
-    </section>
+          </span>
+        </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>{copy.local}</span>
+        </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>{copy.code}</span>
+        </li>
+        {/* <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>
+            {emphasize(copy.rights, copy.rightsEmphasis, css["emphasis"])}
+          </span>
+        </li> */}
+      </ul>
+    </StatementSection>
   );
 };

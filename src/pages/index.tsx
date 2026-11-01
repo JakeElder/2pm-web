@@ -9,6 +9,7 @@ import { Header } from "../components/ui/Header";
 import { Hero } from "../components/ui/Hero";
 import { Layout } from "../components/ui/Layout";
 import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
+// import { StatementSection } from "../components/ui/StatementSection";
 import { SvgLogo } from "../components/ui/SvgLogo";
 import { config } from "../lib/config";
 import { db } from "../lib/db";
@@ -57,6 +58,9 @@ export default async function HomePage() {
           }
         />
         <PrivacyPolicy copy={messages[locale].privacy} />
+        {/* <StatementSection title="anything else">
+          <p>yea. keep fighting. never give up</p>
+        </StatementSection> */}
       </Body>
       <Footer>
         <SvgLogo small />

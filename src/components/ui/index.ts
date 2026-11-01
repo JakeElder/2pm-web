@@ -1,6 +1,7 @@
 export { Body } from "./Body";
 export { Footer } from "./Footer";
 export { Header } from "./Header";
+export { GetInvolved } from "./GetInvolved";
 export { Hero } from "./Hero";
 export { Layout } from "./Layout";
 export { Logo } from "./Logo";
