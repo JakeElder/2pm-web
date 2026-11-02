@@ -10,6 +10,9 @@ concurrency:
   group: stage-develop
   cancel-in-progress: false
 
+env:
+  STATIC_ASSETS_ENABLED: "false"
+
 jobs:
   verify:
     runs-on: self-hosted
@@ -35,6 +38,11 @@ jobs:
           IMAGE_TAG="${GITHUB_SHA::8}"
           echo "computed app image tag: $IMAGE_TAG"
           echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
+          ASSET_BASE_URL=/
+          if [ "$STATIC_ASSETS_ENABLED" = "true" ]; then
+            ASSET_BASE_URL="https://infra.2pm.io/static/2pm-web/$IMAGE_TAG/"
+          fi
+          echo "ASSET_BASE_URL=$ASSET_BASE_URL" >> "$GITHUB_ENV"
 
       - name: build + push app image
         env:
@@ -47,11 +55,12 @@ jobs:
           docker build \
             --build-arg NPM_READ_TOKEN="${{ secrets.NPM_READ_TOKEN }}" \
             --build-arg BUILD_VERSION="$IMAGE_TAG" \
-            --build-arg ASSET_BASE_URL="https://infra.2pm.io/static/2pm-web/$IMAGE_TAG/" \
+            --build-arg ASSET_BASE_URL="$ASSET_BASE_URL" \
             -t "$IMG" .
           docker push "$IMG"
 
       - name: export static assets
+        if: ${{ env.STATIC_ASSETS_ENABLED == 'true' }}
         run: |
           set -euo pipefail
           IMG=10.10.0.31:3000/2pm/2pm-web:$IMAGE_TAG
@@ -63,6 +72,7 @@ jobs:
           cp -R public/. "$STATIC_DIR/"
 
       - name: publish static assets
+        if: ${{ env.STATIC_ASSETS_ENABLED == 'true' }}
         env:
           STATIC_DEPLOY_SSH_PRIVATE_KEY_B64: ${{ secrets.STATIC_DEPLOY_SSH_PRIVATE_KEY_B64 }}
           STATIC_DEPLOY_SSH_HOST_KEY: ${{ vars.STATIC_DEPLOY_SSH_HOST_KEY }}
