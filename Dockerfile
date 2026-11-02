@@ -3,7 +3,7 @@ ARG NPM_READ_TOKEN
 WORKDIR /src
 COPY package.json bun.lock bunfig.toml ./
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
-COPY tsconfig.json ./
+COPY tsconfig.json waku.config.ts ./
 
 FROM dependencies AS build
 ARG TELLER_URL=ci
