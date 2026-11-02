@@ -45,8 +45,38 @@ jobs:
           docker build \
             --build-arg NPM_READ_TOKEN="${{ secrets.NPM_READ_TOKEN }}" \
             --build-arg BUILD_VERSION="$IMAGE_TAG" \
+            --build-arg ASSET_BASE_URL="https://infra.2pm.io/static/2pm-web/$IMAGE_TAG/" \
             -t "$IMG" .
           docker push "$IMG"
+
+      - name: export static assets
+        run: |
+          set -euo pipefail
+          IMG=10.10.0.31:3000/2pm/2pm-web:$IMAGE_TAG
+          STATIC_DIR="$RUNNER_TEMP/static-public"
+          CONTAINER="$(docker create "$IMG")"
+          trap 'docker rm -f "$CONTAINER" >/dev/null 2>&1 || true' EXIT
+          mkdir -p "$STATIC_DIR/assets"
+          docker cp "$CONTAINER":/app/dist/public/assets/. "$STATIC_DIR/assets/"
+          cp -R public/. "$STATIC_DIR/"
+
+      - name: publish static assets
+        env:
+          STATIC_DEPLOY_SSH_PRIVATE_KEY_B64: ${{ secrets.STATIC_DEPLOY_SSH_PRIVATE_KEY_B64 }}
+          STATIC_DEPLOY_SSH_HOST_KEY: ${{ vars.STATIC_DEPLOY_SSH_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          KEY_DIR="$RUNNER_TEMP/static-deploy-ssh"
+          install -m 700 -d "$KEY_DIR"
+          printf '%s' "$STATIC_DEPLOY_SSH_PRIVATE_KEY_B64" | base64 -d > "$KEY_DIR/id_ed25519"
+          printf '%s\n' "$STATIC_DEPLOY_SSH_HOST_KEY" > "$KEY_DIR/known_hosts"
+          chmod 600 "$KEY_DIR/id_ed25519" "$KEY_DIR/known_hosts"
+          SSH_OPTS="-i $KEY_DIR/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KEY_DIR/known_hosts"
+          ssh $SSH_OPTS static-deploy@10.10.0.170 mkdir -p /srv/static/2pm-web
+          export RSYNC_RSH="ssh $SSH_OPTS"
+          rsync -a --delete --no-owner --no-group --human-readable --itemize-changes \
+            "$RUNNER_TEMP/static-public/" \
+            static-deploy@10.10.0.170:/srv/static/2pm-web/$IMAGE_TAG/
 
   storybook:
     needs: verify
