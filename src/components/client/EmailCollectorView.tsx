@@ -1,6 +1,5 @@
 "use client";
 
-import { typeboxResolver } from "@hookform/resolvers/typebox";
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import {
   ArrowLeft,
@@ -10,25 +9,25 @@ import {
   MailRight,
   WarningDiamond,
 } from "pixelarticons/react";
-import { useEffect } from "react";
-import { Controller, useForm } from "react-hook-form";
+import type { ChangeEvent, FormEventHandler, Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { EmailState } from "../../lib/db/schema";
-import {
-  CreateEmail,
-  type VerificationState,
-  VerifyEmail,
-} from "../../lib/schemas";
+import type { VerificationState } from "../../lib/schemas";
 import { verificationMaskCharacter } from "../../lib/verification-mask";
 import css from "./EmailCollector.module.css";
 
-export type EmailFormValues = { email: string };
-export type CodeFormValues = { code: string };
 export type CollectorState = EmailState | "idle";
 export type ClientVerificationState = VerificationState | "checking";
-type OnEmailSubmit = (values: EmailFormValues) => Promise<void>;
-type OnCodeSubmit = (values: CodeFormValues) => Promise<void>;
+export type ServerFormError = { type?: string | number };
+
+type FieldProps = {
+  name: string;
+  value: string;
+  onChange: (value: string | ChangeEvent<HTMLInputElement>) => void;
+  onBlur: () => void;
+  ref: Ref<HTMLInputElement>;
+};
 
 const emailStatusKeys = {
   submitted: "email-form.status.submitted",
@@ -45,28 +44,57 @@ const verificationStatusKeys = {
   valid: "verification-form.status.valid",
 } as const satisfies Record<Exclude<ClientVerificationState, "idle">, string>;
 
-const EmailForm = ({
-  state,
-  address,
-  verified,
-  onSubmit,
+const ErrorBox = ({
+  id,
+  errorKey,
+  testId,
+  onClose,
 }: {
-  state: CollectorState;
-  address: string;
-  verified: boolean;
-  onSubmit: OnEmailSubmit;
+  id: string;
+  errorKey?: string;
+  testId: string;
+  onClose: () => void;
 }) => {
   const { t } = useTranslation();
-  const { register, handleSubmit, reset } = useForm<EmailFormValues>({
-    defaultValues: { email: address },
-    resolver: typeboxResolver(CreateEmail),
-  });
+  if (!errorKey) {
+    return null;
+  }
+  return (
+    <div className={css["error-box"]} id={id} role="alert" data-testid={testId}>
+      <WarningDiamond className={css["error-icon"]} aria-hidden="true" />
+      <span>{t(errorKey)}</span>
+      <button className={css["error-close"]} type="button" onClick={onClose}>
+        {t("email-collector.error.close")}
+      </button>
+    </div>
+  );
+};
 
-  useEffect(() => {
-    if (address) {
-      reset({ email: address });
-    }
-  }, [address, reset]);
+const EmailForm = ({
+  state,
+  field,
+  invalid,
+  serverError,
+  verified,
+  onSubmit,
+  onErrorClose,
+}: {
+  state: CollectorState;
+  field: FieldProps;
+  invalid?: boolean;
+  serverError?: ServerFormError;
+  verified: boolean;
+  onSubmit: FormEventHandler<HTMLFormElement>;
+  onErrorClose: () => void;
+}) => {
+  const { t } = useTranslation();
+  const errorKey = invalid
+    ? "email-form.error.invalid-email"
+    : serverError?.type === "delivery"
+      ? "email-form.error.delivery-failed"
+      : serverError
+        ? "email-form.error.send-failed"
+        : undefined;
   const sending = state === "submitted" || state === "sending";
   const disabled = sending || state === "sent" || state === "delivered";
   const statusClass = [
@@ -82,39 +110,57 @@ const EmailForm = ({
     .join(" ");
 
   return (
-    <form className={css["email-form"]} onSubmit={handleSubmit(onSubmit)}>
-      <input
-        {...register("email")}
-        className={css["input"]}
-        data-testid="email-address"
-        defaultValue={address}
-        disabled={disabled}
+    <form className={css["email-form"]} noValidate onSubmit={onSubmit}>
+      <div className={css["email-row"]}>
+        <input
+          {...field}
+          className={css["input"]}
+          type="email"
+          autoComplete="email"
+          aria-invalid={errorKey ? true : undefined}
+          aria-describedby={errorKey ? "email-error" : undefined}
+          data-testid="email-address"
+          disabled={disabled}
+        />
+        <button
+          className={css["button"]}
+          type="submit"
+          data-testid="email-submit"
+          disabled={disabled}
+        >
+          {t("email-form.action.submit")}
+        </button>
+        {state !== "idle" && (
+          <span
+            className={statusClass}
+            role="status"
+            data-testid="email-status"
+          >
+            {sending && (
+              <MailRight className={css["status-icon"]} aria-hidden="true" />
+            )}
+            {state === "failed" && (
+              <WarningDiamond
+                className={css["status-icon"]}
+                aria-hidden="true"
+              />
+            )}
+            {verified
+              ? t("verification-form.status.verified")
+              : t(
+                  sending
+                    ? emailStatusKeys.sending
+                    : emailStatusKeys[state],
+                )}
+          </span>
+        )}
+      </div>
+      <ErrorBox
+        id="email-error"
+        errorKey={errorKey}
+        testId="email-error"
+        onClose={onErrorClose}
       />
-      <button
-        className={css["button"]}
-        type="submit"
-        data-testid="email-submit"
-        disabled={disabled}
-      >
-        {t("email-form.action.submit")}
-      </button>
-      {state !== "idle" && (
-        <span className={statusClass} role="status" data-testid="email-status">
-          {sending && (
-            <MailRight className={css["status-icon"]} aria-hidden="true" />
-          )}
-          {state === "failed" && (
-            <WarningDiamond className={css["status-icon"]} aria-hidden="true" />
-          )}
-          {verified
-            ? t("verification-form.status.verified")
-            : t(
-                sending
-                  ? emailStatusKeys.sending
-                  : emailStatusKeys[state],
-              )}
-        </span>
-      )}
     </form>
   );
 };
@@ -122,21 +168,30 @@ const EmailForm = ({
 const VerificationForm = ({
   state,
   address,
+  field,
+  invalid,
+  serverError,
   delivered,
   onSubmit,
   onRequestCode,
+  onErrorClose,
 }: {
   state: ClientVerificationState;
   address: string;
+  field: FieldProps;
+  invalid?: boolean;
+  serverError?: ServerFormError;
   delivered: boolean;
-  onSubmit: OnCodeSubmit;
+  onSubmit: FormEventHandler<HTMLFormElement>;
   onRequestCode: () => Promise<void>;
+  onErrorClose: () => void;
 }) => {
   const { t } = useTranslation();
-  const { control, handleSubmit } = useForm<CodeFormValues>({
-    defaultValues: { code: "" },
-    resolver: typeboxResolver(VerifyEmail),
-  });
+  const errorKey = invalid
+    ? "verification-form.error.invalid-code"
+    : serverError
+      ? "verification-form.error.verification-failed"
+      : undefined;
   const disabled =
     state === "checking" || state === "valid" || state === "locked";
   const enterOtp = delivered && state === "idle";
@@ -145,38 +200,37 @@ const VerificationForm = ({
     <form
       className={css["verification-form"]}
       data-disabled={disabled || undefined}
-      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      onSubmit={onSubmit}
     >
       <div className={css["verification-row"]}>
-        <Controller
-          control={control}
-          name="code"
-          render={({ field }) => (
-            <OTPInput
-              {...field}
-              autoComplete="one-time-code"
-              containerClassName={css["otp"]}
-              data-testid="verification-code"
-              disabled={disabled}
-              inputMode="numeric"
-              maxLength={6}
-              pattern={REGEXP_ONLY_DIGITS}
-              render={({ slots }) => (
-                <>
-                  {slots.map((slot, index) => (
-                    <span
-                      className={css["slot"]}
-                      data-active={slot.isActive || undefined}
-                      key={index}
-                    >
-                      {state === "valid"
-                        ? verificationMaskCharacter(address, index)
-                        : (slot.char ?? (slot.hasFakeCaret ? "|" : ""))}
-                    </span>
-                  ))}
-                </>
-              )}
-            />
+        <OTPInput
+          {...field}
+          autoComplete="one-time-code"
+          containerClassName={[css["otp"], errorKey && css["otp-error"]]
+            .filter(Boolean)
+            .join(" ")}
+          data-testid="verification-code"
+          disabled={disabled}
+          inputMode="numeric"
+          aria-invalid={errorKey ? true : undefined}
+          aria-describedby={errorKey ? "verification-error" : undefined}
+          maxLength={6}
+          pattern={REGEXP_ONLY_DIGITS}
+          render={({ slots }) => (
+            <>
+              {slots.map((slot, index) => (
+                <span
+                  className={css["slot"]}
+                  data-active={slot.isActive || undefined}
+                  key={index}
+                >
+                  {state === "valid"
+                    ? verificationMaskCharacter(address, index)
+                    : (slot.char ?? (slot.hasFakeCaret ? "|" : ""))}
+                </span>
+              ))}
+            </>
           )}
         />
         <button
@@ -223,6 +277,12 @@ const VerificationForm = ({
           </span>
         )}
       </div>
+      <ErrorBox
+        id="verification-error"
+        errorKey={errorKey}
+        testId="verification-error"
+        onClose={onErrorClose}
+      />
       {state === "locked" && (
         <button
           className={css["button"]}
@@ -240,19 +300,35 @@ const VerificationForm = ({
 export type EmailCollectorViewProps = {
   state: CollectorState;
   address: string;
+  emailField: FieldProps;
+  codeField: FieldProps;
+  emailInvalid?: boolean;
+  emailServer?: ServerFormError;
+  codeInvalid?: boolean;
+  codeServer?: ServerFormError;
   verificationState: ClientVerificationState;
-  onSubmit: OnEmailSubmit;
-  onVerify: OnCodeSubmit;
+  onSubmit: FormEventHandler<HTMLFormElement>;
+  onVerify: FormEventHandler<HTMLFormElement>;
   onRequestCode: () => Promise<void>;
+  onEmailErrorClose: () => void;
+  onVerificationErrorClose: () => void;
 };
 
 export const EmailCollectorView = ({
   state,
   address,
+  emailField,
+  codeField,
+  emailInvalid,
+  emailServer,
+  codeInvalid,
+  codeServer,
   verificationState,
   onSubmit,
   onVerify,
   onRequestCode,
+  onEmailErrorClose,
+  onVerificationErrorClose,
 }: EmailCollectorViewProps) => {
   return (
     <div
@@ -263,17 +339,24 @@ export const EmailCollectorView = ({
     >
       <EmailForm
         state={state}
-        address={address}
+        field={emailField}
+        invalid={emailInvalid}
+        serverError={emailServer}
         verified={verificationState === "valid"}
         onSubmit={onSubmit}
+        onErrorClose={onEmailErrorClose}
       />
       {(state === "sent" || state === "delivered") && (
         <VerificationForm
           state={verificationState}
           address={address}
+          field={codeField}
+          invalid={codeInvalid}
+          serverError={codeServer}
           delivered={state === "delivered"}
           onSubmit={onVerify}
           onRequestCode={onRequestCode}
+          onErrorClose={onVerificationErrorClose}
         />
       )}
     </div>

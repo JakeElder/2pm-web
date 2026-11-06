@@ -22,7 +22,7 @@ export {
 export const Root = ({ children }: { children: ReactNode }) => {
   const { t } = useTranslation();
   return (
-    <section>
+    <section className={css["container"]}>
       <h2 className={css["title"]}>
         <span className={css["slashes"]}>//</span> {t("get-involved.title")}
       </h2>

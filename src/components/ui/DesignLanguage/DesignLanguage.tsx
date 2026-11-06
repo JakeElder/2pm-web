@@ -1,6 +1,9 @@
-import type React from "react";
+"use client";
 
-import { t } from "../../../lib/i18n/t";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { hexToHsl, type Hsl, hslToHex } from "./color";
 import css from "./DesignLanguage.module.css";
 
 const SEMANTIC_COLORS = [
@@ -52,12 +55,13 @@ const TEXT_COLORS = [
   "overlay2",
 ] as const;
 const TEXT_ACCENTS = ["red", "green", "yellow", "blue", "mauve"] as const;
+const HSL_CHANNELS = [
+  { key: "h", label: "H", max: 360 },
+  { key: "s", label: "S", max: 100 },
+  { key: "l", label: "L", max: 100 },
+] as const;
 
-type ColorSwatchProps = {
-  name: string;
-};
-
-const ColorSwatch = ({ name }: ColorSwatchProps) => {
+const ColorSwatch = ({ name }: { name: string }) => {
   return (
     <div className={css["swatch"]}>
       <div
@@ -73,12 +77,125 @@ const ColorSwatch = ({ name }: ColorSwatchProps) => {
   );
 };
 
-type SectionProps = {
-  children: React.ReactNode;
-  title: string;
+const AccentColorSwatch = ({
+  name,
+  themeVersion,
+}: {
+  name: string;
+  themeVersion: number;
+}) => {
+  const { t } = useTranslation();
+  const swatch = useRef<HTMLDivElement>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const [hsl, setHsl] = useState<Hsl | null>(null);
+  const [themeHex, setThemeHex] = useState<string>();
+  const [edited, setEdited] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const hex = edited && hsl ? hslToHex(hsl) : themeHex;
+
+  useEffect(() => {
+    if (!swatch.current) {
+      return;
+    }
+    const value = getComputedStyle(swatch.current)
+      .getPropertyValue(`--${name}`)
+      .trim();
+    setHsl(hexToHsl(value));
+    setThemeHex(value.toLowerCase());
+    setEdited(false);
+    setCopied(false);
+  }, [name, themeVersion]);
+
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+
+  const update = (channel: keyof Hsl, value: number) => {
+    setCopied(false);
+    setEdited(true);
+    setHsl((current) => (current ? { ...current, [channel]: value } : current));
+  };
+
+  const copyHex = async () => {
+    if (!hex) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(hex);
+      setCopied(true);
+      clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <div className={css["swatch"]} ref={swatch}>
+      <div
+        className={css["color"]}
+        style={{ background: hex ?? `var(--${name})` }}
+        aria-hidden="true"
+      />
+      <div className={css["swatch-meta"]}>
+        <span className={css["token"]}>{name}</span>
+        <span className={css["value"]}>var(--{name})</span>
+      </div>
+      <details className={css["accent-editor"]}>
+        <summary className={css["accent-summary"]}>
+          {t("design-language.accent.hsl")}
+        </summary>
+        <div className={css["accent-controls"]}>
+          {HSL_CHANNELS.map(({ key, label, max }) => (
+            <label className={css["hsl-channel"]} key={key}>
+              <span>{label}</span>
+              <input
+                type="range"
+                min={0}
+                max={max}
+                step={1}
+                value={hsl?.[key] ?? 0}
+                disabled={!hsl}
+                aria-label={`${name} ${label.toLowerCase()}`}
+                onChange={(event) =>
+                  update(key, event.currentTarget.valueAsNumber)
+                }
+              />
+              <output className={css["hsl-value"]}>{hsl?.[key] ?? 0}</output>
+            </label>
+          ))}
+          <div className={css["hex-row"]}>
+            <input
+              className={css["hex-value"]}
+              aria-label={`${name} hex`}
+              readOnly
+              value={hex ?? ""}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <button
+              className={css["hex-copy"]}
+              type="button"
+              disabled={!hex}
+              onClick={() => void copyHex()}
+            >
+              {copied
+                ? t("get-involved.donate.status.copied")
+                : t("get-involved.donate.action.copy")}
+            </button>
+          </div>
+        </div>
+      </details>
+    </div>
+  );
 };
 
-const Section = ({ children, title }: SectionProps) => {
+const Section = ({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: string;
+}) => {
   return (
     <section className={css["section"]}>
       <h2 className={css["section-title"]}>{title}</h2>
@@ -87,13 +204,15 @@ const Section = ({ children, title }: SectionProps) => {
   );
 };
 
-type TypeSpecimenProps = {
-  children: React.ReactNode;
+const TypeSpecimen = ({
+  children,
+  className,
+  label,
+}: {
+  children: ReactNode;
   className: string;
   label: string;
-};
-
-const TypeSpecimen = ({ children, className, label }: TypeSpecimenProps) => {
+}) => {
   return (
     <div className={css["type-specimen"]}>
       <span className={css["type-label"]}>{label}</span>
@@ -103,8 +222,24 @@ const TypeSpecimen = ({ children, className, label }: TypeSpecimenProps) => {
 };
 
 export const DesignLanguage = () => {
+  const { t } = useTranslation();
+  const root = useRef<HTMLElement>(null);
+  const [themeVersion, setThemeVersion] = useState(0);
+
+  useEffect(() => {
+    const theme = root.current?.parentElement;
+    if (!theme) {
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      setThemeVersion((version) => version + 1);
+    });
+    observer.observe(theme, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <main className={css["root"]}>
+    <main className={css["root"]} ref={root}>
       <header className={css["intro"]}>
         <span className={css["eyebrow"]}>{t("design-language.eyebrow")}</span>
         <h1 className={css["title"]}>{t("design-language.title")}</h1>
@@ -124,7 +259,11 @@ export const DesignLanguage = () => {
       <Section title={t("design-language.section.accent-palette")}>
         <div className={css["palette-grid"]}>
           {ACCENT_COLORS.map((name) => (
-            <ColorSwatch key={name} name={name} />
+            <AccentColorSwatch
+              key={name}
+              name={name}
+              themeVersion={themeVersion}
+            />
           ))}
         </div>
       </Section>

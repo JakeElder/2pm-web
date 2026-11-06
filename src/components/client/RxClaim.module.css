@@ -1,5 +1,5 @@
 .claim-wrapper {
-  padding: 0 max(40px, calc((100vw - 1100px) / 2)) 20px;
+  padding: 0 32px 20px;
 }
 
 .claim-separator {
