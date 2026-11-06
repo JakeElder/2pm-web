@@ -59,6 +59,11 @@ describe("locale catalogs", () => {
       sent: "sent",
       delivered: "delivered",
       verified: "verified",
+      invalidEmail: "Enter a valid email address.",
+      invalidCode: "Enter the 6-digit code.",
+      sendFailed: "Your code could not be sent. Try again.",
+      deliveryFailed: "Your code could not be delivered. Request a new code.",
+      verificationFailed: "Your code could not be verified. Try again.",
       switchLanguage: "ภาษาไทย",
     });
     expect(messages.th).toEqual({
@@ -66,6 +71,11 @@ describe("locale catalogs", () => {
       sent: "ส่งแล้ว",
       delivered: "ส่งถึงแล้ว",
       verified: "ยืนยันแล้ว",
+      invalidEmail: "กรุณากรอกอีเมลให้ถูกต้อง",
+      invalidCode: "กรุณากรอกรหัส 6 หลัก",
+      sendFailed: "ไม่สามารถส่งรหัสได้ กรุณาลองอีกครั้ง",
+      deliveryFailed: "ไม่สามารถส่งรหัสไปยังอีเมลของคุณได้ กรุณาขอรหัสใหม่",
+      verificationFailed: "ไม่สามารถตรวจสอบรหัสได้ กรุณาลองอีกครั้ง",
       switchLanguage: "Switch to English",
     });
   });

@@ -1,20 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Mail, Megaphone, Star } from "pixelarticons/react";
+import { ArrowUp, Mail, Megaphone, Star } from "pixelarticons/react";
 
+import { RxClaimView } from "../../client/RxClaimView";
 import * as GetInvolved from "./GetInvolved";
 
-const meta: Meta<typeof GetInvolved.Donate> = {
-  title: "Components/GetInvolved",
-  component: GetInvolved.Donate,
-  args: {
-    showClaim: false,
-    onToggleClaim: () => {},
-  },
+const BTC_ADDRESS =
+  "bc1qg59auj5wp08k9wtxax92w2rxwykeh4z8glxeqw4w5z3dzz47pyrqysreg3";
+const CLAIM = {
+  script: "0020" + "ab".repeat(32),
+  proof: ["cd".repeat(32), "ef".repeat(32)],
+  addr: BTC_ADDRESS,
+  sig: "-----BEGIN PGP SIGNED MESSAGE-----\n\n2pm verified address claim\n-----BEGIN PGP SIGNATURE-----\n\n2pm\n-----END PGP SIGNATURE-----",
 };
 
-type Story = StoryObj<typeof GetInvolved.Donate>;
-
-const render: Story["render"] = (args) => (
+const FullGetInvolved = () => (
   <GetInvolved.Root>
     <GetInvolved.Section>
       <GetInvolved.Header>
@@ -36,6 +35,21 @@ const render: Story["render"] = (args) => (
       </GetInvolved.Header>
       <GetInvolved.Body>
         <GetInvolved.Counter />
+        <span>
+          <GetInvolved.InlineIcon icon={ArrowUp} />
+          people that think big tech sucks counter. share a link to{" "}
+          <GetInvolved.Link href="https://2pm.io">
+            https:
+            <GetInvolved.UrlSlashes />
+            2pm.io
+          </GetInvolved.Link>
+          <GetInvolved.CopyButton
+            copied={false}
+            label="Copy https://2pm.io"
+            onClick={() => {}}
+          />{" "}
+          to make the number go up
+        </span>
       </GetInvolved.Body>
     </GetInvolved.Section>
     <GetInvolved.Section>
@@ -44,8 +58,8 @@ const render: Story["render"] = (args) => (
         <GetInvolved.Icon icon={Star} small />
       </GetInvolved.Header>
       <GetInvolved.Body>
-        Some <em>alpha</em> / <em>PoC</em> marketplaces and media platforms I
-        built are on{" "}
+        an <em>alpha</em> / <em>PoC</em> marketplace and media platform I built
+        are on{" "}
         <GetInvolved.Link
           target="_blank"
           href="https://github.com/JakeElder/2pm"
@@ -53,22 +67,26 @@ const render: Story["render"] = (args) => (
           Github
         </GetInvolved.Link>{" "}
         <GetInvolved.Muted>[for now]</GetInvolved.Muted>. It's early but if you
-        think it's the right direction put a
-        star on it
+        think it's the right direction <em>star</em> / <em>follow</em> /{" "}
+        <em>fork</em> away
       </GetInvolved.Body>
     </GetInvolved.Section>
-    <GetInvolved.Donate {...args} />
+    <GetInvolved.Donate
+      btcAddress={BTC_ADDRESS}
+      showClaim
+      onToggleClaim={() => {}}
+    />
+    <RxClaimView claim={CLAIM} />
   </GetInvolved.Root>
 );
 
-export const Default: Story = { render };
-
-export const WithBtcAddress: Story = {
-  render,
-  args: {
-    btcAddress:
-      "bc1qg59auj5wp08k9wtxax92w2rxwykeh4z8glxeqw4w5z3dzz47pyrqysreg3",
-  },
+const meta: Meta = {
+  title: "Components/GetInvolved",
+  render: () => <FullGetInvolved />,
 };
+
+type Story = StoryObj;
+
+export const Default: Story = {};
 
 export default meta;

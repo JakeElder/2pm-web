@@ -19,7 +19,7 @@ export {
 } from "./GetInvolvedSection";
 
 export const Root = ({ children }: { children: ReactNode }) => (
-  <section>
+  <section className={css["container"]}>
     <h2 className={css["title"]}>
       <span className={css["slashes"]}>//</span> get involved
     </h2>

@@ -3,5 +3,10 @@
   "sent": "sent",
   "delivered": "delivered",
   "verified": "verified",
+  "invalidEmail": "Enter a valid email address.",
+  "invalidCode": "Enter the 6-digit code.",
+  "sendFailed": "Your code could not be sent. Try again.",
+  "deliveryFailed": "Your code could not be delivered. Request a new code.",
+  "verificationFailed": "Your code could not be verified. Try again.",
   "switchLanguage": "ภาษาไทย"
 }

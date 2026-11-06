@@ -3,5 +3,10 @@
   "sent": "ส่งแล้ว",
   "delivered": "ส่งถึงแล้ว",
   "verified": "ยืนยันแล้ว",
+  "invalidEmail": "กรุณากรอกอีเมลให้ถูกต้อง",
+  "invalidCode": "กรุณากรอกรหัส 6 หลัก",
+  "sendFailed": "ไม่สามารถส่งรหัสได้ กรุณาลองอีกครั้ง",
+  "deliveryFailed": "ไม่สามารถส่งรหัสไปยังอีเมลของคุณได้ กรุณาขอรหัสใหม่",
+  "verificationFailed": "ไม่สามารถตรวจสอบรหัสได้ กรุณาลองอีกครั้ง",
   "switchLanguage": "Switch to English"
 }
