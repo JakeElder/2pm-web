@@ -2,10 +2,10 @@
 
 import {
   ArrowUp,
+  ArrowUpBox,
   Mail,
   Megaphone,
   Star,
-  ArrowUpBox,
 } from "pixelarticons/react";
 import { useEffect, useRef, useState } from "react";
 

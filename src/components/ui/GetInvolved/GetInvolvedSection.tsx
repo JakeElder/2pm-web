@@ -1,3 +1,4 @@
+import classNames from "classnames";
 import { CheckDouble, Copy } from "pixelarticons/react";
 import {
   type AnchorHTMLAttributes,
@@ -5,7 +6,6 @@ import {
   type ReactNode,
   type SVGProps,
 } from "react";
-import classNames from "classnames";
 
 import css from "./GetInvolved.module.css";
 
