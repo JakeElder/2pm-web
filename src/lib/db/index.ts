@@ -5,9 +5,8 @@ import type { Client as PgClient } from "pg";
 
 import { config } from "../config";
 import { Logger } from "../log";
-import * as schema from "./schema";
 
-export type Db = NodePgDatabase<typeof schema>;
+export type Db = NodePgDatabase;
 
 const { Pool, Client } = createRequire(import.meta.url)(
   "pg",
@@ -18,7 +17,7 @@ pool.on("error", (err) => {
   Logger.event("database.pool.failed", { err: String(err) });
 });
 
-export const db = drizzle({ client: pool, schema });
+export const db = drizzle({ client: pool });
 
 export const listen = async (
   channel: string,

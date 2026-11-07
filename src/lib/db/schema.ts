@@ -1,4 +1,4 @@
-import { relations, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   bigint,
   index,
@@ -113,39 +113,3 @@ export const verificationEmails = pgTable("verification_emails", {
     .notNull()
     .defaultNow(),
 });
-
-export const sessionsRelations = relations(sessions, ({ many }) => ({
-  emailAddresses: many(emailAddresses),
-}));
-
-export const emailAddressesRelations = relations(
-  emailAddresses,
-  ({ one, many }) => ({
-    session: one(sessions, {
-      fields: [emailAddresses.sessionId],
-      references: [sessions.id],
-    }),
-    emails: many(emails),
-  }),
-);
-
-export const emailsRelations = relations(emails, ({ one }) => ({
-  address: one(emailAddresses, {
-    fields: [emails.addressId],
-    references: [emailAddresses.id],
-  }),
-  verificationEmail: one(verificationEmails, {
-    fields: [emails.id],
-    references: [verificationEmails.emailId],
-  }),
-}));
-
-export const verificationEmailsRelations = relations(
-  verificationEmails,
-  ({ one }) => ({
-    email: one(emails, {
-      fields: [verificationEmails.emailId],
-      references: [emails.id],
-    }),
-  }),
-);
