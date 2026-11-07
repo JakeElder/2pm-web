@@ -15,6 +15,8 @@ secretEnv:
   - SU_AUTH_TOKEN
 
 env:
+  - name: PG_POOL_MAX
+    value: "50"
   - name: TELLER_URL
     value: "http://teller-svc.teller.svc.cluster.local"
   - name: STREAM_URL
@@ -42,10 +44,10 @@ replicas: 1
 
 resources:
   requests:
-    cpu: 100m
+    cpu: 250m
     memory: 256Mi
   limits:
-    cpu: 500m
+    cpu: "1"
     memory: 2Gi
 
 nodeSelector:
