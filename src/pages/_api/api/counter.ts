@@ -7,7 +7,6 @@ export const GET = (req: Request) =>
       headers: {
         "content-type": "text/event-stream",
         "cache-control": "no-cache",
-        connection: "keep-alive",
       },
     });
   });
