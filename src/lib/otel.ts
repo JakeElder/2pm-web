@@ -28,13 +28,24 @@ export const withOperationSpan = <T>(
     }
   });
 
+/** Decides per request whether the baggage header may leave the process. */
+export type BaggageEgressPolicy = (url: URL) => boolean;
+
+export type WrapFetchOptions = {
+  // Omitted policy denies everywhere: only owned egress hosts are wired in
+  // by the preload (see lib/baggage-egress).
+  allowsBaggageEgress?: BaggageEgressPolicy;
+};
+
 /**
  * Wraps globalThis.fetch: every outbound call gets a CLIENT span plus an
  * injected traceparent. bun's fetch is a native builtin - no module
  * instrumentation can see it, so a global wrap is the only mechanism.
- * Called once by the preload when tracing is enabled.
+ * Baggage is additionally dropped unless the destination passes the egress
+ * policy. Called once by the preload when tracing is enabled.
  */
-export const wrapFetch = (): void => {
+export const wrapFetch = (options: WrapFetchOptions = {}): void => {
+  const allowsBaggageEgress = options.allowsBaggageEgress ?? (() => false);
   const original = globalThis.fetch;
   globalThis.fetch = (async (
     input: RequestInfo | URL,
@@ -63,6 +74,9 @@ export const wrapFetch = (): void => {
         propagation.inject(context.active(), headers, {
           set: (h, k, v) => h.set(k, v),
         });
+        if (!allowsBaggageEgress(url)) {
+          headers.delete("baggage");
+        }
         try {
           const res =
             input instanceof Request

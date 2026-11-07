@@ -7,6 +7,7 @@ import {
   SpanStatusCode,
 } from "@opentelemetry/api";
 
+import { withE2EBaggage } from "./e2e-baggage";
 import { AppError, ErrorCode, ERRORS } from "./errors";
 import { Logger } from "./log";
 import { tracer } from "./otel";
@@ -70,9 +71,8 @@ export const withServerBoundary = (
   req: Request,
   work: (span: Span) => Promise<Response>,
 ): Promise<Response> => {
-  const parent = propagation.extract(
-    context.active(),
-    Object.fromEntries(req.headers),
+  const parent = withE2EBaggage(
+    propagation.extract(context.active(), Object.fromEntries(req.headers)),
   );
   const { pathname } = new URL(req.url);
   return tracer.startActiveSpan(

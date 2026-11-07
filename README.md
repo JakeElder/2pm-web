@@ -254,6 +254,7 @@ Optional, with defaults:
 | `OTEL_ENABLED`               | `false`                    |
 | `OTEL_SERVICE_NAME`          | `2pm-web`                  |
 | `OTEL_RESOURCE_ATTRIBUTES`   | empty                      |
+| `OTEL_BAGGAGE_EGRESS_HOSTS`  | empty                      |
 | `RUNTIME_CONFIG_BACKEND`     | `file`                     |
 | `RUNTIME_CONFIG_FILE`        | `./runtime.config.json`    |
 | `RUNTIME_CONFIG_VALKEY_DSN`  | empty                      |
@@ -359,6 +360,18 @@ background queries stay out of request traces.
 Resources include `service.name`, `deployment.environment.name` from
 `NODE_ENV`, and `oo.stream=apps`. Detectors run host, process, then env, so
 `OTEL_RESOURCE_ATTRIBUTES` wins (for example `host.name=m5.local`).
+
+Inbound W3C baggage is extracted at the session middleware and the
+`withServerBoundary` handlers, then reduced to the validated e2e entries
+`e2e.suite` (a lowercase slug) and `e2e.run_id` (a UUID); arbitrary inbound
+baggage never enters telemetry. Filtered baggage processors copy those two
+entries onto every span and log record as attributes, so synthetic runs can
+be filtered in OpenObserve by `e2e.suite` and `e2e.run_id`. Baggage egress
+follows `lib/baggage-egress.ts`: only the configured producer, Teller, and
+stream hosts, loopback/private networks, and `OTEL_BAGGAGE_EGRESS_HOSTS`
+keep the baggage header; every other destination (Cap, GitHub, Arcjet)
+keeps `traceparent` only.
+
 OpenObserve renders dotted fields with underscores. A successful email
 submission has the span shape `POST /email-addresses` ->
 `email-addresses.request-code` -> `cap.verify` -> `http.post` for `siteverify`,
@@ -373,7 +386,9 @@ fail-closed sets `ERROR`. `POST /api/rx-claims` is the SERVER parent for
 Teller and roots CLIENT spans sit under the final stage. Cap does not consume
 the injected trace context; the client span is the visibility boundary. Cap
 browser metrics and pod logs remain separate from application events and
-traces.
+traces. `email-addresses.request-code` and
+`email-addresses.verify-code` are SERVER boundaries that parent directly to
+the inbound request context, alongside the session middleware span.
 
 Background resources own recovery: pool errors are logged without
 crashing, and LISTEN connections reconnect with non-throwing cleanup.
