@@ -20,7 +20,6 @@ const BASE = {
   CAP_SITEVERIFY_URL: "http://cap.test/8f97254ef5/siteverify",
   COOKIE_SECURE: true,
   COUNTER_POLL_INTERVAL: 5000,
-  EMAIL_CAP_ENABLED: true,
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test-token",
   EMAIL_EVENTS_PORT: 8081,
   LOG_LEVEL: "info",

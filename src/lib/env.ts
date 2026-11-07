@@ -4,7 +4,8 @@ import { bool, cleanEnv, num, port, str, type ValidatorSpec } from "envalid";
 const maskDsn = (v: string): string =>
   v.replace(/(\/\/[^:/]+:)[^@]*@/, "$1****@");
 
-const maskToken = (v: string): string => `[set, ${v.length} chars]`;
+const maskToken = (v: string): string =>
+  v.length > 0 ? `[set, ${v.length} chars]` : "[empty]";
 
 /**
  * The envalid spec as data, with per-key maskers for check-env. A key with
@@ -30,7 +31,6 @@ export const SPEC = {
   CAP_SITEVERIFY_URL: { validator: str({ default: "" }) },
   COOKIE_SECURE: { validator: bool() },
   COUNTER_POLL_INTERVAL: { validator: num({ default: 5000 }) },
-  EMAIL_CAP_ENABLED: { validator: bool({ default: true }) },
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
   EMAIL_EVENTS_PORT: { validator: port({ default: 8081 }) },
   LOG_LEVEL: { validator: str({ default: "info" }) },
@@ -69,15 +69,12 @@ export const VALIDATORS = Object.fromEntries(
 ) as { [K in keyof typeof SPEC]: (typeof SPEC)[K]["validator"] };
 
 export const validatorsFor = (env: Record<string, string | undefined>) => {
-  const disabled = ["false", "f", "no", "off", "0"].includes(
-    env.EMAIL_CAP_ENABLED ?? "",
-  );
-  const capString = () => (disabled ? str({ default: "" }) : str());
+  const capEnabled = (env.CAP_SECRET ?? "").length > 0;
+  const capString = () => (capEnabled ? str() : str({ default: "" }));
   return {
     ...VALIDATORS,
     CAP_API_ENDPOINT: capString(),
     CAP_SITEVERIFY_URL: capString(),
-    CAP_SECRET: capString(),
   };
 };
 

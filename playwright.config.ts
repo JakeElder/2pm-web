@@ -27,7 +27,7 @@ export default defineConfig({
       EMAIL_EVENTS_PORT: String(EMAIL_EVENTS_PORT),
       MAIL_PRODUCER_URL: `http://127.0.0.1:${PRODUCER_PORT}`,
       RUNTIME_CONFIG_FILE,
-      EMAIL_CAP_ENABLED: "false",
+      CAP_SECRET: "",
     },
   },
 });

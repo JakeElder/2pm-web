@@ -10,7 +10,8 @@ const ENV = {
   MAIL_PRODUCER_URL: "http://mailer",
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test",
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test",
-  EMAIL_CAP_ENABLED: "false",
+  CAP_SECRET: "",
+  ARCJET_KEY: "",
   X_2PM_WEB_SU_TOKEN: "test",
   X_2PM_WEB_PRIVATE_KEY_B64: "dGVzdA==",
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector",
@@ -64,6 +65,11 @@ test("startup logs the hydrated runtime config values", () => {
   expect(proc.exitCode).toBe(0);
   expect(stdout).toContain("runtime config initialized");
   expect(stdout).toContain("maintenance-mode");
+  expect(stdout).toContain("capEnabled: false");
+  expect(stdout).toContain("arcEnabled: false");
+  expect(stdout).toContain("ARCJET_KEY: [empty]");
+  expect(stdout).toContain("CAP_SECRET: [empty]");
+  expect(stdout).not.toContain("[set, 0 chars]");
   expect(stdout).not.toContain("event.name");
 });
 

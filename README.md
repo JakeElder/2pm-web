@@ -21,7 +21,7 @@ private gitea npm registry.
 
 ```bash
 set -a; source <(pass show env/2pm-web/dev); set +a
-export EMAIL_CAP_ENABLED=false
+export CAP_SECRET=
 bun install
 bun run db:push
 bun run dev
@@ -225,7 +225,7 @@ Required in every environment:
 - `X_2PM_WEB_PRIVATE_KEY_B64`
 - `OTEL_EXPORTER_OTLP_ENDPOINT`
 
-Cap is enabled by default. When `EMAIL_CAP_ENABLED=true`, these settings are
+Cap is enabled by a non-empty `CAP_SECRET`. When enabled, these settings are
 also required:
 
 | Key                  | Purpose                                         |
@@ -234,15 +234,15 @@ also required:
 | `CAP_SITEVERIFY_URL` | Cluster-internal verification endpoint          |
 | `CAP_SECRET`         | Site secret used only by the server verifier    |
 
-Local development can set `EMAIL_CAP_ENABLED=false` to skip both browser
-solving and server verification without defining those settings. Production
-sets the switch explicitly to true.
+Local development and stage E2E can leave `CAP_SECRET` unset or empty to skip
+both browser solving and server verification without defining the endpoint
+settings. A deployment with a non-empty secret must provide all three settings.
 
 Optional, with defaults:
 
 | Key                          | Default                    |
 | ---------------------------- | -------------------------- |
-| `EMAIL_CAP_ENABLED`          | `true`                     |
+| `CAP_SECRET`                 | empty, protection disabled |
 | `ARCJET_KEY`                 | empty, protection disabled |
 | `ARCJET_ENV`                 | `production`               |
 | `ARCJET_MODE`                | `LIVE`                     |
@@ -285,8 +285,11 @@ Only secret-bearing values belong in the `web-env` Secret, including
 `CAP_SECRET`, `ARCJET_KEY`, and credentialed URLs. Plain config lives in chart
 values. The deployment uses one `secretKeyRef` per required key instead of
 `envFrom`, making the env contract and any missing key visible in the manifest.
-`ARCJET_KEY` is the sole optional secret key; its absence disables Arcjet
-without preventing pod startup.
+`CAP_SECRET` and `ARCJET_KEY` are optional pod secrets. A non-empty value
+enables the corresponding protection; an absent or empty value disables it.
+Cap endpoint settings remain mandatory when its secret is present. Infra may
+still require and store both credentials in `web-env`; the Deployment's
+individual secret references, not Secret membership, determine enablement.
 
 ## Logging and events
 

@@ -13,7 +13,6 @@ const VALID = {
   MAIL_PRODUCER_URL: "http://producer",
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: "a".repeat(32),
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "b".repeat(32),
-  EMAIL_CAP_ENABLED: "true",
   CAP_API_ENDPOINT: "https://cap.2pm.io/8f97254ef5/",
   CAP_SITEVERIFY_URL:
     "http://cap-standalone.cap.svc.cluster.local:3000/8f97254ef5/siteverify",
@@ -57,6 +56,16 @@ describe("buildEnvReport", () => {
     expect(rows.PG_DSN.source).toBe("env");
   });
 
+  test("reports an explicitly empty token without calling it set", () => {
+    const rows = Object.fromEntries(
+      buildEnvReport({ ...VALID, ARCJET_KEY: "" }).rows.map((row) => [
+        row.key,
+        row,
+      ]),
+    );
+    expect(rows.ARCJET_KEY.display).toBe("[empty]");
+  });
+
   test("never throws: missing vars are reported, not fatal", () => {
     const report = buildEnvReport({});
     expect(report.ok).toBe(false);
@@ -87,35 +96,35 @@ describe("buildEnvReport", () => {
     expect(report.errors.join()).not.toContain("undefined");
   });
 
-  test("defaults Cap on and requires its settings when enabled", () => {
+  test("requires endpoint settings when a Cap secret enables protection", () => {
     const env: Record<string, string> = { ...VALID };
-    delete env.EMAIL_CAP_ENABLED;
     delete env.CAP_API_ENDPOINT;
     delete env.CAP_SITEVERIFY_URL;
-    delete env.CAP_SECRET;
     const report = buildEnvReport(env);
     const rows = Object.fromEntries(report.rows.map((row) => [row.key, row]));
     expect(report.ok).toBe(false);
-    expect(rows.EMAIL_CAP_ENABLED.display).toBe("true");
     expect(rows.CAP_API_ENDPOINT.source).toBe("missing");
     expect(rows.CAP_SITEVERIFY_URL.source).toBe("missing");
-    expect(rows.CAP_SECRET.source).toBe("missing");
   });
 
-  test("allows an explicit Cap opt-out without provider settings", () => {
-    const env: Record<string, string> = {
-      ...VALID,
-      EMAIL_CAP_ENABLED: "false",
-    };
-    delete env.CAP_API_ENDPOINT;
-    delete env.CAP_SITEVERIFY_URL;
-    delete env.CAP_SECRET;
-    const report = buildEnvReport(env);
-    const rows = Object.fromEntries(report.rows.map((row) => [row.key, row]));
-    expect(report.ok).toBe(true);
-    expect(rows.CAP_API_ENDPOINT.display).toBe("");
-    expect(rows.CAP_SITEVERIFY_URL.display).toBe("");
-    expect(rows.CAP_SECRET.display).toBe("");
+  test("allows absent or empty Cap secrets without endpoint settings", () => {
+    for (const secret of [undefined, ""]) {
+      const env: Record<string, string> = { ...VALID };
+      delete env.CAP_API_ENDPOINT;
+      delete env.CAP_SITEVERIFY_URL;
+      delete env.CAP_SECRET;
+      if (secret !== undefined) {
+        env.CAP_SECRET = secret;
+      }
+      const report = buildEnvReport(env);
+      const rows = Object.fromEntries(report.rows.map((row) => [row.key, row]));
+      expect(report.ok).toBe(true);
+      expect(rows.CAP_API_ENDPOINT.display).toBe("");
+      expect(rows.CAP_SITEVERIFY_URL.display).toBe("");
+      expect(rows.CAP_SECRET.display).toBe(
+        secret === undefined ? "" : "[empty]",
+      );
+    }
   });
 
   test("render keeps secret material out of the output", () => {

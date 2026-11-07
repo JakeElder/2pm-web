@@ -14,7 +14,6 @@ secretEnv:
   - RUNTIME_CONFIG_VALKEY_DSN
   - MAIL_PRODUCER_BEARER_AUTH_TOKEN
   - EMAIL_EVENTS_BEARER_AUTH_TOKEN
-  - CAP_SECRET
   - X_2PM_WEB_PRIVATE_KEY_B64
 
 env:
@@ -28,12 +27,6 @@ env:
     value: "http://infra-mail-producer-svc.mail.svc.cluster.local"
   - name: COOKIE_SECURE
     value: "true"
-  - name: EMAIL_CAP_ENABLED
-    value: "false"
-  - name: CAP_API_ENDPOINT
-    value: "https://cap.2pm.io/8f97254ef5/"
-  - name: CAP_SITEVERIFY_URL
-    value: "http://cap-standalone-svc.cap.svc.cluster.local:3000/8f97254ef5/siteverify"
   - name: ARCJET_PROXIES
     value: "10.0.0.0/8"
   - name: RUNTIME_CONFIG_BACKEND
