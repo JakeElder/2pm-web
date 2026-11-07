@@ -29,8 +29,19 @@ pool.on("error", (err) => {
 // The pool serves all drizzle queries; one per process.
 export const db = drizzle({ client: pool });
 
-// One shared LISTEN connection per channel fans notifications out to every
-// in-process SSE subscriber instead of one connection per stream.
+// One shared LISTEN connection per channel routes session-keyed email events
+// to their in-process SSE subscriber instead of scanning every open stream.
 export const listen = createListen(
   () => new Client({ connectionString: config.PG_DSN }),
+  undefined,
+  (payload) => {
+    try {
+      const parsed = JSON.parse(payload) as { sessionId?: unknown };
+      return typeof parsed.sessionId === "string"
+        ? parsed.sessionId
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  },
 );

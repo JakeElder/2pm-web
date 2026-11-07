@@ -3,6 +3,7 @@ import type { Client as PgClient } from "pg";
 import { Logger } from "../log";
 
 type Subscriber = (payload: string) => void;
+type PayloadKey = (payload: string) => string | undefined;
 
 /** Creates the dedicated connection a channel's shared listener runs on. */
 export type NewClient = () => PgClient;
@@ -17,39 +18,49 @@ const DEFAULT_RECONNECT_DELAY_MS = 1_000;
 export const createListen = (
   newClient: NewClient,
   reconnectDelayMs = DEFAULT_RECONNECT_DELAY_MS,
+  payloadKey?: PayloadKey,
 ) => {
   const channels = new Map<string, ReturnType<typeof createChannelListener>>();
 
   const createChannelListener = (channel: string) => {
     const subscribers = new Set<Subscriber>();
+    const keyedSubscribers = new Map<string, Set<Subscriber>>();
     const reported = new WeakSet<PgClient>();
+    let subscriberCount = 0;
     let client: PgClient | undefined;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let opening: Promise<void> | undefined;
 
-    // Fanout isolation: one throwing subscriber cannot break the others.
+    // Keyed payloads are decoded once; unkeyed subscribers retain full fanout.
     const handler = (msg: { channel: string; payload?: string }) => {
       if (msg.channel !== channel || msg.payload === undefined) {
         return;
       }
-      for (const subscriber of subscribers) {
+      const deliver = (subscriber: Subscriber) => {
         try {
-          subscriber(msg.payload);
+          subscriber(msg.payload!);
         } catch {}
+      };
+      subscribers.forEach(deliver);
+      if (keyedSubscribers.size > 0 && payloadKey) {
+        const key = payloadKey(msg.payload);
+        if (key !== undefined) {
+          keyedSubscribers.get(key)?.forEach(deliver);
+        }
       }
     };
     const report = (err: unknown) => {
       Logger.event("database.listener.failed", { err: String(err) });
     };
     const schedule = () => {
-      if (reconnectTimer || subscribers.size === 0) {
+      if (reconnectTimer || subscriberCount === 0) {
         return;
       }
       reconnectTimer = setTimeout(() => {
         reconnectTimer = undefined;
         void open().then(
           () => {
-            if (subscribers.size > 0) {
+            if (subscriberCount > 0) {
               Logger.event("database.listener.reconnected", {});
             }
           },
@@ -76,7 +87,7 @@ export const createListen = (
       try {
         await next.connect();
         await next.query(`LISTEN ${channel}`);
-        if (subscribers.size === 0) {
+        if (subscriberCount === 0) {
           // the last subscriber left while this connection was opening
           await next.end();
         }
@@ -96,7 +107,7 @@ export const createListen = (
       return opening ?? Promise.resolve();
     };
     const release = async (): Promise<void> => {
-      if (subscribers.size > 0) {
+      if (subscriberCount > 0) {
         return;
       }
       if (reconnectTimer) {
@@ -121,7 +132,40 @@ export const createListen = (
       }
     };
 
-    return { subscribers, open, release };
+    return {
+      subscribers,
+      keyedSubscribers,
+      open,
+      release,
+      count: () => subscriberCount,
+      add: (cb: Subscriber, key?: string) => {
+        let bucket = subscribers;
+        if (key !== undefined && payloadKey) {
+          let keyed = keyedSubscribers.get(key);
+          if (!keyed) {
+            keyed = new Set<Subscriber>();
+            keyedSubscribers.set(key, keyed);
+          }
+          bucket = keyed;
+        }
+        const previousSize = bucket.size;
+        bucket.add(cb);
+        if (bucket.size > previousSize) {
+          subscriberCount++;
+        }
+        return bucket;
+      },
+      remove: (bucket: Set<Subscriber>, cb: Subscriber) => {
+        if (bucket.delete(cb)) {
+          subscriberCount--;
+        }
+        for (const [key, keyed] of keyedSubscribers) {
+          if (keyed.size === 0) {
+            keyedSubscribers.delete(key);
+          }
+        }
+      },
+    };
   };
 
   /**
@@ -131,13 +175,14 @@ export const createListen = (
   const listen = async (
     channel: string,
     cb: (payload: string) => void,
+    key?: string,
   ): Promise<{ unlisten: () => Promise<void> }> => {
     let listener = channels.get(channel);
     if (!listener) {
       listener = createChannelListener(channel);
       channels.set(channel, listener);
     }
-    listener.subscribers.add(cb);
+    const bucket = listener.add(cb, key);
     try {
       await listener.open();
     } catch {
@@ -150,8 +195,8 @@ export const createListen = (
           return;
         }
         done = true;
-        listener.subscribers.delete(cb);
-        if (listener.subscribers.size > 0) {
+        listener.remove(bucket, cb);
+        if (listener.count() > 0) {
           return;
         }
         if (channels.get(channel) === listener) {
