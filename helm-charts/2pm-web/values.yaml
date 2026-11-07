@@ -83,6 +83,7 @@ deliveryRelay:
     tag: "a33b04a5"
   acceptOrigin: "2pm-web"
   targetUrl: "http://x-2pm-web-svc:8081/api/email-events"
+  clusterIP: "10.43.56.144"
   mailPacePublicKey: "rr2dvL+kQ3yd9G+IGP/nxKNvW/D4IrfBXw/VyIIyqvM="
   env:
     - name: TZ
