@@ -22,6 +22,7 @@ const BASE = {
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector.test",
   OTEL_RESOURCE_ATTRIBUTES: "",
   OTEL_SERVICE_NAME: "2pm-web",
+  PGP_CLEARSIGN_PRIVATE_KEY_B64: Buffer.from("test-key").toString("base64"),
   PG_DSN: "postgres://test:test@localhost:5432/test",
   PORT: 3000,
   RUNTIME_CONFIG_BACKEND: "file",
@@ -32,10 +33,9 @@ const BASE = {
   SCTK_VERIFY_ROOT_JSON_URL:
     "https://roots.test/repos/sctk-verify/contents/roots.json",
   STREAM_URL: "http://stream-relay.test/stream",
+  SU_AUTH_TOKEN: "su-test",
   TELLER_URL: "http://teller.test",
   WAKU_ALLOWED_HOSTS: "",
-  X_2PM_WEB_PRIVATE_KEY_B64: Buffer.from("test-key").toString("base64"),
-  X_2PM_WEB_SU_TOKEN: "su-test",
 } satisfies Record<ConfigKey, unknown>;
 
 export const configWith = (

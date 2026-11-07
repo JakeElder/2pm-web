@@ -18,8 +18,8 @@ const VALID = {
     "http://cap-standalone.cap.svc.cluster.local:3000/8f97254ef5/siteverify",
   CAP_SECRET: "test-cap-secret",
   ARCJET_KEY: "ajkey_test",
-  X_2PM_WEB_SU_TOKEN: "c".repeat(32),
-  X_2PM_WEB_PRIVATE_KEY_B64: "ZGV2LWtleQ==",
+  SU_AUTH_TOKEN: "c".repeat(32),
+  PGP_CLEARSIGN_PRIVATE_KEY_B64: "ZGV2LWtleQ==",
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://10.10.0.141:4318",
 };
 
