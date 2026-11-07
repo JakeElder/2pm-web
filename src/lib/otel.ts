@@ -25,7 +25,14 @@ export const withOperationSpan = <T>(
     }
   });
 
-export const wrapFetch = (): void => {
+export type BaggageEgressPolicy = (url: URL) => boolean;
+
+export type WrapFetchOptions = {
+  allowsBaggageEgress?: BaggageEgressPolicy;
+};
+
+export const wrapFetch = (options: WrapFetchOptions = {}): void => {
+  const allowsBaggageEgress = options.allowsBaggageEgress ?? (() => false);
   const original = globalThis.fetch;
   globalThis.fetch = (async (
     input: RequestInfo | URL,
@@ -52,6 +59,9 @@ export const wrapFetch = (): void => {
         propagation.inject(context.active(), headers, {
           set: (h, k, v) => h.set(k, v),
         });
+        if (!allowsBaggageEgress(url)) {
+          headers.delete("baggage");
+        }
         try {
           const res =
             input instanceof Request

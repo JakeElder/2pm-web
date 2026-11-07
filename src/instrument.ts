@@ -1,4 +1,7 @@
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
+import { BaggageLogRecordProcessor } from "@opentelemetry/baggage-log-record-processor";
+import { BaggageSpanProcessor } from "@opentelemetry/baggage-span-processor";
+import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { PgInstrumentation } from "@opentelemetry/instrumentation-pg";
 import { PinoInstrumentation } from "@opentelemetry/instrumentation-pino";
@@ -8,9 +11,13 @@ import {
   processDetector,
   resourceFromAttributes,
 } from "@opentelemetry/resources";
+import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
 import { NodeSDK } from "@opentelemetry/sdk-node";
+import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 
+import { baggageEgressAllowed } from "./lib/baggage-egress";
 import { config } from "./lib/config";
+import { isE2EBaggageKey } from "./lib/e2e-baggage";
 import { buildEnvReport } from "./lib/env";
 import { Logger } from "./lib/log";
 import { wrapFetch } from "./lib/otel";
@@ -20,7 +27,7 @@ import { watchRuntimeConfigChanges } from "./lib/runtime-config-changes";
 let sdk: NodeSDK | undefined;
 if (config.OTEL_ENABLED) {
   diag.setLogger(new DiagConsoleLogger(), DiagLogLevel.ERROR);
-  wrapFetch();
+  wrapFetch({ allowsBaggageEgress: baggageEgressAllowed });
   sdk = new NodeSDK({
     resource: resourceFromAttributes({
       "service.name": config.OTEL_SERVICE_NAME,
@@ -28,9 +35,22 @@ if (config.OTEL_ENABLED) {
       "oo.stream": "apps",
     }),
     resourceDetectors: [hostDetector, processDetector, envDetector],
-    traceExporter: new OTLPTraceExporter({
-      url: `${config.OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces`,
-    }),
+    spanProcessors: [
+      new BaggageSpanProcessor(isE2EBaggageKey),
+      new BatchSpanProcessor({
+        exporter: new OTLPTraceExporter({
+          url: `${config.OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces`,
+        }),
+      }),
+    ],
+    logRecordProcessors: [
+      new BaggageLogRecordProcessor(isE2EBaggageKey),
+      new BatchLogRecordProcessor({
+        exporter: new OTLPLogExporter({
+          url: `${config.OTEL_EXPORTER_OTLP_ENDPOINT}/v1/logs`,
+        }),
+      }),
+    ],
     instrumentations: [
       new PgInstrumentation({ requireParentSpan: true }),
       new PinoInstrumentation(),

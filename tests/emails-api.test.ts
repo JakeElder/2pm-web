@@ -1,9 +1,12 @@
+import { SpanKind } from "@opentelemetry/api";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { AppError, ErrorCode } from "../src/lib/errors";
 import { t } from "../src/lib/i18n/t";
 import type { VerificationResult } from "../src/lib/schemas";
+import { configWith } from "./mocks/config";
 import { expectLog, makeLogger } from "./mocks/log";
+import { memory, provider } from "./tracing";
 
 let calls: { sessionId: string; address: string; locale: "en" | "th" }[];
 let checkCalls: { sessionId: string; code: string }[];
@@ -18,6 +21,7 @@ let sessionError: unknown;
 
 const { Logger, logs } = makeLogger();
 
+mock.module("../src/lib/config", () => ({ config: configWith() }));
 mock.module("../src/lib/cap", () => ({
   Cap: class {
     static async verify(token: unknown): Promise<boolean> {
@@ -116,6 +120,7 @@ describe("POST /email-addresses", () => {
     sessionError = undefined;
     sessionLocale = "en";
     logs.length = 0;
+    memory.reset();
   });
 
   test("accepts a valid email with 202", async () => {
@@ -276,6 +281,36 @@ describe("POST /email-addresses", () => {
     expect(logs[0]).toMatchObject({
       level: "error",
       fields: { "event.name": "server.request.failed" },
+    });
+  });
+
+  test("extracts validated e2e baggage as a SERVER boundary", async () => {
+    await provider.forceFlush();
+    memory.reset();
+    const res = await POST(
+      new Request("http://test/email-addresses", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          traceparent:
+            "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+          baggage:
+            "e2e.suite=2pm-web-mail-flow,e2e.run_id=01234567-89ab-cdef-0123-456789abcdef,junk=1",
+        },
+        body: JSON.stringify(validSubmission()),
+      }),
+    );
+    expect(res.status).toBe(202);
+    await provider.forceFlush();
+    const span = memory
+      .getFinishedSpans()
+      .find((s) => s.name === "email-addresses.request-code");
+    expect(span).toBeDefined();
+    expect(span!.kind).toBe(SpanKind.SERVER);
+    expect(span!.attributes).toMatchObject({
+      "http.route": "/email-addresses",
+      "e2e.suite": "2pm-web-mail-flow",
+      "e2e.run_id": "01234567-89ab-cdef-0123-456789abcdef",
     });
   });
 });

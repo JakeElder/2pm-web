@@ -1,4 +1,4 @@
-import { SpanStatusCode } from "@opentelemetry/api";
+import { context, propagation, SpanStatusCode } from "@opentelemetry/api";
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 
 import { tracer, wrapFetch } from "../src/lib/otel";
@@ -29,7 +29,9 @@ beforeEach(() => {
     });
     return responder();
   }) as typeof fetch;
-  wrapFetch();
+  wrapFetch({
+    allowsBaggageEgress: (url) => url.hostname === "mailer.test",
+  });
 });
 
 describe("wrapFetch", () => {
@@ -66,5 +68,28 @@ describe("wrapFetch", () => {
     await provider.forceFlush();
     const span = memory.getFinishedSpans().find((s) => s.name === "http.get");
     expect(span!.status.code).toBe(SpanStatusCode.ERROR);
+  });
+
+  test("injects baggage only for owned egress destinations", async () => {
+    const runId = "01234567-89ab-cdef-0123-456789abcdef";
+    const carrier = propagation.setBaggage(
+      context.active(),
+      propagation.createBaggage({
+        "e2e.suite": { value: "2pm-web-mail-flow" },
+        "e2e.run_id": { value: runId },
+      }),
+    );
+    await context.with(carrier, async () => {
+      await tracer.startActiveSpan("test.root", async () => {
+        await fetch("http://mailer.test/send", { method: "POST" });
+        await fetch("https://third-party.test/callback", { method: "POST" });
+      });
+    });
+    const owned = calls[0].headers.get("baggage");
+    expect(owned).toContain(`e2e.suite=2pm-web-mail-flow`);
+    expect(owned).toContain(`e2e.run_id=${runId}`);
+    const thirdParty = calls[1];
+    expect(thirdParty.headers.get("baggage")).toBeNull();
+    expect(thirdParty.headers.get("traceparent")).toMatch(/^00-/);
   });
 });

@@ -18,6 +18,7 @@ const BASE = {
   LOG_LEVEL: "info",
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
   MAIL_PRODUCER_URL: "http://test-mailer",
+  OTEL_BAGGAGE_EGRESS_HOSTS: "",
   OTEL_ENABLED: false,
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector.test",
   OTEL_RESOURCE_ATTRIBUTES: "",

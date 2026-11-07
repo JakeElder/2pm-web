@@ -4,7 +4,7 @@ import { parse } from "hono/utils/cookie";
 import { CapProtection } from "../../lib/cap-protection";
 import { db } from "../../lib/db";
 import { EmailProtection } from "../../lib/email-protection";
-import { withFailureBoundary } from "../../lib/failure";
+import { withServerBoundary } from "../../lib/failure";
 import { Logger } from "../../lib/log";
 import { CreateEmail, CreateEmailRequest } from "../../lib/schemas";
 import { Session } from "../../lib/session";
@@ -15,35 +15,39 @@ export const POST = async (req: Request) => {
   if (!Value.Check(CreateEmail, body)) {
     return new Response("bad request", { status: 400 });
   }
-  return withFailureBoundary("email-addresses.request-code", async (span) => {
-    const capToken = Value.Check(CreateEmailRequest, body)
-      ? body.capToken
-      : undefined;
-    const capResponse = await CapProtection.check(
-      capToken,
-      "email-addresses.request-code",
-    );
-    if (capResponse) {
-      return capResponse;
-    }
-    const protectedResponse = await EmailProtection.checkSubmission(
-      req,
-      body.email,
-    );
-    if (protectedResponse) {
-      return protectedResponse;
-    }
-    const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
-    const { id: sessionId } = await Session.ensure(db, presented);
-    const locale = await Session.getLocale(db, sessionId);
-    const { emailId } = await Verification.requestCode(
-      db,
-      sessionId,
-      body.email,
-      locale,
-    );
-    span.setAttribute("email.id", emailId);
-    Logger.event("email.submission.accepted", { emailId });
-    return new Response(null, { status: 202 });
-  });
+  return withServerBoundary(
+    "email-addresses.request-code",
+    req,
+    async (span) => {
+      const capToken = Value.Check(CreateEmailRequest, body)
+        ? body.capToken
+        : undefined;
+      const capResponse = await CapProtection.check(
+        capToken,
+        "email-addresses.request-code",
+      );
+      if (capResponse) {
+        return capResponse;
+      }
+      const protectedResponse = await EmailProtection.checkSubmission(
+        req,
+        body.email,
+      );
+      if (protectedResponse) {
+        return protectedResponse;
+      }
+      const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
+      const { id: sessionId } = await Session.ensure(db, presented);
+      const locale = await Session.getLocale(db, sessionId);
+      const { emailId } = await Verification.requestCode(
+        db,
+        sessionId,
+        body.email,
+        locale,
+      );
+      span.setAttribute("email.id", emailId);
+      Logger.event("email.submission.accepted", { emailId });
+      return new Response(null, { status: 202 });
+    },
+  );
 };

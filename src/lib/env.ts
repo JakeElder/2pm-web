@@ -31,6 +31,7 @@ export const SPEC = {
   LOG_LEVEL: { validator: str({ default: "info" }) },
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
   MAIL_PRODUCER_URL: { validator: str() },
+  OTEL_BAGGAGE_EGRESS_HOSTS: { validator: str({ default: "" }) },
   OTEL_ENABLED: { validator: bool({ default: false }) },
   OTEL_EXPORTER_OTLP_ENDPOINT: { validator: str() },
   OTEL_RESOURCE_ATTRIBUTES: { validator: str({ default: "" }) },

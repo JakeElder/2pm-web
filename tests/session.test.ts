@@ -243,6 +243,36 @@ describe("session middleware", () => {
     });
   });
 
+  test("carries validated e2e baggage into the session SERVER span", async () => {
+    const res = await app.request("/email-addresses", {
+      method: "POST",
+      headers: {
+        baggage:
+          "e2e.suite=2pm-web-mail-flow,e2e.run_id=01234567-89ab-cdef-0123-456789abcdef,session=test",
+      },
+    });
+    expect(res.status).toBe(200);
+    const root = memory
+      .getFinishedSpans()
+      .find((span) => span.name === "POST /email-addresses");
+    expect(root!.attributes).toMatchObject({
+      "e2e.suite": "2pm-web-mail-flow",
+      "e2e.run_id": "01234567-89ab-cdef-0123-456789abcdef",
+    });
+  });
+
+  test("drops baggage whose values fail validation", async () => {
+    const res = await app.request("/probe", {
+      headers: { baggage: "e2e.suite=UPPER,e2e.run_id=not-a-uuid" },
+    });
+    expect(res.status).toBe(200);
+    const root = memory
+      .getFinishedSpans()
+      .find((span) => span.name === "GET unmatched");
+    expect(root!.attributes["e2e.suite"]).toBeUndefined();
+    expect(root!.attributes["e2e.run_id"]).toBeUndefined();
+  });
+
   test("names the code verification root span with its HTTP route", async () => {
     const res = await app.request("/email-addresses/verify", {
       method: "POST",

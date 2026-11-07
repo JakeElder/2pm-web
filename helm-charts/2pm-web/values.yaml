@@ -78,7 +78,7 @@ stage:
 deliveryRelay:
   image:
     repository: 10.10.0.31:3000/infra/infra-mail-delivery-relay
-    tag: "a33b04a5"
+    tag: "a0894ea9"
   acceptOrigin: "2pm-web"
   targetUrl: "http://x-2pm-web-svc:8081/api/email-events"
   clusterIP: "10.43.56.144"
