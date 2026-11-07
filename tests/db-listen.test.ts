@@ -128,6 +128,52 @@ describe("createListen", () => {
     expect(got).toEqual(["yes"]);
   });
 
+  test("routes keyed payloads once without scanning other sessions", async () => {
+    let decodes = 0;
+    const keyedListen = createListen(
+      () => {
+        const client = makeClient(null, null);
+        clients.push(client);
+        return client as unknown as PgClient;
+      },
+      5,
+      (payload) => {
+        decodes++;
+        return JSON.parse(payload).sessionId as string;
+      },
+    );
+    const a: string[] = [];
+    const b: string[] = [];
+    const all: string[] = [];
+    const subA = await keyedListen(CHANNEL, (p) => a.push(p), "session-a");
+    const subB = await keyedListen(CHANNEL, (p) => b.push(p), "session-b");
+    const subAll = await keyedListen(CHANNEL, (p) => all.push(p));
+
+    clients[0].emit("notification", {
+      channel: CHANNEL,
+      payload: JSON.stringify({ sessionId: "session-a", state: "delivered" }),
+    });
+    expect(a).toHaveLength(1);
+    expect(b).toHaveLength(0);
+    expect(all).toHaveLength(1);
+    expect(decodes).toBe(1);
+
+    clients[0].emit("notification", {
+      channel: CHANNEL,
+      payload: JSON.stringify({ sessionId: "session-b", state: "delivered" }),
+    });
+    expect(a).toHaveLength(1);
+    expect(b).toHaveLength(1);
+    expect(all).toHaveLength(2);
+    expect(decodes).toBe(2);
+
+    await subA.unlisten();
+    await subB.unlisten();
+    expect(clients[0].ended).toBe(false);
+    await subAll.unlisten();
+    expect(clients[0].ended).toBe(true);
+  });
+
   test("reconnects after a connection error and resumes delivery", async () => {
     const got: string[] = [];
     await listen(CHANNEL, (p) => got.push(p));

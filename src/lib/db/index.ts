@@ -26,4 +26,15 @@ export const db = drizzle({ client: pool });
 
 export const listen = createListen(
   () => new Client({ connectionString: config.PG_DSN }),
+  undefined,
+  (payload) => {
+    try {
+      const parsed = JSON.parse(payload) as { sessionId?: unknown };
+      return typeof parsed.sessionId === "string"
+        ? parsed.sessionId
+        : undefined;
+    } catch {
+      return undefined;
+    }
+  },
 );

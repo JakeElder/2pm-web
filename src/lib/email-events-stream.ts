@@ -33,7 +33,11 @@ class SessionEmailStream {
       return;
     }
     this.signal.addEventListener("abort", this.close, { once: true });
-    this.subscription = await listen(EMAIL_STATUS_CHANNEL, this.onNotify);
+    this.subscription = await listen(
+      EMAIL_STATUS_CHANNEL,
+      this.onNotify,
+      this.sessionId,
+    );
     if (this.closed) {
       void this.subscription.unlisten();
       return;
