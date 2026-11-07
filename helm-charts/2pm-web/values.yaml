@@ -8,13 +8,13 @@ imagePullSecrets:
 # the web-env keys the app consumes, injected one secretKeyRef each so the
 # manifest names the contract rather than envFrom-ing the whole secret
 secretEnv:
-  - X_2PM_WEB_SU_TOKEN
-  - SCTK_VERIFY_GITHUB_PAT
+  - EMAIL_EVENTS_BEARER_AUTH_TOKEN
+  - MAIL_PRODUCER_BEARER_AUTH_TOKEN
+  - PGP_CLEARSIGN_PRIVATE_KEY_B64
   - PG_DSN
   - RUNTIME_CONFIG_VALKEY_DSN
-  - MAIL_PRODUCER_BEARER_AUTH_TOKEN
-  - EMAIL_EVENTS_BEARER_AUTH_TOKEN
-  - X_2PM_WEB_PRIVATE_KEY_B64
+  - SCTK_VERIFY_GITHUB_PAT
+  - SU_AUTH_TOKEN
 
 env:
   - name: TELLER_URL

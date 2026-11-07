@@ -1,6 +1,6 @@
 FROM oven/bun:1.4.3 AS dependencies
 # bunfig carries the @infra registry; the token is a build-time secret
-ARG NPM_READ_TOKEN
+ARG GITEA_NPM_READ_TOKEN
 WORKDIR /src
 COPY package.json bun.lock bunfig.toml ./
 COPY patches ./patches
@@ -14,8 +14,8 @@ ARG TELLER_URL=ci
 ARG STREAM_URL=ci
 ARG SCTK_VERIFY_ROOT_JSON_URL=ci
 ARG SCTK_VERIFY_GITHUB_PAT=ci
-ARG X_2PM_WEB_SU_TOKEN=ci
-ARG X_2PM_WEB_PRIVATE_KEY_B64=ci
+ARG SU_AUTH_TOKEN=ci
+ARG PGP_CLEARSIGN_PRIVATE_KEY_B64=ci
 ARG COOKIE_SECURE=false
 ARG MAIL_PRODUCER_URL=ci
 ARG MAIL_PRODUCER_BEARER_AUTH_TOKEN=ci
@@ -34,7 +34,7 @@ COPY src ./src
 RUN bun run build
 
 FROM oven/bun:1.4.3-slim
-ARG NPM_READ_TOKEN
+ARG GITEA_NPM_READ_TOKEN
 ARG BUILD_VERSION=development
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./

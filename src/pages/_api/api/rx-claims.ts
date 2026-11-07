@@ -16,6 +16,6 @@ export const POST = async (req: Request) =>
     claim: (source) =>
       Teller.claimSigned(
         source,
-        Buffer.from(config.X_2PM_WEB_PRIVATE_KEY_B64, "base64").toString(),
+        Buffer.from(config.PGP_CLEARSIGN_PRIVATE_KEY_B64, "base64").toString(),
       ),
   });

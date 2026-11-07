@@ -20,14 +20,14 @@ Prerequisites: Bun, Docker, PostgreSQL 18, and access to the dev secrets and
 private gitea npm registry.
 
 ```bash
-set -a; source <(pass show env/2pm-web/dev); set +a
+set -a; source <(pass --dev show env/2pm-web); set +a
 export CAP_SECRET=
 bun install
 bun run db:push
 bun run dev
 ```
 
-`NPM_READ_TOKEN` from that environment authorizes `@infra` package installs.
+`GITEA_NPM_READ_TOKEN` from that environment authorizes `@infra` package installs.
 The dev database is the local `2pm-web-postgres` Docker container; its data
 directory is gitignored. Schema uses db-minted `uuidv7()` ids, hence pg18.
 `db:push` is the current schema-apply path; `db:generate` and `db:migrate`
@@ -221,8 +221,8 @@ Required in every environment:
 - `MAIL_PRODUCER_URL`
 - `MAIL_PRODUCER_BEARER_AUTH_TOKEN`
 - `EMAIL_EVENTS_BEARER_AUTH_TOKEN`
-- `X_2PM_WEB_SU_TOKEN`
-- `X_2PM_WEB_PRIVATE_KEY_B64`
+- `SU_AUTH_TOKEN`
+- `PGP_CLEARSIGN_PRIVATE_KEY_B64`
 - `OTEL_EXPORTER_OTLP_ENDPOINT`
 
 Cap is enabled by a non-empty `CAP_SECRET`. When enabled, these settings are
@@ -413,7 +413,7 @@ The app Dockerfile has three important sync contracts:
   they track `SPEC` and never reach the runtime image.
 - The runtime preload runs from source, so its Dockerfile COPY list tracks
   `src/instrument.ts`'s import graph.
-- `bunfig.toml` and `NPM_READ_TOKEN` are present for both installs.
+- `bunfig.toml` and `GITEA_NPM_READ_TOKEN` are present for both installs.
 
 CI on `develop` verifies, then builds and pushes app and Storybook
 `<8-char-sha>` images in parallel before committing both chart tags back to

@@ -40,6 +40,7 @@ export const SPEC = {
   OTEL_EXPORTER_OTLP_ENDPOINT: { validator: str() },
   OTEL_RESOURCE_ATTRIBUTES: { validator: str({ default: "" }) },
   OTEL_SERVICE_NAME: { validator: str({ default: "2pm-web" }) },
+  PGP_CLEARSIGN_PRIVATE_KEY_B64: { validator: str(), mask: maskToken },
   PG_DSN: { validator: str(), mask: maskDsn },
   PORT: { validator: port({ default: 3000 }) },
   RUNTIME_CONFIG_BACKEND: {
@@ -55,10 +56,9 @@ export const SPEC = {
   SCTK_VERIFY_GITHUB_PAT: { validator: str(), mask: maskToken },
   SCTK_VERIFY_ROOT_JSON_URL: { validator: str() },
   STREAM_URL: { validator: str() },
+  SU_AUTH_TOKEN: { validator: str(), mask: maskToken },
   TELLER_URL: { validator: str() },
   WAKU_ALLOWED_HOSTS: { validator: str({ default: "" }) },
-  X_2PM_WEB_PRIVATE_KEY_B64: { validator: str(), mask: maskToken },
-  X_2PM_WEB_SU_TOKEN: { validator: str(), mask: maskToken },
 } satisfies Record<
   string,
   { validator: ValidatorSpec<unknown>; mask?: (v: string) => string }
