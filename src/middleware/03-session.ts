@@ -23,6 +23,7 @@ const OPEN_PATHS = new Set([
   "/api/email-events",
   "/api/runtime-config",
   "/api/rx-claims",
+  "/api/stream",
 ]);
 
 // Known paths get low-cardinality span routes; everything else is unmatched.

@@ -9,6 +9,8 @@ export class SpectrumAnalyser {
   private readonly fft = new FFT(ANALYSER_FFT_SIZE);
   private readonly transformed: number[];
   private readonly window = new Float32Array(ANALYSER_FFT_SIZE);
+  private readonly input = new Float32Array(ANALYSER_FFT_SIZE);
+  private readonly bins = new Uint8Array(ANALYSER_FFT_SIZE / 2);
   private readonly previousDecibels = new Float32Array(ANALYSER_FFT_SIZE / 2);
   private hasPrevious = false;
 
@@ -22,15 +24,14 @@ export class SpectrumAnalyser {
     }
   }
 
+  /** The returned view is overwritten by the next analysis. */
   analyze(frame: Float32Array): Uint8Array {
-    const input = new Float32Array(ANALYSER_FFT_SIZE);
     for (let index = 0; index < ANALYSER_FFT_SIZE; index++) {
-      input[index] = (frame[index] ?? 0) * this.window[index];
+      this.input[index] = (frame[index] ?? 0) * this.window[index];
     }
-    this.fft.realTransform(this.transformed, input);
+    this.fft.realTransform(this.transformed, this.input);
 
-    const bins = new Uint8Array(ANALYSER_FFT_SIZE / 2);
-    for (let index = 0; index < bins.length; index++) {
+    for (let index = 0; index < this.bins.length; index++) {
       const real = this.transformed[index * 2] ?? 0;
       const imaginary = this.transformed[index * 2 + 1] ?? 0;
       const magnitude = Math.hypot(real, imaginary) / ANALYSER_FFT_SIZE;
@@ -41,12 +42,12 @@ export class SpectrumAnalyser {
           (1 - SMOOTHING_PER_HOP) * decibels;
       }
       this.previousDecibels[index] = decibels;
-      bins[index] = Math.min(
+      this.bins[index] = Math.min(
         255,
         Math.max(0, Math.floor(((decibels + 100) / 70) * 255)),
       );
     }
     this.hasPrevious = true;
-    return bins;
+    return this.bins;
   }
 }

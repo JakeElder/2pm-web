@@ -26,6 +26,8 @@ let snapshotRows: {
 }[];
 let notify: ((payload: string) => void) | null;
 let transactionError: Error | null;
+let listenGate: Promise<void> | null;
+let unlistenCount: number;
 
 const { Logger, logs } = makeLogger({ traceSpans: true });
 
@@ -87,9 +89,17 @@ mock.module("../src/lib/db", () => ({
             },
           }),
   },
-  listen: (_channel: string, cb: (payload: string) => void) => {
+  listen: async (_channel: string, cb: (payload: string) => void) => {
     notify = cb;
-    return Promise.resolve({ unlisten: () => Promise.resolve() });
+    if (listenGate) {
+      await listenGate;
+    }
+    return {
+      unlisten: () => {
+        unlistenCount++;
+        return Promise.resolve();
+      },
+    };
   },
 }));
 
@@ -120,6 +130,8 @@ beforeEach(() => {
   snapshotRows = [];
   notify = null;
   transactionError = null;
+  listenGate = null;
+  unlistenCount = 0;
   logs.length = 0;
   memory.reset();
 });
@@ -353,6 +365,37 @@ describe("GET /api/email-events", () => {
     await reader.cancel();
 
     expect((await reader.read()).done).toBe(true);
+  });
+
+  test("cleans up LISTEN when aborted during startup", async () => {
+    let releaseListen!: () => void;
+    listenGate = new Promise<void>((resolve) => {
+      releaseListen = resolve;
+    });
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sending",
+        attempts: 0,
+        consumedAt: null,
+      },
+    ];
+    const abort = new AbortController();
+    const res = await GET(
+      new Request("http://test/api/email-events", {
+        signal: abort.signal,
+        headers: { cookie: `2pm_session_id=${SESSION_ID}` },
+      }),
+    );
+    const reader = res.body!.getReader();
+
+    abort.abort();
+    releaseListen();
+    await Bun.sleep(0);
+
+    expect((await reader.read()).done).toBe(true);
+    expect(unlistenCount).toBe(1);
   });
 
   test("returns an idle snapshot when the session has no send row", async () => {
