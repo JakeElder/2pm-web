@@ -17,9 +17,6 @@ secretEnv:
   - CAP_SECRET
   - X_2PM_WEB_PRIVATE_KEY_B64
 
-optionalSecretEnv:
-  - ARCJET_KEY
-
 env:
   - name: TELLER_URL
     value: "http://teller-svc.teller.svc.cluster.local"
@@ -32,7 +29,7 @@ env:
   - name: COOKIE_SECURE
     value: "true"
   - name: EMAIL_CAP_ENABLED
-    value: "true"
+    value: "false"
   - name: CAP_API_ENDPOINT
     value: "https://cap.2pm.io/8f97254ef5/"
   - name: CAP_SITEVERIFY_URL
