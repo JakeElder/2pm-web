@@ -5,9 +5,8 @@ import type { Client as PgClient } from "pg";
 
 import { config } from "../config";
 import { Logger } from "../log";
-import * as schema from "./schema";
 
-export type Db = NodePgDatabase<typeof schema>;
+export type Db = NodePgDatabase;
 
 // pg loads through require so the otel pg instrumentation patches it: an
 // ESM import of a CJS package bypasses the loader hook (same seam as
@@ -23,7 +22,7 @@ pool.on("error", (err) => {
 });
 
 // The pool serves all drizzle queries; one per process.
-export const db = drizzle({ client: pool, schema });
+export const db = drizzle({ client: pool });
 
 /**
  * LISTEN on a channel with a dedicated reconnecting connection.
