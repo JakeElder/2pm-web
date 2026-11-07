@@ -24,10 +24,15 @@ let snapshotRows: {
   attempts: number;
   consumedAt: Date | null;
 }[];
-let notify: ((payload: string) => void) | null;
 let transactionError: Error | null;
 let listenGate: Promise<void> | null;
 let unlistenCount: number;
+const streamListeners = new Set<(payload: string) => void>();
+const notify = (payload: string) => {
+  for (const cb of streamListeners) {
+    cb(payload);
+  }
+};
 
 const { Logger, logs } = makeLogger({ traceSpans: true });
 
@@ -89,13 +94,15 @@ mock.module("../src/lib/db", () => ({
             },
           }),
   },
+  // Simulates the shared LISTEN connection fanning out to every live stream.
   listen: async (_channel: string, cb: (payload: string) => void) => {
-    notify = cb;
+    streamListeners.add(cb);
     if (listenGate) {
       await listenGate;
     }
     return {
       unlisten: () => {
+        streamListeners.delete(cb);
         unlistenCount++;
         return Promise.resolve();
       },
@@ -128,10 +135,10 @@ beforeEach(() => {
   updateSets = [];
   notifies = [];
   snapshotRows = [];
-  notify = null;
   transactionError = null;
   listenGate = null;
   unlistenCount = 0;
+  streamListeners.clear();
   logs.length = 0;
   memory.reset();
 });
@@ -327,14 +334,14 @@ describe("GET /api/email-events", () => {
     );
     const note = (emailId: string, sessionId = SESSION_ID) =>
       JSON.stringify({ sessionId, emailId, state: "sent" });
-    notify!(note("some-other-email"));
-    notify!(note(EMAIL_ID, "some-other-session"));
-    notify!(note(EMAIL_ID));
+    notify(note("some-other-email"));
+    notify(note(EMAIL_ID, "some-other-session"));
+    notify(note(EMAIL_ID));
     const second = await reader.read();
     expect(dec.decode(second.value)).toBe(
       'data: {"state":"sent","verificationState":"incorrect"}\n\n',
     );
-    notify!(
+    notify(
       JSON.stringify({
         sessionId: SESSION_ID,
         emailId: EMAIL_ID,
@@ -365,6 +372,61 @@ describe("GET /api/email-events", () => {
     await reader.cancel();
 
     expect((await reader.read()).done).toBe(true);
+    await Bun.sleep(10);
+    expect(unlistenCount).toBe(1);
+    expect(streamListeners.size).toBe(0);
+  });
+
+  test("fans one shared notify out to only the owning session's stream", async () => {
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sending",
+        attempts: 0,
+        consumedAt: null,
+      },
+    ];
+    const own = await GET(
+      new Request("http://test/api/email-events", {
+        headers: { cookie: `2pm_session_id=${SESSION_ID}` },
+      }),
+    );
+    const other = await GET(
+      new Request("http://test/api/email-events", {
+        headers: {
+          cookie: "2pm_session_id=019a1f2e-9999-7e5f-8a9b-0c1d2e3f4a5b",
+        },
+      }),
+    );
+    const ownReader = own.body!.getReader();
+    const otherReader = other.body!.getReader();
+    const dec = new TextDecoder();
+    // both snapshots arriving proves both streams listen+hydrated
+    await ownReader.read();
+    await otherReader.read();
+
+    notify(
+      JSON.stringify({
+        sessionId: SESSION_ID,
+        emailId: EMAIL_ID,
+        state: "sent",
+      }),
+    );
+    expect(dec.decode((await ownReader.read()).value)).toBe(
+      'data: {"state":"sent","verificationState":"idle"}\n\n',
+    );
+    const otherChunk = await Promise.race([
+      otherReader.read().then((r) => (r.done ? "closed" : dec.decode(r.value))),
+      Bun.sleep(25).then(() => "silent"),
+    ]);
+    expect(otherChunk).toBe("silent");
+
+    await ownReader.cancel();
+    await otherReader.cancel();
+    await Bun.sleep(10);
+    expect(unlistenCount).toBe(2);
+    expect(streamListeners.size).toBe(0);
   });
 
   test("cleans up LISTEN when aborted during startup", async () => {

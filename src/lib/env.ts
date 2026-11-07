@@ -43,6 +43,10 @@ export const SPEC = {
   OTEL_SERVICE_NAME: { validator: str({ default: "2pm-web" }) },
   PGP_CLEARSIGN_PRIVATE_KEY_B64: { validator: str(), mask: maskToken },
   PG_DSN: { validator: str(), mask: maskDsn },
+  // Defaults mirror pg's own pool defaults so an unset env changes nothing.
+  PG_POOL_CONNECTION_TIMEOUT_MS: { validator: num({ default: 0 }) },
+  PG_POOL_IDLE_TIMEOUT_MS: { validator: num({ default: 10_000 }) },
+  PG_POOL_MAX: { validator: num({ default: 10 }) },
   PORT: { validator: port({ default: 3000 }) },
   RUNTIME_CONFIG_BACKEND: {
     validator: str({ choices: ["file", "valkey"], default: "file" }),

@@ -240,25 +240,28 @@ settings. A deployment with a non-empty secret must provide all three settings.
 
 Optional, with defaults:
 
-| Key                          | Default                    |
-| ---------------------------- | -------------------------- |
-| `CAP_SECRET`                 | empty, protection disabled |
-| `ARCJET_KEY`                 | empty, protection disabled |
-| `ARCJET_ENV`                 | `production`               |
-| `ARCJET_MODE`                | `LIVE`                     |
-| `ARCJET_PROXIES`             | empty                      |
-| `ABUSE_PROTECTION_LOG_LEVEL` | `none`                     |
-| `LOG_LEVEL`                  | `info`                     |
-| `PORT`                       | `3000`                     |
-| `WAKU_ALLOWED_HOSTS`         | empty                      |
-| `OTEL_ENABLED`               | `false`                    |
-| `OTEL_SERVICE_NAME`          | `2pm-web`                  |
-| `OTEL_RESOURCE_ATTRIBUTES`   | empty                      |
-| `OTEL_BAGGAGE_EGRESS_HOSTS`  | empty                      |
-| `RUNTIME_CONFIG_BACKEND`     | `file`                     |
-| `RUNTIME_CONFIG_FILE`        | `./runtime.config.json`    |
-| `RUNTIME_CONFIG_VALKEY_DSN`  | empty                      |
-| `RUNTIME_CONFIG_NAMESPACE`   | `2pm-web`                  |
+| Key                             | Default                       |
+| ------------------------------- | ----------------------------- |
+| `CAP_SECRET`                    | empty, protection disabled    |
+| `ARCJET_KEY`                    | empty, protection disabled    |
+| `ARCJET_ENV`                    | `production`                  |
+| `ARCJET_MODE`                   | `LIVE`                        |
+| `ARCJET_PROXIES`                | empty                         |
+| `ABUSE_PROTECTION_LOG_LEVEL`    | `none`                        |
+| `LOG_LEVEL`                     | `info`                        |
+| `PORT`                          | `3000`                        |
+| `WAKU_ALLOWED_HOSTS`            | empty                         |
+| `OTEL_ENABLED`                  | `false`                       |
+| `OTEL_SERVICE_NAME`             | `2pm-web`                     |
+| `OTEL_RESOURCE_ATTRIBUTES`      | empty                         |
+| `OTEL_BAGGAGE_EGRESS_HOSTS`     | empty                         |
+| `PG_POOL_MAX`                   | `10` (pg default)             |
+| `PG_POOL_IDLE_TIMEOUT_MS`       | `10000` (pg default)          |
+| `PG_POOL_CONNECTION_TIMEOUT_MS` | `0` = no timeout (pg default) |
+| `RUNTIME_CONFIG_BACKEND`        | `file`                        |
+| `RUNTIME_CONFIG_FILE`           | `./runtime.config.json`       |
+| `RUNTIME_CONFIG_VALKEY_DSN`     | empty                         |
+| `RUNTIME_CONFIG_NAMESPACE`      | `2pm-web`                     |
 
 `RUNTIME_CONFIG_VALKEY_DSN` and `RUNTIME_CONFIG_NAMESPACE` are required only
 when the backend is `valkey`. Local development defaults to a JSON file;
