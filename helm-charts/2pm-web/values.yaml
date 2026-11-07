@@ -77,6 +77,14 @@ storybook:
     limits:
       memory: 128Mi
 
+stage:
+  host: stage.2pm.io
+  clusterIssuer: letsencrypt-prod-dns01
+  gateway:
+    name: traefik
+    namespace: kube-system
+    httpsListener: stage-https
+
 deliveryRelay:
   image:
     repository: 10.10.0.31:3000/infra/infra-mail-delivery-relay
