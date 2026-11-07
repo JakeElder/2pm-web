@@ -47,6 +47,7 @@ describe("GET /api/runtime-config", () => {
       'data: {"maintenance-mode":true}\n\n',
     );
 
+    await reader.cancel();
     abort.abort();
     const closed = await reader.read();
     expect(closed.done).toBe(true);

@@ -34,11 +34,14 @@
     "@scure/base": "^2.4.0",
     "@sinclair/typebox": "^0.34.52",
     "cap-widget": "0.1.58",
+    "classnames": "^2.5.1",
     "diff": "^9.0.0",
     "drizzle-orm": "^0.45.4",
     "envalid": "^8.2.0",
+    "fft.js": "^4.0.4",
     "input-otp": "^1.5.0",
     "memoize": "^11.0.0",
+    "mpg123-decoder": "^1.0.3",
     "openpgp": "^6.3.2",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
@@ -70,5 +73,8 @@
     "prettier": "^3.9.10",
     "storybook": "^10.6.5",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
+  },
+  "patchedDependencies": {
+    "@hono/node-server@2.1.5": "patches/@hono%2Fnode-server@2.1.5.patch"
   }
 }

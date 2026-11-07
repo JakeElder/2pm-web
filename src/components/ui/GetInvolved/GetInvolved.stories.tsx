@@ -34,7 +34,7 @@ const FullGetInvolved = () => (
         <GetInvolved.Icon icon={Megaphone} />
       </GetInvolved.Header>
       <GetInvolved.Body>
-        <GetInvolved.Counter />
+        <GetInvolved.Counter value={1245132} />
         <span>
           <GetInvolved.InlineIcon icon={ArrowUp} />
           people that think big tech sucks counter. share a link to{" "}

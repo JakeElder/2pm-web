@@ -3,6 +3,29 @@
   align-items: center;
 }
 
+.player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--overlay0);
+  cursor: pointer;
+}
+
+.play svg {
+  width: 16px;
+  height: 16px;
+}
+
 .column {
   display: flex;
   flex-direction: column-reverse;

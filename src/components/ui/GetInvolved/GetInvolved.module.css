@@ -9,8 +9,8 @@
   box-sizing: border-box;
   width: 100%;
   margin: 0;
-  padding: 20px 32px;
-  background: var(--overlay2);
+  padding: 20px 26px;
+  background: var(--subtext0);
   color: var(--base);
   font-size: 24px;
   font-weight: 600;
@@ -26,7 +26,6 @@
   box-sizing: border-box;
   width: 100%;
   background: var(--mantle);
-  --counter-color: var(--yellow);
 }
 
 .sections {
@@ -35,8 +34,7 @@
 }
 
 .section {
-  padding-right: 32px;
-  padding-left: 32px;
+  padding: 0 26px;
 }
 
 .section:last-of-type {
@@ -59,7 +57,13 @@
   justify-content: space-between;
   gap: 12px;
   margin: 0;
+  margin-bottom: 6px;
   color: var(--subtext0);
+  /* text-decoration: underline; */
+  /* text-decoration-thickness: 1px; */
+  /* text-decoration-style: double; */
+  /* text-decoration-color: var(--surface1); */
+  /* text-underline-offset: 6px; */
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -74,6 +78,7 @@
   flex: none;
   width: 15px;
   height: 15px;
+  color: var(--surface2);
 }
 
 .small-icon {
@@ -84,7 +89,7 @@
 .inline-icon {
   width: 10px;
   height: 10px;
-  margin-right: 3px;
+  margin-right: 5px;
   color: var(--overlay1);
   vertical-align: -1px;
 }
@@ -96,7 +101,7 @@
   line-height: 1.4;
 }
 
-.section-copy em {
+.szection-copy em {
   color: var(--text);
   font-weight: 600;
 }
@@ -113,13 +118,13 @@
 
 .link,
 .link:visited {
-  color: var(--blue);
+  color: var(--sky);
   font-weight: 700;
   text-decoration: none;
 }
 
 .link:hover {
-  color: color-mix(in srgb, var(--blue) 90%, black);
+  color: var(--sapphire);
   text-decoration: underline;
 }
 
@@ -153,7 +158,7 @@
 }
 
 .chip {
-  display: inline-block;
+  display: block;
   margin-top: 2px;
   background: var(--base);
   border: 1px solid var(--surface0);
@@ -171,21 +176,35 @@
 }
 
 .counter {
+  --counter-color: var(--lavender);
   display: inline-flex;
   padding: 0;
-  gap: 1px;
-  overflow: hidden;
-  color: var(--counter-color);
+  gap: 2px;
   flex: 1;
   font-weight: 400;
+  margin-top: 2px;
+  margin-bottom: 2px;
+  align-items: baseline;
 }
 
 .counter-number {
-  border-radius: 6px;
-  background: var(--base);
-  border: 1px solid var(--surface0);
-  padding: 4px 6px;
-  font-family: "GT Cinetype Mono", monospace;
+  color: var(--base);
+  text-shadow: 2px 2px 1px var(--text);
+  border-radius: 4px;
+  box-shadow: 1px 1px 2px inset var(--text);
+  background: var(--overlay2);
+  border: 1px solid var(--base);
+  padding: 4px 0;
+  width: 30px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.counter-comma {
+  font-size: 19px;
+  position: relative;
+  top: 4px;
 }
 
 .btc-address {

@@ -1,5 +1,3 @@
-import { MagicEdit } from "pixelarticons/react";
-
 import css from "./Hero.module.css";
 
 export const Hero = () => {
@@ -18,10 +16,10 @@ export const Hero = () => {
         </span>
       </h1>
       <p className={css["lede"]}>
-        <strong>wtaf is going on with big tech.</strong> they can't even{" "}
-        <em>steal</em> innovations well any more. we can build better
+        <strong>wtaf is going on with big tech.</strong> they can't even steal
+        ideas well any more. we can build better
       </p>
-      <p className={css["description"]}>sign up to connect</p>
+      <p className={css["description"]}>&raquo; sign up to receive updates</p>
     </section>
   );
 };

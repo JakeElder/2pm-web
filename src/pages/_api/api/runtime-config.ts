@@ -9,44 +9,59 @@ const keys = Object.keys(
 export const GET = (req: Request) =>
   withServerBoundary("GET /api/runtime-config", req, async () => {
     const enc = new TextEncoder();
+    let closeStream: (() => void) | undefined;
     const stream = new ReadableStream({
       start(controller) {
         let closed = false;
         let initializing = true;
-        const send = () => {
-          if (closed) {
-            return;
-          }
-          controller.enqueue(
-            enc.encode(`data: ${JSON.stringify(runtimeConfig.get())}\n\n`),
-          );
-        };
-        const watchers = keys.map((key) =>
-          runtimeConfig.watch(key, () => {
-            if (!initializing) {
-              send();
-            }
-          }),
-        );
-        send();
-        initializing = false;
-        const heartbeat = setInterval(() => {
-          if (!closed) {
-            controller.enqueue(enc.encode(": ping\n\n"));
-          }
-        }, 25_000);
+        let heartbeat: ReturnType<typeof setInterval> | undefined;
+        const watchers: { unwatch: () => Promise<void> }[] = [];
+
         const close = () => {
           if (closed) {
             return;
           }
           closed = true;
-          clearInterval(heartbeat);
+          if (heartbeat) {
+            clearInterval(heartbeat);
+          }
           for (const watcher of watchers) {
             void watcher.unwatch();
           }
-          controller.close();
+          req.signal.removeEventListener("abort", close);
+          try {
+            controller.close();
+          } catch {}
         };
+        closeStream = close;
+
+        const send = (chunk: string) => {
+          if (closed) {
+            return;
+          }
+          try {
+            controller.enqueue(enc.encode(chunk));
+          } catch {
+            close();
+          }
+        };
+
+        watchers.push(
+          ...keys.map((key) =>
+            runtimeConfig.watch(key, () => {
+              if (!initializing) {
+                send(`data: ${JSON.stringify(runtimeConfig.get())}\n\n`);
+              }
+            }),
+          ),
+        );
+        send(`data: ${JSON.stringify(runtimeConfig.get())}\n\n`);
+        initializing = false;
+        heartbeat = setInterval(() => send(": ping\n\n"), 25_000);
         req.signal.addEventListener("abort", close, { once: true });
+      },
+      cancel() {
+        closeStream?.();
       },
     });
 

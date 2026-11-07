@@ -131,7 +131,7 @@
 }
 
 .success {
-  color: var(--green);
+  /* color: var(--green); */
 }
 
 .success::before {

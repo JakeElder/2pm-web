@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   index,
   integer,
   pgTable,
@@ -10,6 +11,11 @@ import {
 } from "drizzle-orm/pg-core";
 
 import type { Locale } from "../i18n/messages";
+
+export const appState = pgTable("app_state", {
+  id: text("id").primaryKey(),
+  value: bigint("value", { mode: "number" }).notNull().default(0),
+});
 
 // Every visitor gets a row from the session middleware on first
 // contact. The id is db-minted uuidv7 (requires pg18) so pk inserts

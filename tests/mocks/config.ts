@@ -19,6 +19,7 @@ const BASE = {
   CAP_SECRET: "cap-secret",
   CAP_SITEVERIFY_URL: "http://cap.test/8f97254ef5/siteverify",
   COOKIE_SECURE: true,
+  COUNTER_POLL_INTERVAL: 5000,
   EMAIL_CAP_ENABLED: true,
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test-token",
   EMAIL_EVENTS_PORT: 8081,
@@ -40,6 +41,7 @@ const BASE = {
     "https://roots.test/repos/sctk-verify/contents/roots.json",
   STREAM_URL: "http://stream-relay.test/stream",
   TELLER_URL: "http://teller.test",
+  WAKU_ALLOWED_HOSTS: "",
   X_2PM_WEB_PRIVATE_KEY_B64: Buffer.from("test-key").toString("base64"),
   X_2PM_WEB_SU_TOKEN: "su-test",
 } satisfies Record<ConfigKey, unknown>;

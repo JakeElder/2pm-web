@@ -1,8 +1,15 @@
 "use client";
 
-import { ArrowUp, Mail, Megaphone, Star } from "pixelarticons/react";
+import {
+  ArrowUp,
+  Mail,
+  Megaphone,
+  Star,
+  ArrowUpBox,
+} from "pixelarticons/react";
 import { useEffect, useRef, useState } from "react";
 
+import { useCounter } from "../../lib/use-counter";
 import { GetInvolved as GetInvolvedView } from "../ui/GetInvolved";
 import { RxClaim } from "./RxClaim";
 
@@ -10,10 +17,13 @@ const SITE_URL = "https://2pm.io";
 
 export const GetInvolved = ({
   capApiEndpoint,
+  initialCounter,
 }: {
   capApiEndpoint?: string;
+  initialCounter: number;
 }) => {
   const [urlCopied, setUrlCopied] = useState(false);
+  const counter = useCounter(initialCounter);
   const copyTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -44,6 +54,9 @@ export const GetInvolved = ({
           <GetInvolvedView.Link href="mailto:jake@2pm.io">
             jake@2pm.io
           </GetInvolvedView.Link>
+          <GetInvolvedView.Separator />
+          whoever sends the best picture of donald trump and mark zuckerberg
+          holding hands in pretty dresses gets an <em>@2pm.io</em> email address
         </GetInvolvedView.Body>
       </GetInvolvedView.Section>
       <GetInvolvedView.Section>
@@ -52,10 +65,13 @@ export const GetInvolved = ({
           <GetInvolvedView.Icon icon={Megaphone} />
         </GetInvolvedView.Header>
         <GetInvolvedView.Body>
-          <GetInvolvedView.Counter />
+          <GetInvolvedView.Counter value={counter} />
           <span>
             <GetInvolvedView.InlineIcon icon={ArrowUp} />
-            people that think big tech sucks counter. share a link to{" "}
+            this is the <em>"people that think big tech sucks"</em>{" "}
+            counter&trade;
+            <GetInvolvedView.Separator />
+            share a link to{" "}
             <GetInvolvedView.Link href={SITE_URL}>
               https:
               <GetInvolvedView.UrlSlashes />
@@ -84,9 +100,8 @@ export const GetInvolved = ({
           >
             Github
           </GetInvolvedView.Link>{" "}
-          <GetInvolvedView.Muted>[for now]</GetInvolvedView.Muted>. It's early
-          but if you think it's the right direction <em>star</em> /{" "}
-          <em>follow</em> / <em>fork</em> away
+          for now. It's early but <em>star</em> / <em>follow</em> /{" "}
+          <em>fork</em> away. we'll figure it out probably
         </GetInvolvedView.Body>
       </GetInvolvedView.Section>
       <RxClaim capApiEndpoint={capApiEndpoint} />

@@ -71,6 +71,7 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale   |
 | `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                         |
 | `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                              |
+| `GET /api/stream`              | Proxy the relay's encoded audio stream                                            |
 | `GET /claim`                   | SU-only verified and signed address claim                                         |
 | `GET /healthz`                 | Probe-only health response                                                        |
 
@@ -249,6 +250,7 @@ Optional, with defaults:
 | `ABUSE_PROTECTION_LOG_LEVEL` | `none`                     |
 | `LOG_LEVEL`                  | `info`                     |
 | `PORT`                       | `3000`                     |
+| `WAKU_ALLOWED_HOSTS`         | empty                      |
 | `OTEL_ENABLED`               | `false`                    |
 | `OTEL_SERVICE_NAME`          | `2pm-web`                  |
 | `OTEL_RESOURCE_ATTRIBUTES`   | empty                      |
