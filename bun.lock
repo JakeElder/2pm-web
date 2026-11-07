@@ -7,8 +7,8 @@
       "dependencies": {
         "@arcjet/node": "^1.14.1",
         "@hookform/resolvers": "^6.0.0",
-        "@infra/email-templates": "0.5.2",
-        "@infra/runtime-config": "0.5.0",
+        "@infra/email-templates": "0.5.3",
+        "@infra/runtime-config": "0.5.1",
         "@opentelemetry/api": "^1.10.0",
         "@opentelemetry/exporter-trace-otlp-http": "^0.300.0",
         "@opentelemetry/instrumentation-pg": "^0.77.0",
@@ -240,9 +240,9 @@
 
     "@humanwhocodes/retry": ["@humanwhocodes/retry@0.4.3", "", {}, "sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ=="],
 
-    "@infra/email-templates": ["@infra/email-templates@0.5.2", "http://10.10.0.31:3000/api/packages/infra/npm/%40infra%2Femail-templates/-/0.5.2/email-templates-0.5.2.tgz", { "dependencies": { "@react-email/components": "^1.0.12", "@react-email/render": "^2.1.1" }, "peerDependencies": { "react": "^19.0.0" } }, "sha512-3LAzuVos2jbHcbsFlbazaTf51AvQ6CoJx1TnA51Eb91qIlmYPMjh/ZY48NHQEW3tiUbKPPC0sqK55rRjNX5rzA=="],
+    "@infra/email-templates": ["@infra/email-templates@0.5.3", "http://10.10.0.31:3000/api/packages/infra/npm/%40infra%2Femail-templates/-/0.5.3/email-templates-0.5.3.tgz", { "dependencies": { "@react-email/components": "^1.0.12", "@react-email/render": "^2.1.1" }, "peerDependencies": { "react": "^19.0.0" } }, "sha512-yWr6405R6IGzNL5cwaq4m9tBZ4pKGd3yyfUWsVcVOQTMS4LgCOqnzrMgX1zOxE3zxzsqtn5QgOP7iPzUbgjHNw=="],
 
-    "@infra/runtime-config": ["@infra/runtime-config@0.5.0", "http://10.10.0.31:3000/api/packages/infra/npm/%40infra%2Fruntime-config/-/0.5.0/runtime-config-0.5.0.tgz", { "dependencies": { "@sinclair/typebox": "^0.34.52", "iovalkey": "^0.4.0" }, "peerDependencies": { "react": ">=18" }, "optionalPeers": ["react"] }, "sha512-rEd7y1npk0P5OiPXm/NinoQ6SYIgvHXQHwijsAm6uXFkHrohpkq/RxVheYuluwpJaOi3bO03242HFcV4EUm9pA=="],
+    "@infra/runtime-config": ["@infra/runtime-config@0.5.1", "http://10.10.0.31:3000/api/packages/infra/npm/%40infra%2Fruntime-config/-/0.5.1/runtime-config-0.5.1.tgz", { "dependencies": { "@sinclair/typebox": "^0.34.52", "iovalkey": "^0.4.0" }, "peerDependencies": { "react": ">=18" }, "optionalPeers": ["react"] }, "sha512-DzbFy9Kgh8u5gf/xjMEC1PTn8HXnTZbucbKEpH772kn1iFU47PP2e8bX0e1kdGtBLHGCowrWuvlzj3nuMOTvHw=="],
 
     "@iovalkey/commands": ["@iovalkey/commands@0.1.0", "", {}, "sha512-/B9W4qKSSITDii5nkBCHyPkIkAi+ealUtr1oqBJsLxjSRLka4pxun2VvMNSmcwgAMxgXtQfl0qRv7TE+udPJzg=="],
 
