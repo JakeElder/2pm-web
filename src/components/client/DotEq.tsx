@@ -58,8 +58,9 @@ export const DotGrid = ({
 export const spectrumTargets = (
   spectrum: ArrayLike<number>,
   columns: number,
+  targets = Array<number>(columns).fill(0),
 ) => {
-  const targets = Array<number>(columns).fill(0);
+  targets.fill(0);
   const usableBins = Math.floor(
     Math.pow(spectrum.length, (columns - 1) / columns),
   );
@@ -99,6 +100,7 @@ const delay = (milliseconds: number) =>
 const BUFFER_SECONDS = 45;
 const MAX_READ_AHEAD_SECONDS = 40;
 const AUDIO_BUFFER_SECONDS = 2;
+const FRAME_INTERVAL_MS = 1000 / 30;
 
 export const DotEq = ({
   columns = 24,
@@ -115,6 +117,8 @@ export const DotEq = ({
   const [levels, setLevels] = useState<number[]>(() => Array(columns).fill(0));
   const [playing, setPlaying] = useState(false);
   const toggleMusic = useRef<() => void>(() => {});
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
 
   useEffect(() => {
     if (!enabled) {
@@ -140,22 +144,32 @@ export const DotEq = ({
     let audioInitialization: Promise<void> | undefined;
     let disposed = false;
     let animationFrame = 0;
+    let lastPublishTime = 0;
     let filled = 0;
     let sampleRate = 0;
     let visualSample = 0;
     const clockAnchorTime = performance.now();
     let current = Array<number>(columns).fill(0);
     let targets = Array<number>(columns).fill(0);
+    const publishedLit = Array<number>(columns).fill(-1);
     let playingRef = false;
 
     const advanceTo = (target: number) => {
       const available = Math.min(Math.floor(target), ring.writeIndex);
+      if (available - visualSample > ANALYSER_FFT_SIZE) {
+        visualSample = available - ANALYSER_FFT_SIZE;
+        filled = 0;
+      }
       while (visualSample < available && !disposed) {
         pcmWindow[filled] = ring.at(visualSample);
         filled++;
         visualSample++;
         if (filled === ANALYSER_FFT_SIZE) {
-          targets = spectrumTargets(analyser.analyze(pcmWindow), columns);
+          targets = spectrumTargets(
+            analyser.analyze(pcmWindow),
+            columns,
+            targets,
+          );
           pcmWindow.copyWithin(0, ANALYSER_HOP_SIZE);
           filled = ANALYSER_FFT_SIZE - ANALYSER_HOP_SIZE;
         }
@@ -296,15 +310,32 @@ export const DotEq = ({
       }
     };
 
-    const render = () => {
+    const render = (timestamp: number) => {
       if (sampleRate > 0) {
-        advanceTo(((performance.now() - clockAnchorTime) / 1000) * sampleRate);
+        advanceTo(((timestamp - clockAnchorTime) / 1000) * sampleRate);
         pumpAudio();
       }
-      current = current.map((level, column) =>
-        Math.max(targets[column] ?? 0, level * 0.88),
-      );
-      setLevels(current);
+      for (let column = 0; column < columns; column++) {
+        current[column] = Math.max(
+          targets[column] ?? 0,
+          (current[column] ?? 0) * 0.88,
+        );
+      }
+      const sincePublish = timestamp - lastPublishTime;
+      if (sincePublish >= FRAME_INTERVAL_MS) {
+        lastPublishTime = timestamp - (sincePublish % FRAME_INTERVAL_MS);
+        let changed = false;
+        for (let column = 0; column < columns; column++) {
+          const lit = Math.round((current[column] ?? 0) * rowsRef.current);
+          if (publishedLit[column] !== lit) {
+            publishedLit[column] = lit;
+            changed = true;
+          }
+        }
+        if (changed) {
+          setLevels([...current]);
+        }
+      }
       animationFrame = requestAnimationFrame(render);
     };
 

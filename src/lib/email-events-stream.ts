@@ -28,9 +28,17 @@ class SessionEmailStream {
   ) {}
 
   async start(): Promise<void> {
-    this.subscription = await listen(EMAIL_STATUS_CHANNEL, this.onNotify);
-    this.heartbeat = setInterval(() => this.enqueue(": ping\n\n"), 25_000);
+    if (this.signal.aborted) {
+      this.close();
+      return;
+    }
     this.signal.addEventListener("abort", this.close, { once: true });
+    this.subscription = await listen(EMAIL_STATUS_CHANNEL, this.onNotify);
+    if (this.closed) {
+      void this.subscription.unlisten();
+      return;
+    }
+    this.heartbeat = setInterval(() => this.enqueue(": ping\n\n"), 25_000);
 
     let snapshot: Awaited<ReturnType<typeof EmailDelivery.latestForSession>>;
     try {
