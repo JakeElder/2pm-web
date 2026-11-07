@@ -44,10 +44,10 @@ replicas: 1
 
 resources:
   requests:
-    cpu: 250m
+    cpu: "1"
     memory: 256Mi
   limits:
-    cpu: "1"
+    cpu: "2"
     memory: 2Gi
 
 nodeSelector:
