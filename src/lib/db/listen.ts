@@ -153,16 +153,20 @@ export const createListen = (
         if (bucket.size > previousSize) {
           subscriberCount++;
         }
-        return bucket;
+        return {
+          bucket,
+          key: key !== undefined && payloadKey ? key : undefined,
+        };
       },
-      remove: (bucket: Set<Subscriber>, cb: Subscriber) => {
-        if (bucket.delete(cb)) {
+      remove: (
+        subscription: { bucket: Set<Subscriber>; key?: string },
+        cb: Subscriber,
+      ) => {
+        if (subscription.bucket.delete(cb)) {
           subscriberCount--;
         }
-        for (const [key, keyed] of keyedSubscribers) {
-          if (keyed.size === 0) {
-            keyedSubscribers.delete(key);
-          }
+        if (subscription.key !== undefined && subscription.bucket.size === 0) {
+          keyedSubscribers.delete(subscription.key);
         }
       },
     };
@@ -182,7 +186,7 @@ export const createListen = (
       listener = createChannelListener(channel);
       channels.set(channel, listener);
     }
-    const bucket = listener.add(cb, key);
+    const subscription = listener.add(cb, key);
     try {
       await listener.open();
     } catch {
@@ -195,7 +199,7 @@ export const createListen = (
           return;
         }
         done = true;
-        listener.remove(bucket, cb);
+        listener.remove(subscription, cb);
         if (listener.count() > 0) {
           return;
         }
