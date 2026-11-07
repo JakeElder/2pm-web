@@ -10,31 +10,32 @@ export const PrivacyPolicy = () => {
       <ul>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>
-            {t("privacy-policy.data-prefix")}
-            <em>{t("privacy-policy.data-emphasis")}</em>
-            {t("privacy-policy.data-body")}
-          </span>
-        </li>
-        <li>
-          <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>{t("privacy-policy.platform-current")}</span>
+          <span>{t("privacy-policy.data-current")}</span>
         </li>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
           <span>
-            {t("privacy-policy.algorithms-prefix")}
-            <em>{t("privacy-policy.algorithms-emphasis")}</em>
-            {t("privacy-policy.algorithms-body")}
+            {t("privacy-policy.code-current-prefix")}
+            <em>{t("privacy-policy.code-current-emphasis")}</em>
+            {t("privacy-policy.code-current-suffix")}
           </span>
         </li>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>
-            {t("privacy-policy.code-prefix")}
-            <em>{t("privacy-policy.code-emphasis")}</em>
-            {t("privacy-policy.code-body")}
-          </span>
+          <span>{t("privacy-policy.human-first")}</span>
+        </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>{t("privacy-policy.simple")}</span>
+        </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>{t("privacy-policy.rant")}</span>
+        </li>
+        <li>---</li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>{t("privacy-policy.counter-social")}</span>
         </li>
       </ul>
     </StatementSection>

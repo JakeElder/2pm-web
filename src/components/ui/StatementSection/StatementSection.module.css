@@ -39,9 +39,14 @@
 .root li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 12px;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--surface0);
+  line-height: 1.8;
 }
 
 .root li + li {
-  margin-top: 5px;
+  margin-top: 10px;
 }

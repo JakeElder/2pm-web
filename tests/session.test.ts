@@ -36,7 +36,11 @@ mock.module("../src/lib/db", () => ({
         inserted.push(v);
         return {
           onConflictDoNothing: () => Promise.resolve(),
-          returning: () => Promise.resolve([{ id: v.id ?? MINTED_ID }]),
+          onConflictDoUpdate: () => ({
+            returning: () => Promise.resolve([{ value: 1 }]),
+          }),
+          returning: () =>
+            Promise.resolve([{ id: v.id ?? MINTED_ID, value: 1 }]),
         };
       },
     }),
@@ -51,6 +55,7 @@ const app = new Hono<{
   Variables: SessionVariables & LanguageVariables;
 }>();
 app.use(sessionMiddleware());
+app.get("/", (c) => c.text("ok"));
 app.get("/probe", (c) => c.json({ sid: c.get("sessionId") ?? null }));
 app.post("/email-addresses", (c) => c.text("ok"));
 app.post("/email-addresses/verify", (c) => c.text("ok"));
@@ -148,6 +153,17 @@ describe("session middleware", () => {
       expect(res.headers.get("set-cookie")).toBeNull();
     }
     expect(inserted).toHaveLength(0);
+  });
+
+  test("increments the hit counter on each home page hit", async () => {
+    const first = await app.request("/");
+    const second = await app.request("/");
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+
+    expect(inserted.filter((value) => value.id === "hit_counter")).toHaveLength(
+      2,
+    );
   });
 
   test("no cookie mints and sets the cookie", async () => {

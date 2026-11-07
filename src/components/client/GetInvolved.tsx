@@ -1,9 +1,16 @@
 "use client";
 
-import { ArrowUp, Mail, Megaphone, Star } from "pixelarticons/react";
+import {
+  ArrowUp,
+  ArrowUpBox,
+  Mail,
+  Megaphone,
+  Star,
+} from "pixelarticons/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useCounter } from "../../lib/use-counter";
 import { GetInvolved as GetInvolvedView } from "../ui/GetInvolved";
 import { RxClaim } from "./RxClaim";
 
@@ -11,11 +18,14 @@ const SITE_URL = "https://2pm.io";
 
 export const GetInvolved = ({
   capApiEndpoint,
+  initialCounter,
 }: {
   capApiEndpoint?: string;
+  initialCounter: number;
 }) => {
   const { t } = useTranslation();
   const [urlCopied, setUrlCopied] = useState(false);
+  const counter = useCounter(initialCounter);
   const copyTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -48,6 +58,10 @@ export const GetInvolved = ({
           <GetInvolvedView.Link href="mailto:jake@2pm.io">
             {t("get-involved.get-in-touch.link-text")}
           </GetInvolvedView.Link>
+          <GetInvolvedView.Separator />
+          {t("get-involved.get-in-touch.p2-prefix")}
+          <em>{t("get-involved.get-in-touch.p2-emphasis")}</em>
+          {t("get-involved.get-in-touch.p2-suffix")}
         </GetInvolvedView.Body>
       </GetInvolvedView.Section>
       <GetInvolvedView.Section>
@@ -58,10 +72,14 @@ export const GetInvolved = ({
           <GetInvolvedView.Icon icon={Megaphone} />
         </GetInvolvedView.Header>
         <GetInvolvedView.Body>
-          <GetInvolvedView.Counter />
+          <GetInvolvedView.Counter value={counter} />
           <span>
-            <GetInvolvedView.InlineIcon icon={ArrowUp} />{" "}
-            {t("get-involved.make-noise.p1-prefix")}
+            <GetInvolvedView.InlineIcon icon={ArrowUp} />
+            {t("get-involved.make-noise.p1-intro")}
+            <em>{t("get-involved.make-noise.p1-quote")}</em>{" "}
+            {t("get-involved.make-noise.p1-counter")}&trade;
+            <GetInvolvedView.Separator />
+            {t("get-involved.make-noise.p1-share")}{" "}
             <GetInvolvedView.Link href={SITE_URL}>
               https:
               <GetInvolvedView.UrlSlashes />
@@ -94,14 +112,11 @@ export const GetInvolved = ({
           >
             {t("get-involved.build.link-text")}
           </GetInvolvedView.Link>{" "}
-          <GetInvolvedView.Muted>
-            {t("get-involved.build.muted")}
-          </GetInvolvedView.Muted>
-          {t("get-involved.build.p2-prefix")}
+          {t("get-involved.build.p2-lead")}
           <em>{t("get-involved.build.p2-star")}</em> /{" "}
           <em>{t("get-involved.build.p2-follow")}</em> /{" "}
           <em>{t("get-involved.build.p2-fork")}</em>
-          {t("get-involved.build.p2-suffix")}
+          {t("get-involved.build.p2-tail")}
         </GetInvolvedView.Body>
       </GetInvolvedView.Section>
       <RxClaim capApiEndpoint={capApiEndpoint} />

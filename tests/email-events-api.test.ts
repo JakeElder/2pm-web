@@ -333,6 +333,25 @@ describe("GET /api/email-events", () => {
     expect((await reader.read()).done).toBe(true);
   });
 
+  test("cleans up when the browser cancels the stream", async () => {
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sending",
+        attempts: 0,
+        consumedAt: null,
+      },
+    ];
+    const res = await get();
+    const reader = res.body!.getReader();
+    await reader.read();
+
+    await reader.cancel();
+
+    expect((await reader.read()).done).toBe(true);
+  });
+
   test("returns an idle snapshot when the session has no send row", async () => {
     snapshotRows = [];
     const res = await get();

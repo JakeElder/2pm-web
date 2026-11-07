@@ -29,11 +29,7 @@ class SessionEmailStream {
 
   async start(): Promise<void> {
     this.subscription = await listen(EMAIL_STATUS_CHANNEL, this.onNotify);
-    this.heartbeat = setInterval(() => {
-      if (!this.closed) {
-        this.controller.enqueue(this.encoder.encode(": ping\n\n"));
-      }
-    }, 25_000);
+    this.heartbeat = setInterval(() => this.enqueue(": ping\n\n"), 25_000);
     this.signal.addEventListener("abort", this.close, { once: true });
 
     let snapshot: Awaited<ReturnType<typeof EmailDelivery.latestForSession>>;
@@ -53,13 +49,19 @@ class SessionEmailStream {
     this.push(snapshot.state, snapshot.verificationState, snapshot.address);
   }
 
-  private write(snapshot: Snapshot): void {
+  private enqueue(chunk: string): void {
     if (this.closed) {
       return;
     }
-    this.controller.enqueue(
-      this.encoder.encode(`data: ${JSON.stringify(snapshot)}\n\n`),
-    );
+    try {
+      this.controller.enqueue(this.encoder.encode(chunk));
+    } catch {
+      this.close();
+    }
+  }
+
+  private write(snapshot: Snapshot): void {
+    this.enqueue(`data: ${JSON.stringify(snapshot)}\n\n`);
   }
 
   private push(
@@ -97,7 +99,7 @@ class SessionEmailStream {
     } catch {}
   };
 
-  private readonly close = (): void => {
+  readonly close = (): void => {
     if (this.closed) {
       return;
     }
@@ -106,7 +108,9 @@ class SessionEmailStream {
       clearInterval(this.heartbeat);
     }
     this.signal.removeEventListener("abort", this.close);
-    this.controller.close();
+    try {
+      this.controller.close();
+    } catch {}
     void this.subscription?.unlisten();
   };
 }
@@ -114,9 +118,15 @@ class SessionEmailStream {
 export const createEmailEventStream = (
   sessionId: string,
   signal: AbortSignal,
-): ReadableStream =>
-  new ReadableStream({
+): ReadableStream => {
+  let events: SessionEmailStream | undefined;
+  return new ReadableStream({
     start(controller) {
-      return new SessionEmailStream(sessionId, controller, signal).start();
+      events = new SessionEmailStream(sessionId, controller, signal);
+      return events.start();
+    },
+    cancel() {
+      events?.close();
     },
   });
+};

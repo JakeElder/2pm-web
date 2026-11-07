@@ -1,4 +1,4 @@
-import { bool, cleanEnv, port, str, type ValidatorSpec } from "envalid";
+import { bool, cleanEnv, num, port, str, type ValidatorSpec } from "envalid";
 
 const maskDsn = (v: string): string =>
   v.replace(/(\/\/[^:/]+:)[^@]*@/, "$1****@");
@@ -24,6 +24,7 @@ export const SPEC = {
   CAP_SECRET: { validator: str({ default: "" }), mask: maskToken },
   CAP_SITEVERIFY_URL: { validator: str({ default: "" }) },
   COOKIE_SECURE: { validator: bool() },
+  COUNTER_POLL_INTERVAL: { validator: num({ default: 5000 }) },
   EMAIL_CAP_ENABLED: { validator: bool({ default: true }) },
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
   EMAIL_EVENTS_PORT: { validator: port({ default: 8081 }) },
@@ -50,6 +51,7 @@ export const SPEC = {
   SCTK_VERIFY_ROOT_JSON_URL: { validator: str() },
   STREAM_URL: { validator: str() },
   TELLER_URL: { validator: str() },
+  WAKU_ALLOWED_HOSTS: { validator: str({ default: "" }) },
   X_2PM_WEB_PRIVATE_KEY_B64: { validator: str(), mask: maskToken },
   X_2PM_WEB_SU_TOKEN: { validator: str(), mask: maskToken },
 } satisfies Record<

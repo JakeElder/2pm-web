@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   index,
   integer,
   pgTable,
@@ -10,6 +11,11 @@ import {
 } from "drizzle-orm/pg-core";
 
 import type { Locale } from "../i18n/messages";
+
+export const appState = pgTable("app_state", {
+  id: text("id").primaryKey(),
+  value: bigint("value", { mode: "number" }).notNull().default(0),
+});
 
 export const sessions = pgTable("sessions", {
   id: uuid("id")

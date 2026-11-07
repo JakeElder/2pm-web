@@ -2,12 +2,9 @@
   flex: none;
   width: 12px;
   height: 12px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .root em {
   font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--surface2);
-  text-underline-offset: 3px;
 }

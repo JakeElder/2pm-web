@@ -2,6 +2,7 @@ FROM oven/bun:1.4.3 AS dependencies
 ARG NPM_READ_TOKEN
 WORKDIR /src
 COPY package.json bun.lock bunfig.toml ./
+COPY patches ./patches
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
 COPY tsconfig.json waku.config.ts ./
 
@@ -35,6 +36,7 @@ ARG NPM_READ_TOKEN
 ARG BUILD_VERSION=development
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
+COPY patches ./patches
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile --production
 COPY --from=build /src/dist ./dist
 COPY src/instrument.ts ./src/instrument.ts

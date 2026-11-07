@@ -1,5 +1,3 @@
-import { MagicEdit } from "pixelarticons/react";
-
 import { t } from "../../../lib/i18n/t";
 import css from "./Hero.module.css";
 
@@ -21,11 +19,9 @@ export const Hero = () => {
         </span>
       </h1>
       <p className={css["lede"]}>
-        <strong>{t("hero.lede.title")}</strong> {t("hero.lede.prefix")}
-        <em>{t("hero.lede.emphasis")}</em>
-        {t("hero.lede.suffix")}
+        <strong>{t("hero.lede.title")}</strong> {t("hero.lede.body")}
       </p>
-      <p className={css["description"]}>{t("hero.sign-up-connect")}</p>
+      <p className={css["description"]}>&raquo; {t("hero.sign-up-updates")}</p>
     </section>
   );
 };

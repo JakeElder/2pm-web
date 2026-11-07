@@ -1,3 +1,4 @@
+import classNames from "classnames";
 import { CheckDouble, Copy } from "pixelarticons/react";
 import {
   type AnchorHTMLAttributes,
@@ -59,18 +60,23 @@ export const InlineIcon = ({ icon: IconComponent }: IconProps) => (
   <IconComponent className={css["inline-icon"]} aria-hidden="true" />
 );
 
-export const Counter = () => (
+const formatCounter = (value: number): string =>
+  String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+export const Counter = ({ value }: { value: number }) => (
   <span className={css["counter-container"]}>
-    <code className={[css["counter"]].join(" ")}>
-      <span className={css["counter-number"]}>1</span>
-      <span className={css["counter-number"]}>,</span>
-      <span className={css["counter-number"]}>2</span>
-      <span className={css["counter-number"]}>4</span>
-      <span className={css["counter-number"]}>5</span>
-      <span className={css["counter-number"]}>,</span>
-      <span className={css["counter-number"]}>1</span>
-      <span className={css["counter-number"]}>3</span>
-      <span className={css["counter-number"]}>2</span>
+    <code className={css["counter"]} aria-live="polite" aria-atomic="true">
+      {Array.from(formatCounter(value), (character, index) => (
+        <span
+          className={classNames({
+            [css["counter-number"]]: character !== ",",
+            [css["counter-comma"]]: character === ",",
+          })}
+          key={index}
+        >
+          {character}
+        </span>
+      ))}
     </code>
   </span>
 );
@@ -87,11 +93,7 @@ type CopyButtonProps = {
   onClick: () => void;
 };
 
-export const CopyButton = ({
-  copied,
-  labelKey,
-  onClick,
-}: CopyButtonProps) => {
+export const CopyButton = ({ copied, labelKey, onClick }: CopyButtonProps) => {
   const { t } = useTranslation();
   return (
     <button
@@ -101,7 +103,11 @@ export const CopyButton = ({
       aria-live="polite"
       onClick={onClick}
     >
-      {copied ? <CheckDouble aria-hidden="true" /> : <Copy aria-hidden="true" />}
+      {copied ? (
+        <CheckDouble aria-hidden="true" />
+      ) : (
+        <Copy aria-hidden="true" />
+      )}
       {copied && t("get-involved.donate.status.copied")}
     </button>
   );
