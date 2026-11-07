@@ -1,6 +1,6 @@
 FROM oven/bun:1.4.3 AS dependencies
 # bunfig carries the @infra registry; the token is a build-time secret
-ARG GITEA_NPM_READ_TOKEN
+ARG NPM_GITEA_READ_TOKEN
 WORKDIR /src
 COPY package.json bun.lock bunfig.toml ./
 COPY patches ./patches
@@ -34,7 +34,7 @@ COPY src ./src
 RUN bun run build
 
 FROM oven/bun:1.4.3-slim
-ARG GITEA_NPM_READ_TOKEN
+ARG NPM_GITEA_READ_TOKEN
 ARG BUILD_VERSION=development
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./

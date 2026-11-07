@@ -23,7 +23,7 @@ jobs:
       - name: test + lint + typecheck
         run: |
           docker run --rm -v "$PWD":/src -w /src \
-            -e GITEA_NPM_READ_TOKEN="${{ secrets.GITEA_NPM_READ_TOKEN }}" \
+            -e NPM_GITEA_READ_TOKEN="${{ secrets.NPM_GITEA_READ_TOKEN }}" \
             oven/bun:1.4.3 \
             sh -c "bun install --frozen-lockfile && bun test --isolate && bun run lint && bun run typecheck"
 
@@ -53,7 +53,7 @@ jobs:
           echo "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
           IMG=10.10.0.31:3000/2pm/2pm-web:$IMAGE_TAG
           docker build \
-            --build-arg GITEA_NPM_READ_TOKEN="${{ secrets.GITEA_NPM_READ_TOKEN }}" \
+            --build-arg NPM_GITEA_READ_TOKEN="${{ secrets.NPM_GITEA_READ_TOKEN }}" \
             --build-arg BUILD_VERSION="$IMAGE_TAG" \
             --build-arg ASSET_BASE_URL="$ASSET_BASE_URL" \
             -t "$IMG" .
@@ -111,7 +111,7 @@ jobs:
           echo "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
           IMG=10.10.0.31:3000/2pm/2pm-web-storybook:$IMAGE_TAG
           docker build \
-            --build-arg GITEA_NPM_READ_TOKEN="${{ secrets.GITEA_NPM_READ_TOKEN }}" \
+            --build-arg NPM_GITEA_READ_TOKEN="${{ secrets.NPM_GITEA_READ_TOKEN }}" \
             -f Dockerfile.storybook \
             -t "$IMG" .
           docker push "$IMG"

@@ -27,7 +27,7 @@ bun run db:push
 bun run dev
 ```
 
-`GITEA_NPM_READ_TOKEN` from that environment authorizes `@infra` package installs.
+`NPM_GITEA_READ_TOKEN` from that environment authorizes `@infra` package installs.
 The dev database is the local `2pm-web-postgres` Docker container; its data
 directory is gitignored. Schema uses db-minted `uuidv7()` ids, hence pg18.
 `db:push` is the current schema-apply path; `db:generate` and `db:migrate`
@@ -413,7 +413,7 @@ The app Dockerfile has three important sync contracts:
   they track `SPEC` and never reach the runtime image.
 - The runtime preload runs from source, so its Dockerfile COPY list tracks
   `src/instrument.ts`'s import graph.
-- `bunfig.toml` and `GITEA_NPM_READ_TOKEN` are present for both installs.
+- `bunfig.toml` and `NPM_GITEA_READ_TOKEN` are present for both installs.
 
 CI on `develop` verifies, then builds and pushes app and Storybook
 `<8-char-sha>` images in parallel before committing both chart tags back to

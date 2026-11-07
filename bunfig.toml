@@ -1,5 +1,5 @@
-# @infra scope resolves from the gitea npm registry; GITEA_NPM_READ_TOKEN comes
+# @infra scope resolves from the gitea npm registry; NPM_GITEA_READ_TOKEN comes
 # from env/gitea at install time.
 [install.scopes."@infra"]
 url = "http://10.10.0.31:3000/api/packages/infra/npm/"
-token = "$GITEA_NPM_READ_TOKEN"
+token = "$NPM_GITEA_READ_TOKEN"
