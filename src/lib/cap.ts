@@ -41,7 +41,7 @@ export class Cap {
     token: unknown,
     operation: CapOperation = "email-addresses.request-code",
   ): Promise<boolean> {
-    if (!config.EMAIL_CAP_ENABLED) {
+    if (config.CAP_SECRET.length === 0) {
       return true;
     }
     if (typeof token !== "string" || token.length === 0) {

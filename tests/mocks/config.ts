@@ -2,13 +2,6 @@ import type { SPEC } from "../../src/lib/env";
 
 type ConfigKey = keyof typeof SPEC;
 
-/**
- * Complete config fixture: mock.module is process-global, so a partial
- * config that wins the registry breaks whichever consumer needs the
- * missing key. Override only what a test varies; the base satisfies
- * every consumer. Getters are copied as descriptors so tests can back
- * a key with mutable state.
- */
 const BASE = {
   ABUSE_PROTECTION_LOG_LEVEL: "none",
   ARCJET_ENV: "production",
@@ -20,7 +13,6 @@ const BASE = {
   CAP_SITEVERIFY_URL: "http://cap.test/8f97254ef5/siteverify",
   COOKIE_SECURE: true,
   COUNTER_POLL_INTERVAL: 5000,
-  EMAIL_CAP_ENABLED: true,
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test-token",
   EMAIL_EVENTS_PORT: 8081,
   LOG_LEVEL: "info",

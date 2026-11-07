@@ -12,7 +12,7 @@ const VERIFY_URL =
   "http://cap-standalone.cap.svc.cluster.local:3000/8f97254ef5/siteverify";
 const originalFetch = globalThis.fetch;
 
-let enabled: boolean;
+let secret: string;
 let calls: {
   url: string;
   init?: RequestInit;
@@ -22,18 +22,17 @@ let responder: () => Response | Promise<Response>;
 
 mock.module("../src/lib/config", () => ({
   config: configWith({
-    get EMAIL_CAP_ENABLED() {
-      return enabled;
+    get CAP_SECRET() {
+      return secret;
     },
     CAP_SITEVERIFY_URL: VERIFY_URL,
-    CAP_SECRET: SECRET,
   }),
 }));
 
 const { Cap } = await import("../src/lib/cap");
 
 beforeEach(() => {
-  enabled = true;
+  secret = SECRET;
   calls = [];
   responder = () =>
     new Response(JSON.stringify({ success: true }), {
@@ -89,7 +88,7 @@ describe("Cap.verify", () => {
   });
 
   test("skips all provider work when explicitly disabled", async () => {
-    enabled = false;
+    secret = "";
     expect(await Cap.verify(undefined)).toBe(true);
     expect(calls).toHaveLength(0);
   });

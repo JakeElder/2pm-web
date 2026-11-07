@@ -8,9 +8,7 @@ export const GetInvolved = async () => {
   return (
     <ClientGetInvolved
       initialCounter={initialCounter}
-      capApiEndpoint={
-        config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
-      }
+      capApiEndpoint={config.CAP_SECRET ? config.CAP_API_ENDPOINT : undefined}
     />
   );
 };

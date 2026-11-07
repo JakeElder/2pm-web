@@ -32,7 +32,7 @@ export default function HomePage() {
           <Hero />
           <EmailCollector
             capApiEndpoint={
-              config.EMAIL_CAP_ENABLED ? config.CAP_API_ENDPOINT : undefined
+              config.CAP_SECRET ? config.CAP_API_ENDPOINT : undefined
             }
           />
           <GetInvolved />
