@@ -7,6 +7,8 @@ import { databaseError } from "./errors";
 const COUNTER_ID = "hit_counter";
 
 export class Counter {
+  private static incrementQueue: Promise<void> = Promise.resolve();
+
   static async get(db: Db): Promise<number> {
     try {
       const [row] = await db
@@ -19,7 +21,18 @@ export class Counter {
     }
   }
 
-  static async increment(db: Db): Promise<number> {
+  static increment(db: Db): Promise<number> {
+    const result = Counter.incrementQueue.then(() =>
+      Counter.performIncrement(db),
+    );
+    Counter.incrementQueue = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
+
+  private static async performIncrement(db: Db): Promise<number> {
     try {
       const [row] = await db
         .insert(appState)
