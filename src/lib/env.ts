@@ -35,6 +35,7 @@ export const SPEC = {
   OTEL_ENABLED: { validator: bool({ default: false }) },
   OTEL_EXPORTER_OTLP_ENDPOINT: { validator: str() },
   OTEL_PG_ENHANCED_REPORTING: { validator: bool({ default: false }) },
+  OTEL_PG_IGNORE_CONNECT_SPANS: { validator: bool({ default: false }) },
   OTEL_PG_SQL_COMMENTER: { validator: bool({ default: false }) },
   OTEL_RESOURCE_ATTRIBUTES: { validator: str({ default: "" }) },
   OTEL_SERVICE_NAME: { validator: str({ default: "2pm-web" }) },
