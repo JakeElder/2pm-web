@@ -54,7 +54,9 @@ COPY src/lib/otel.ts ./src/lib/otel.ts
 COPY src/lib/event-loop-metrics.ts ./src/lib/event-loop-metrics.ts
 COPY src/lib/baggage-egress.ts ./src/lib/baggage-egress.ts
 COPY src/lib/e2e-baggage.ts ./src/lib/e2e-baggage.ts
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod 0755 /usr/local/bin/docker-entrypoint.sh
 USER bun
 EXPOSE 8080
 ENV NODE_ENV=production PORT=8080 BUILD_VERSION=$BUILD_VERSION
-CMD ["bun", "run", "start"]
+CMD ["docker-entrypoint.sh"]
