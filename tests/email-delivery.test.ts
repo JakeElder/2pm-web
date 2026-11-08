@@ -61,7 +61,8 @@ describe("EmailDelivery.recordEvent", () => {
     expect(statements).toHaveLength(1);
     expect(query.sql).toContain("UPDATE emails");
     expect(query.sql).toContain("pg_notify");
-    expect(query.sql).toContain("::text");
+    expect(query.sql).toMatch(/pg_notify\(\$\d+::text, json_build_object\(/);
+    expect(query.sql).toMatch(/\)::text\) FROM transition/);
     expect(query.sql).toContain("FROM notification");
     expect(query.sql).not.toContain("FOR UPDATE");
     expect(query.sql).not.toContain("BEGIN");
