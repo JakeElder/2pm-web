@@ -16,7 +16,7 @@ secretEnv:
 
 env:
   - name: PG_POOL_MAX
-    value: "25"
+    value: "5"
   - name: TELLER_URL
     value: "http://teller-svc.teller.svc.cluster.local"
   - name: STREAM_URL
