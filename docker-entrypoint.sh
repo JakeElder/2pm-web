@@ -25,22 +25,10 @@ bun --bun \
 child=$!
 trap 'kill -TERM "$child" 2>/dev/null || true' TERM INT
 
-timer=
-if [[ ${BUN_CPU_PROFILE_SECONDS:-} =~ ^[1-9][0-9]*$ ]]; then
-  (
-    sleep "$BUN_CPU_PROFILE_SECONDS"
-    kill -TERM "$child" 2>/dev/null || true
-  ) &
-  timer=$!
-fi
-
 set +e
 wait "$child"
 status=$?
 set -e
-if [[ -n $timer ]]; then
-  kill "$timer" 2>/dev/null || true
-fi
 if [[ -s $profile_dir/$profile_name ]]; then
   printf 'CPU profile ready at %s/%s (server exit %s)\n' "$profile_dir" "$profile_name" "$status"
 else
