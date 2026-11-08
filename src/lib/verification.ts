@@ -1,6 +1,6 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { Db } from "./db";
 import { emailAddresses, emails, verificationEmails } from "./db/schema";
@@ -23,32 +23,30 @@ export class Verification {
     address: string,
     locale: Locale = defaultLocale,
   ): Promise<{ emailId: string }> {
-    const [emailAddress] = await db
-      .insert(emailAddresses)
-      .values({ sessionId, address })
-      .onConflictDoUpdate({
-        target: [emailAddresses.sessionId, emailAddresses.address],
-        set: { address },
-      })
-      .returning();
-
-    const [email] = await db
-      .insert(emails)
-      .values({ addressId: emailAddress.id, kind: "verification" })
-      .returning();
-
     const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-    await db.insert(verificationEmails).values({
-      emailId: email.id,
-      codeHash: Verification.hashCode(code),
-      expiresAt: new Date(Date.now() + Verification.CODE_TTL_MS),
-    });
+    const expiresAt = new Date(Date.now() + Verification.CODE_TTL_MS);
+    const { rows } = await db.execute<{ email_id: string }>(sql`
+      WITH address AS (
+        INSERT INTO email_addresses (session_id, address)
+        VALUES (${sessionId}, ${address})
+        ON CONFLICT (session_id, address) DO UPDATE SET address = ${address}
+        RETURNING id
+      ), send AS (
+        INSERT INTO emails (address_id, kind)
+        SELECT id, ${"verification"} FROM address
+        RETURNING id
+      )
+      INSERT INTO verification_emails (email_id, code_hash, expires_at)
+      SELECT id, ${Verification.hashCode(code)}, ${expiresAt} FROM send
+      RETURNING email_id
+    `);
+    const emailId = rows[0]?.email_id;
 
     try {
       await Email.sendVerificationCode(
         address,
         code,
-        `2pm-web:verification:${email.id}`,
+        `2pm-web:verification:${emailId}`,
         locale,
       );
     } catch (err) {
@@ -58,7 +56,7 @@ export class Verification {
           .set({ state: "failed" })
           .where(
             and(
-              eq(emails.id, email.id),
+              eq(emails.id, emailId),
               inArray(emails.state, ["submitted", "sending"]),
             ),
           );
@@ -78,8 +76,8 @@ export class Verification {
       }
       throw err;
     }
-    await EmailDelivery.recordEvent(db, email.id, "sent", new Date());
-    return { emailId: email.id };
+    await EmailDelivery.recordEvent(db, emailId, "sent", new Date());
+    return { emailId };
   }
 
   static async checkCode(
