@@ -17,10 +17,7 @@ profile_name=${BUN_CPU_PROFILE_NAME:-2pm-web.cpuprofile}
 mkdir -p "$profile_dir"
 
 bun --bun \
-  --cpu-prof \
-  --cpu-prof-dir="$profile_dir" \
-  --cpu-prof-name="$profile_name" \
-  --preload ./src/profile-shutdown.ts \
+  --preload ./src/profile-inspector.ts \
   "${server_args[@]}" &
 child=$!
 trap 'kill -TERM "$child" 2>/dev/null || true' TERM INT

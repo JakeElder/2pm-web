@@ -369,19 +369,20 @@ adds W3C trace context as SQL comments, correlating query spans with
 `pg_stat_activity` query text without another database round trip. The pg
 instrumentation skips queries that already contain comment delimiters.
 
-For an opt-in Bun CPU profile, set `BUN_CPU_PROFILE=true` and set
-`BUN_CPU_PROFILE_SECONDS` to the measurement lifetime. The entrypoint runs Bun
-with `--cpu-prof`, then asks it to exit normally at the deadline so the profile
-is flushed. It keeps the container alive for artifact retrieval:
+For an opt-in CPU profile, set `BUN_CPU_PROFILE=true`. The profile-only preload
+uses `node:inspector` to run `Profiler.enable` and `Profiler.start`. Send SIGINT
+to the Bun process to run `Profiler.stop` and write
+`/tmp/2pm-web.cpuprofile`; the server keeps running and remains ready. Copy the
+artifact after the `cpu_profile.ready` log:
 
 ```sh
 kubectl exec "$POD" -- cat /tmp/2pm-web.cpuprofile > 2pm-web.cpuprofile
 ```
 
-Delete the pod afterward to restore the server. Without `BUN_CPU_PROFILE`, the
-entrypoint directly execs Bun and profiling adds no supervisor or overhead.
-`BUN_CPU_PROFILE_DIR` and `BUN_CPU_PROFILE_NAME` override the artifact path.
-The profile-only signal handler is not loaded during normal startup.
+Without `BUN_CPU_PROFILE`, the entrypoint directly execs Bun and profiling adds
+no supervisor or overhead. `BUN_CPU_PROFILE_DIR` and `BUN_CPU_PROFILE_NAME`
+override the artifact path. The inspector preload is not loaded during normal
+startup.
 
 Build the diagnostic image with `--build-arg BUILD_SOURCEMAPS=true` to emit
 Waku client/server source maps. The default is false, so normal images do not
