@@ -1,3 +1,12 @@
+"use client";
+
+import {
+  animated,
+  easings,
+  useReducedMotion,
+  useSpring,
+  useTransition,
+} from "@react-spring/web";
 import classNames from "classnames";
 import { CheckDouble, Copy } from "pixelarticons/react";
 import {
@@ -5,6 +14,8 @@ import {
   type ComponentType,
   type ReactNode,
   type SVGProps,
+  useEffect,
+  useRef,
 } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -60,26 +71,117 @@ export const InlineIcon = ({ icon: IconComponent }: IconProps) => (
   <IconComponent className={css["inline-icon"]} aria-hidden="true" />
 );
 
-const formatCounter = (value: number): string =>
+export const formatCounter = (value: number): string =>
   String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-export const Counter = ({ value }: { value: number }) => (
-  <span className={css["counter-container"]}>
-    <code className={css["counter"]} aria-live="polite" aria-atomic="true">
-      {Array.from(formatCounter(value), (character, index) => (
-        <span
-          className={classNames({
-            [css["counter-number"]]: character !== ",",
-            [css["counter-comma"]]: character === ",",
-          })}
-          key={index}
-        >
-          {character}
-        </span>
+export const COUNTER_TRANSITION_MS = 450;
+
+type CounterElementProps = {
+  animateMount: boolean;
+  immediate: boolean;
+};
+
+const useCounterElementTransition = ({
+  animateMount,
+  immediate,
+}: CounterElementProps) =>
+  useSpring({
+    from: animateMount ? { opacity: 0, y: "-100%" } : { opacity: 1, y: "0%" },
+    to: { opacity: 1, y: "0%" },
+    config: { duration: COUNTER_TRANSITION_MS, easing: easings.easeOutQuad },
+    immediate: immediate || !animateMount,
+  });
+
+type CounterDigitProps = CounterElementProps & {
+  character: string;
+};
+
+const CounterDigit = ({
+  character,
+  animateMount,
+  immediate,
+}: CounterDigitProps) => {
+  const appearance = useCounterElementTransition({ animateMount, immediate });
+  const transitions = useTransition(character, {
+    initial: null,
+    from: { y: "-100%" },
+    enter: { y: "0%" },
+    leave: { y: "100%" },
+    config: { duration: COUNTER_TRANSITION_MS, easing: easings.easeOutQuad },
+    immediate,
+  });
+
+  return (
+    <animated.span className={css["counter-number"]} style={appearance}>
+      <span className={css["counter-digit-sizer"]}>{character}</span>
+      {transitions((style, item) => (
+        <animated.span className={css["counter-digit-frame"]} style={style}>
+          {item}
+        </animated.span>
       ))}
-    </code>
-  </span>
+    </animated.span>
+  );
+};
+
+const CounterComma = (props: CounterElementProps) => (
+  <animated.span
+    className={css["counter-comma"]}
+    style={useCounterElementTransition(props)}
+  >
+    ,
+  </animated.span>
 );
+
+const CounterDigits = ({
+  value,
+  immediate,
+}: {
+  value: number;
+  immediate: boolean;
+}) => {
+  const characters = Array.from(formatCounter(value));
+  const previousLength = useRef(characters.length);
+  useEffect(() => {
+    previousLength.current = characters.length;
+  }, [characters.length]);
+
+  return (
+    <>
+      {characters.map((character, index) => {
+        const animateMount = index >= previousLength.current;
+        return character === "," ? (
+          <CounterComma
+            animateMount={animateMount}
+            immediate={immediate}
+            key={index}
+          />
+        ) : (
+          <CounterDigit
+            character={character}
+            animateMount={animateMount}
+            immediate={immediate}
+            key={index}
+          />
+        );
+      })}
+    </>
+  );
+};
+
+export const Counter = ({ value }: { value: number }) => {
+  const reducedMotion = useReducedMotion();
+
+  return (
+    <span className={css["counter-container"]}>
+      <code className={css["counter"]} aria-live="polite" aria-atomic="true">
+        <span className={css["counter-value"]}>{formatCounter(value)}</span>
+        <span aria-hidden="true" className={css["counter-row"]}>
+          <CounterDigits value={value} immediate={reducedMotion ?? false} />
+        </span>
+      </code>
+    </span>
+  );
+};
 
 export const Separator = () => (
   <span className={css["link-separator"]}> | </span>
