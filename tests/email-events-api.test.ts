@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
-import { emails } from "../src/lib/db/schema";
+import {
+  emails,
+  type EmailState,
+  STATE_RANK,
+} from "../src/lib/db/schema";
 import { configWith } from "./mocks/config";
 import { makeLogger } from "./mocks/log";
 import { memory } from "./tracing";
@@ -46,6 +50,22 @@ mock.module("../src/lib/config", () => ({
 mock.module("../src/lib/log", () => ({ Logger }));
 mock.module("../src/lib/db", () => ({
   db: {
+    execute: (statement: SQL) => {
+      notifies.push(statement);
+      const query = new PgDialect().sqlToQuery(statement);
+      txWhereParams.push(query.params);
+      if (transactionError) {
+        return Promise.reject(transactionError);
+      }
+      const incoming = query.params[1] as EmailState;
+      const current = txRows[0]?.state as EmailState | undefined;
+      const result = current
+        ? STATE_RANK[incoming] > STATE_RANK[current]
+          ? "applied"
+          : "stale"
+        : "unknown";
+      return Promise.resolve({ rows: [{ outcome: result }] });
+    },
     select: () => ({
       from: (table: unknown) =>
         table === emails
@@ -161,13 +181,12 @@ describe("POST /api/email-events", () => {
     txRows = [{ state: "sending", sessionId: SESSION_ID }];
     const res = await post(valid);
     expect(res.status).toBe(204);
-    expect(txWhereParams).toEqual([[EMAIL_ID]]);
-    expect(updateSets).toEqual([
-      {
-        state: "delivered",
-        deliveredAt: new Date("2026-10-25T12:00:00Z"),
-      },
-    ]);
+    expect(txWhereParams[0][0]).toBe(EMAIL_ID);
+    const transition = new PgDialect().sqlToQuery(notifies[0] as SQL);
+    expect(transition.params).toContain("delivered");
+    expect(transition.params).toContainEqual(
+      new Date("2026-10-25T12:00:00Z"),
+    );
     expect(notifies).toHaveLength(1);
   });
 

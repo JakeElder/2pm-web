@@ -15,53 +15,69 @@ import { VERIFICATION_MAX_ATTEMPTS, type VerificationState } from "./schemas";
 export const EMAIL_STATUS_CHANNEL = "email_status";
 
 export class EmailDelivery {
-  static async recordEvent(
+    static async recordEvent(
     db: Db,
     id: string,
     state: EmailState,
     at: Date,
   ): Promise<"applied" | "stale" | "unknown"> {
+    const currentRank = sql`CASE ${emails.state} ${sql.join(
+      Object.entries(STATE_RANK).map(
+        ([name, rank]) => sql`WHEN ${name} THEN ${rank}`,
+      ),
+      sql` `,
+    )} END`;
+    const terminalStates = sql.join(
+      [...TERMINAL].map((name) => sql`${name}`),
+      sql`, `,
+    );
     try {
-      return await db.transaction(async (tx) => {
-        const [row] = await tx
-          .select({ state: emails.state, sessionId: emailAddresses.sessionId })
-          .from(emails)
-          .innerJoin(emailAddresses, eq(emails.addressId, emailAddresses.id))
-          .where(eq(emails.id, id))
-          .for("update", { of: emails });
-        if (!row) {
-          return "unknown";
-        }
-        if (STATE_RANK[state] <= STATE_RANK[row.state]) {
-          if (state === "sent" && TERMINAL.has(row.state)) {
-            await tx
-              .update(emails)
-              .set({ sentToProducerAt: at })
-              .where(eq(emails.id, id));
-          }
-          return "stale";
-        }
-        const confirmedAt =
-          state === "sent"
-            ? { sentToProducerAt: at }
-            : state === "delivered"
-              ? { deliveredAt: at }
-              : {};
-        await tx
-          .update(emails)
-          .set({ state, ...confirmedAt })
-          .where(eq(emails.id, id));
-        await tx.execute(
-          sql`select pg_notify(${EMAIL_STATUS_CHANNEL}, ${JSON.stringify({ sessionId: row.sessionId, emailId: id, state })})`,
-        );
-        return "applied";
-      });
+      const result = await db.execute<{ outcome: "applied" | "stale" | "unknown" }>(sql`
+        WITH existing AS (
+          SELECT id, state FROM emails WHERE id = ${id}
+        ), transition AS (
+          UPDATE emails
+          SET state = ${state},
+            sent_to_producer_at = CASE WHEN ${state} = 'sent'
+              THEN ${at} ELSE sent_to_producer_at END,
+            delivered_at = CASE WHEN ${state} = 'delivered'
+              THEN ${at} ELSE delivered_at END
+          WHERE emails.id = ${id} AND ${currentRank} < ${STATE_RANK[state]}
+          RETURNING (
+            SELECT email_addresses.session_id
+            FROM email_addresses
+            WHERE email_addresses.id = emails.address_id
+          ) AS session_id
+        ), stale_acceptance AS (
+          UPDATE emails
+          SET sent_to_producer_at = ${at}
+          WHERE emails.id = ${id}
+            AND ${state} = 'sent'
+            AND NOT EXISTS (SELECT 1 FROM transition)
+            AND EXISTS (
+              SELECT 1 FROM existing
+              WHERE existing.state IN (${terminalStates})
+            )
+        ), notification AS (
+          SELECT pg_notify(${EMAIL_STATUS_CHANNEL}, json_build_object(
+            'sessionId', transition.session_id,
+            'emailId', ${id},
+            'state', ${state}
+          ))::text FROM transition
+        )
+        SELECT CASE
+          WHEN EXISTS (SELECT 1 FROM transition) THEN 'applied'
+          WHEN EXISTS (SELECT 1 FROM existing) THEN 'stale'
+          ELSE 'unknown'
+        END AS outcome
+      `);
+      return result.rows[0]?.outcome ?? "unknown";
     } catch (err) {
       throw databaseError("email-delivery.record-event", err);
     }
   }
 
-  static async latestForSession(
+    static async latestForSession(
     db: Db,
     sessionId: string,
   ): Promise<{

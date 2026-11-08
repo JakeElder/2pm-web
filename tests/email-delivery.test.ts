@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 
 import type { Db } from "../src/lib/db";
 import { EmailDelivery } from "../src/lib/email-delivery";
@@ -7,9 +9,9 @@ import { VERIFICATION_MAX_ATTEMPTS } from "../src/lib/schemas";
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
 
-let txRows: { state: string; sessionId: string }[];
-let updateSets: Record<string, unknown>[];
-let notifies: unknown[];
+let outcome: "applied" | "stale" | "unknown";
+let statements: SQL[];
+let failExecute: boolean;
 let snapshotRows: {
   id: string;
   address: string;
@@ -17,32 +19,14 @@ let snapshotRows: {
   attempts: number;
   consumedAt: Date | null;
 }[];
-let failExecute: boolean;
-
-const fakeTx = {
-  select: () => ({
-    from: () => ({
-      innerJoin: () => ({
-        where: () => ({ for: () => Promise.resolve(txRows) }),
-      }),
-    }),
-  }),
-  update: () => ({
-    set: (s: Record<string, unknown>) => ({
-      where: () => {
-        updateSets.push(s);
-        return Promise.resolve();
-      },
-    }),
-  }),
-  execute: (s: unknown) => {
-    notifies.push(s);
-    return failExecute ? Promise.reject(new Error("boom")) : Promise.resolve();
-  },
-};
 
 const fakeDb = {
-  transaction: (cb: (tx: unknown) => Promise<unknown>) => cb(fakeTx),
+  execute: (statement: SQL) => {
+    statements.push(statement);
+    return failExecute
+      ? Promise.reject(new Error("boom"))
+      : Promise.resolve({ rows: [{ outcome }] });
+  },
   select: () => ({
     from: () => ({
       innerJoin: () => ({
@@ -56,49 +40,55 @@ const fakeDb = {
   }),
 } as unknown as Db;
 
+const statementQuery = () =>
+  new PgDialect().sqlToQuery(statements.at(-1) as SQL);
+
 beforeEach(() => {
-  txRows = [];
-  updateSets = [];
-  notifies = [];
-  snapshotRows = [];
+  outcome = "applied";
+  statements = [];
   failExecute = false;
+  snapshotRows = [];
 });
 
 describe("EmailDelivery.recordEvent", () => {
-  test("applies a forward transition and notifies in the same tx", async () => {
-    txRows = [{ state: "sending", sessionId: SESSION_ID }];
+  test("applies a forward transition and notifies in one statement", async () => {
     const at = new Date("2026-10-25T12:00:00Z");
-    const result = await EmailDelivery.recordEvent(
-      fakeDb,
-      EMAIL_ID,
-      "sent",
-      at,
-    );
-    expect(result).toBe("applied");
-    expect(updateSets).toEqual([{ state: "sent", sentToProducerAt: at }]);
-    expect(notifies).toHaveLength(1);
+    expect(
+      await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", at),
+    ).toBe("applied");
+
+    const query = statementQuery();
+    expect(statements).toHaveLength(1);
+    expect(query.sql).toContain("UPDATE emails");
+    expect(query.sql).toContain("pg_notify");
+    expect(query.sql).toContain("::text");
+    expect(query.sql).not.toContain("FOR UPDATE");
+    expect(query.sql).not.toContain("BEGIN");
+    expect(query.params).toContain("sent");
+    expect(query.params).toContain(at);
   });
 
   test("records optional provider delivery after producer acceptance", async () => {
-    txRows = [{ state: "sent", sessionId: SESSION_ID }];
     const at = new Date("2026-10-25T12:01:00Z");
     expect(
       await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "delivered", at),
     ).toBe("applied");
-    expect(updateSets).toEqual([{ state: "delivered", deliveredAt: at }]);
-    expect(notifies).toHaveLength(1);
+
+    const query = statementQuery();
+    expect(query.sql).toContain("delivered_at");
+    expect(query.params).toContain("delivered");
+    expect(query.params).toContain(at);
   });
 
   test("applies failure after acceptance and drops terminal transitions", async () => {
-    txRows = [{ state: "sent", sessionId: SESSION_ID }];
     expect(
       await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "failed", new Date()),
     ).toBe("applied");
-    txRows = [{ state: "delivered", sessionId: SESSION_ID }];
+
+    outcome = "stale";
     expect(
       await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "failed", new Date()),
     ).toBe("stale");
-    txRows = [{ state: "failed", sessionId: SESSION_ID }];
     expect(
       await EmailDelivery.recordEvent(
         fakeDb,
@@ -110,51 +100,41 @@ describe("EmailDelivery.recordEvent", () => {
   });
 
   test("retains producer acceptance when a provider outcome arrives first", async () => {
-    txRows = [{ state: "delivered", sessionId: SESSION_ID }];
+    outcome = "stale";
     const at = new Date("2026-10-25T12:00:00Z");
     expect(await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", at)).toBe(
       "stale",
     );
-    expect(updateSets).toEqual([{ sentToProducerAt: at }]);
-    expect(notifies).toHaveLength(0);
+
+    const query = statementQuery();
+    expect(query.sql).toContain("stale_acceptance");
+    expect(query.sql).toContain("sent_to_producer_at");
+    expect(query.params).toContain(at);
+    expect(statements).toHaveLength(1);
   });
 
-  test("drops a regressive redelivery without a write", async () => {
-    txRows = [{ state: "sent", sessionId: SESSION_ID }];
-    const result = await EmailDelivery.recordEvent(
-      fakeDb,
-      EMAIL_ID,
-      "sending",
-      new Date(),
-    );
-    expect(result).toBe("stale");
-    expect(updateSets).toHaveLength(0);
-    expect(notifies).toHaveLength(0);
+  test("drops regressive and duplicate redeliveries as stale", async () => {
+    outcome = "stale";
+    expect(
+      await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sending", new Date()),
+    ).toBe("stale");
+    expect(
+      await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", new Date()),
+    ).toBe("stale");
   });
 
-  test("drops a duplicate redelivery without a write", async () => {
-    txRows = [{ state: "sent", sessionId: SESSION_ID }];
-    const result = await EmailDelivery.recordEvent(
-      fakeDb,
-      EMAIL_ID,
-      "sent",
-      new Date(),
-    );
-    expect(result).toBe("stale");
-    expect(updateSets).toHaveLength(0);
-    expect(notifies).toHaveLength(0);
+  test("reports an unknown tag id", async () => {
+    outcome = "unknown";
+    expect(
+      await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", new Date()),
+    ).toBe("unknown");
   });
 
-  test("reports an unknown tag id without a write", async () => {
-    const result = await EmailDelivery.recordEvent(
-      fakeDb,
-      EMAIL_ID,
-      "sent",
-      new Date(),
-    );
-    expect(result).toBe("unknown");
-    expect(updateSets).toHaveLength(0);
-    expect(notifies).toHaveLength(0);
+  test("translates a statement failure", async () => {
+    failExecute = true;
+    await expect(
+      EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", new Date()),
+    ).rejects.toMatchObject({ code: "DB_OPERATION_FAILED" });
   });
 });
 
