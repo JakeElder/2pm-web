@@ -2,7 +2,6 @@ import { monitorEventLoopDelay } from "node:perf_hooks";
 
 import { metrics } from "@opentelemetry/api";
 
-const meter = metrics.getMeter("2pm-web");
 const delay = monitorEventLoopDelay({ resolution: 1 });
 let started = false;
 
@@ -12,7 +11,8 @@ export const startEventLoopMetrics = (): void => {
   }
   started = true;
   delay.enable();
-  meter
+  metrics
+    .getMeter("2pm-web")
     .createObservableGauge("x_2pm.event_loop.delay_ms", {
       description: "Event-loop delay since the previous metric collection",
       unit: "ms",
