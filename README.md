@@ -369,19 +369,19 @@ adds W3C trace context as SQL comments, correlating query spans with
 `pg_stat_activity` query text without another database round trip. The pg
 instrumentation skips queries that already contain comment delimiters.
 
-For an opt-in Bun CPU profile, set `BUN_CPU_PROFILE=true`. The container runs
-the server as a child and enables `--cpu-prof`; send SIGTERM to PID 1 after the
-measurement window. The entrypoint forwards the signal, waits for Bun to flush
-`/tmp/2pm-web.cpuprofile`, and stays alive so the artifact can be copied:
+For an opt-in Bun CPU profile, set `BUN_CPU_PROFILE=true` and set
+`BUN_CPU_PROFILE_SECONDS` to the measurement lifetime. The entrypoint runs Bun
+with `--cpu-prof`, then asks it to exit normally at the deadline so the profile
+is flushed. It keeps the container alive for artifact retrieval:
 
 ```sh
-kubectl exec "$POD" -- sh -c 'kill -TERM 1'
 kubectl exec "$POD" -- cat /tmp/2pm-web.cpuprofile > 2pm-web.cpuprofile
 ```
 
 Delete the pod afterward to restore the server. Without `BUN_CPU_PROFILE`, the
 entrypoint directly execs Bun and profiling adds no supervisor or overhead.
 `BUN_CPU_PROFILE_DIR` and `BUN_CPU_PROFILE_NAME` override the artifact path.
+The profile-only signal handler is not loaded during normal startup.
 
 `GET /api/stream` carries stream-pressure metrics (`src/lib/stream-metrics.ts`):
 an active gauge, starts/outcomes/bytes counters, and ttfb/duration sum/count
