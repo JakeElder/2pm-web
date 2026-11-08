@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "bun --bun --preload ./src/instrument.ts --preload ./src/internal-email-events.ts node_modules/.bin/waku dev",
-    "build": "bun --bun waku build && bun build ./src/internal-email-events.ts --target=bun --packages=external --outfile=./dist/internal-email-events.js",
+    "build": "bun --bun waku build && bun build ./src/internal-email-events.ts --target=bun --packages=external --sourcemap=linked --outdir=./dist",
     "start": "bun --bun --preload ./src/instrument.ts --preload ./dist/internal-email-events.js node_modules/.bin/waku start",
     "typecheck": "tsc --noEmit",
     "test": "bun test --isolate",

@@ -383,6 +383,12 @@ entrypoint directly execs Bun and profiling adds no supervisor or overhead.
 `BUN_CPU_PROFILE_DIR` and `BUN_CPU_PROFILE_NAME` override the artifact path.
 The profile-only signal handler is not loaded during normal startup.
 
+Build the diagnostic image with `--build-arg BUILD_SOURCEMAPS=true` to emit
+Waku client/server source maps. The default is false, so normal images do not
+publish those maps. Server maps include the original `src/` sources and
+`sourcesContent`; Waku may warn that a plugin's generated transform has an
+imprecise map. The internal email-event preload always has a small linked map.
+
 `GET /api/stream` carries stream-pressure metrics (`src/lib/stream-metrics.ts`):
 an active gauge, starts/outcomes/bytes counters, and ttfb/duration sum/count
 pairs over the pull-driven relay, which counts bytes without buffering audio.
