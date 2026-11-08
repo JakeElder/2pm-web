@@ -56,6 +56,21 @@ export const PrivacyPolicy = () => {
             and friends, not funnel data in to big corporations and align people
           </span>
         </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>
+            anyone else tied of being bullied in to serfdom by big corp / gov.
+            they need to start acting right and remember who they work for
+          </span>
+        </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>play 2pm</span>
+        </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>to the people that make humanity human</span>
+        </li>
         {/* <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
           <span>

@@ -203,20 +203,28 @@
   position: absolute;
 }
 
-.counter-digit-frame {
+.counter-reel {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   pointer-events: none;
   user-select: none;
   will-change: transform;
 }
 
+.counter-reel-digit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--counter-digit-row);
+}
+
 .counter-number {
   position: relative;
   overflow: hidden;
+  /* One reel row spans this box's full clip height (the 4px vertical
+     padding included). Keep in sync with COUNTER_REEL_ROW_HEIGHT in
+     GetInvolvedSection.tsx. */
+  --counter-digit-row: 36px;
   color: var(--base);
   text-shadow: 2px 2px 1px var(--text);
   border-radius: 4px;
@@ -224,6 +232,7 @@
   background: var(--overlay2);
   border: 1px solid var(--base);
   padding: 4px 0;
+  line-height: calc(var(--counter-digit-row) - 8px);
   width: 30px;
   text-align: center;
   font-size: 20px;
@@ -234,6 +243,12 @@
   font-size: 19px;
   position: relative;
   top: 4px;
+  /* The spawn transition grows this slot from zero width: min-width lets
+     max-width shrink below the glyph, and centered text reveals the glyph
+     from its middle as the slot widens. */
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
 }
 
 .btc-address {
