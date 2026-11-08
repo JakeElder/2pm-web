@@ -84,6 +84,7 @@ if (config.OTEL_ENABLED) {
       new PgInstrumentation({
         requireParentSpan: true,
         enhancedDatabaseReporting: config.OTEL_PG_ENHANCED_REPORTING,
+        ignoreConnectSpans: config.OTEL_PG_IGNORE_CONNECT_SPANS,
         addSqlCommenterCommentToQueries: config.OTEL_PG_SQL_COMMENTER,
       }),
       new PinoInstrumentation(),

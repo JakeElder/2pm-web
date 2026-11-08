@@ -362,7 +362,9 @@ CLIENT spans and `traceparent` injection; pg uses `requireParentSpan` so
 background queries stay out of request traces.
 
 `OTEL_PG_ENHANCED_REPORTING=true` attaches SQL parameters and results to pg
-spans; enable it only with disposable test data. `OTEL_PG_SQL_COMMENTER=true`
+spans; enable it only with disposable test data.
+`OTEL_PG_IGNORE_CONNECT_SPANS=true` omits pool-connect spans while retaining
+query spans and pool metrics. `OTEL_PG_SQL_COMMENTER=true`
 adds W3C trace context as SQL comments, correlating query spans with
 `pg_stat_activity` query text without another database round trip. The pg
 instrumentation skips queries that already contain comment delimiters.
