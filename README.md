@@ -355,10 +355,16 @@ compensation also fails, the original error remains primary and carries
 ## Tracing and runtime recovery
 
 `src/instrument.ts` preloads the SDK, context manager, and W3C propagator
-before Waku loads app modules. With `OTEL_ENABLED=true`, traces and logs
-ship over OTLP/HTTP. `src/lib/otel.ts` wraps native Bun fetch for CLIENT
-spans and `traceparent` injection; pg uses `requireParentSpan` so
+before Waku loads app modules. With `OTEL_ENABLED=true`, traces, logs, and
+metrics ship over OTLP/HTTP. `src/lib/otel.ts` wraps native Bun fetch for
+CLIENT spans and `traceparent` injection; pg uses `requireParentSpan` so
 background queries stay out of request traces.
+
+`GET /api/stream` carries stream-pressure metrics (`src/lib/stream-metrics.ts`):
+an active gauge, starts/outcomes/bytes counters, and ttfb/duration sum/count
+pairs over the pull-driven relay, which counts bytes without buffering audio.
+Metric semantics, gateway allowlisting, and the OpenObserve dashboard live in
+infra `docs/operations/openobserve.md` (the `x_2pm_*` families).
 
 Resources include `service.name`, `deployment.environment.name` from
 `NODE_ENV`, and `oo.stream=apps`. Detectors run host, process, then env, so

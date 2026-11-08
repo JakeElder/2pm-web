@@ -2,6 +2,7 @@ import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import { BaggageLogRecordProcessor } from "@opentelemetry/baggage-log-record-processor";
 import { BaggageSpanProcessor } from "@opentelemetry/baggage-span-processor";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
+import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { PgInstrumentation } from "@opentelemetry/instrumentation-pg";
 import { PinoInstrumentation } from "@opentelemetry/instrumentation-pino";
@@ -12,6 +13,7 @@ import {
   resourceFromAttributes,
 } from "@opentelemetry/resources";
 import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
+import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 
@@ -45,9 +47,19 @@ if (config.OTEL_ENABLED) {
     // Later detectors win: env last so OTEL_RESOURCE_ATTRIBUTES overrides
     // host.name without discarding detected host/process metadata.
     resourceDetectors: [hostDetector, processDetector, envDetector],
-    // Providing spanProcessors or logRecordProcessors disables this SDK's
-    // exporter auto-configuration, so the batch processors are wired
-    // explicitly next to the baggage copiers.
+    // Providing metricReaders/spanProcessors/logRecordProcessors disables
+    // this SDK's exporter auto-configuration, so the batch processors are
+    // wired explicitly next to the baggage copiers.
+    metricReaders: [
+      new PeriodicExportingMetricReader({
+        exporter: new OTLPMetricExporter({
+          url: `${config.OTEL_EXPORTER_OTLP_ENDPOINT}/v1/metrics`,
+        }),
+        // 15s keeps the active-streams gauge live on dashboards; the six
+        // x_2pm.stream families make the volume trivial.
+        exportIntervalMillis: 15_000,
+      }),
+    ],
     spanProcessors: [
       new BaggageSpanProcessor(isE2EBaggageKey),
       new BatchSpanProcessor({
@@ -75,7 +87,7 @@ if (config.OTEL_ENABLED) {
   sdk.start();
   Logger.info(
     { endpoint: config.OTEL_EXPORTER_OTLP_ENDPOINT },
-    "otel traces enabled",
+    "otel traces and metrics enabled",
   );
 }
 

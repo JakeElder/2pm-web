@@ -30,6 +30,14 @@ spec:
           image: "{{ .Values.image.repository }}:{{ $tag }}"
           env:
             {{- with .Values.env }}{{ toYaml . | nindent 12 }}{{- end }}
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            # Pod identity rides resource attributes (envDetector merges
+            # OTEL_RESOURCE_ATTRIBUTES), keeping metric attributes empty.
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "k8s.pod.name=$(POD_NAME)"
             {{- range .Values.secretEnv }}
             - name: {{ . }}
               valueFrom:
