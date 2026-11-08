@@ -104,7 +104,7 @@ const fakeTx = {
   }),
   execute: (statement: unknown) => {
     notifies.push(statement);
-    return Promise.resolve();
+    return Promise.resolve({ rows: [{ outcome: "applied" }] });
   },
 };
 
@@ -128,6 +128,7 @@ const fakeDb = {
     },
   }),
   update: fakeTx.update,
+  execute: fakeTx.execute,
   transaction: (cb: (tx: unknown) => Promise<unknown>) => cb(fakeTx),
 } as unknown as Db;
 
@@ -174,9 +175,7 @@ describe("Verification.requestCode", () => {
     );
     expect(codeInserts[0].codeHash).not.toBe(code);
     expect(codeInserts[0].expiresAt).toBeInstanceOf(Date);
-    expect(stateSets).toEqual([
-      { state: "sent", sentToProducerAt: expect.any(Date) },
-    ]);
+    expect(stateSets).toHaveLength(0);
     expect(notifies).toHaveLength(1);
   });
 
