@@ -16,7 +16,6 @@ import { withE2EBaggage } from "../lib/e2e-baggage";
 import { withFailureBoundary } from "../lib/failure";
 import { detectLocale } from "../lib/i18n/detector";
 import type { Locale } from "../lib/i18n/messages";
-import { withOperationSpan } from "../lib/otel";
 import { Session, type SessionVariables } from "../lib/session";
 import { runWithSessionId } from "../lib/session-request";
 
@@ -71,9 +70,7 @@ const session: MiddlewareHandler<{
         );
         c.set("sessionId", id);
         if (c.req.method === "GET" && c.req.path === "/") {
-          await withOperationSpan("counter.increment", () =>
-            Counter.increment(db),
-          );
+          void Counter.increment(db);
         }
         await runWithSessionId(id, next);
         span.setAttribute("http.response.status_code", c.res.status);

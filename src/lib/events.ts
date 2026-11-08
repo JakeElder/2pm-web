@@ -117,6 +117,12 @@ export const EVENTS = {
     message: "database pool client failed",
     payload: {} as { err: string },
   },
+  /** A batched counter flush failed; pending deltas are retried. */
+  "counter.flush.failed": {
+    level: "error",
+    message: "counter flush failed",
+    payload: {} as { err: string; batch: number },
+  },
   /** The dedicated LISTEN connection failed or could not be established. */
   "database.listener.failed": {
     level: "error",

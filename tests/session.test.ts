@@ -165,9 +165,10 @@ describe("session middleware", () => {
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
 
-    expect(inserted.filter((value) => value.id === "hit_counter")).toHaveLength(
-      2,
-    );
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(inserted.filter((value) => value.id === "hit_counter")).toEqual([
+      { id: "hit_counter", value: 2 },
+    ]);
   });
 
   test("no cookie mints and sets the cookie", async () => {

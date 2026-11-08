@@ -3,12 +3,15 @@ import { eq, sql } from "drizzle-orm";
 import type { Db } from "./db";
 import { appState } from "./db/schema";
 import { databaseError } from "./errors";
+import { Logger } from "./log";
+import { withOperationSpan } from "./otel";
 
 const COUNTER_ID = "hit_counter";
+const FLUSH_INTERVAL_MS = 50;
 
 export class Counter {
-  // Queue before pool checkout so each web process has one counter writer.
-  private static incrementQueue: Promise<void> = Promise.resolve();
+  private static pending = 0;
+  private static flushPromise: Promise<void> | undefined;
 
   static async get(db: Db): Promise<number> {
     try {
@@ -22,33 +25,48 @@ export class Counter {
     }
   }
 
-  static increment(db: Db): Promise<number> {
-    const result = Counter.incrementQueue.then(() =>
-      Counter.performIncrement(db),
-    );
-    Counter.incrementQueue = result.then(
-      () => undefined,
-      () => undefined,
-    );
-    return result;
+  static increment(db: Db): Promise<void> {
+    Counter.pending += 1;
+    Counter.flushPromise ??= Counter.flushAfterDelay(db);
+    return Counter.flushPromise;
   }
 
-  private static async performIncrement(db: Db): Promise<number> {
+  private static async flushAfterDelay(db: Db): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, FLUSH_INTERVAL_MS));
+    const batch = Counter.pending;
+    Counter.pending -= batch;
     try {
-      const [row] = await db
+      await withOperationSpan("counter.flush", () =>
+        Counter.performIncrement(db, batch),
+      );
+    } catch (err) {
+      Counter.pending += batch;
+      Logger.event("counter.flush.failed", {
+        err: String(databaseError("counter.flush", err)),
+        batch,
+      });
+    } finally {
+      Counter.flushPromise = undefined;
+      if (Counter.pending > 0) {
+        Counter.flushPromise = Counter.flushAfterDelay(db);
+      }
+    }
+  }
+
+  private static async performIncrement(
+    db: Db,
+    batch: number,
+  ): Promise<void> {
+    try {
+      await db
         .insert(appState)
-        .values({ id: COUNTER_ID, value: 1 })
+        .values({ id: COUNTER_ID, value: batch })
         .onConflictDoUpdate({
           target: appState.id,
-          set: { value: sql`${appState.value} + 1` },
-        })
-        .returning({ value: appState.value });
-      if (!row) {
-        throw new Error("counter increment returned no row");
-      }
-      return row.value;
+          set: { value: sql`${appState.value} + ${batch}` },
+        });
     } catch (err) {
-      throw databaseError("counter.increment", err);
+      throw databaseError("counter.flush", err);
     }
   }
 }
