@@ -62,7 +62,11 @@ if (config.OTEL_ENABLED) {
       }),
     ],
     instrumentations: [
-      new PgInstrumentation({ requireParentSpan: true }),
+      new PgInstrumentation({
+        requireParentSpan: true,
+        enhancedDatabaseReporting: config.OTEL_PG_ENHANCED_REPORTING,
+        addSqlCommenterCommentToQueries: config.OTEL_PG_SQL_COMMENTER,
+      }),
       new PinoInstrumentation(),
     ],
   });

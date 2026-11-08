@@ -39,6 +39,10 @@ env:
     value: "true"
   - name: OTEL_EXPORTER_OTLP_ENDPOINT
     value: "http://10.10.0.141:4318"
+  - name: OTEL_PG_ENHANCED_REPORTING
+    value: "true"
+  - name: OTEL_PG_SQL_COMMENTER
+    value: "true"
 
 replicas: 2
 

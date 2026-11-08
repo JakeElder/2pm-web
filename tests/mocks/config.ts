@@ -21,6 +21,8 @@ const BASE = {
   OTEL_BAGGAGE_EGRESS_HOSTS: "",
   OTEL_ENABLED: false,
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector.test",
+  OTEL_PG_ENHANCED_REPORTING: false,
+  OTEL_PG_SQL_COMMENTER: false,
   OTEL_RESOURCE_ATTRIBUTES: "",
   OTEL_SERVICE_NAME: "2pm-web",
   PGP_CLEARSIGN_PRIVATE_KEY_B64: Buffer.from("test-key").toString("base64"),
