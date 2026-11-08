@@ -39,6 +39,7 @@ COPY patches ./patches
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile --production
 COPY --from=build /src/dist ./dist
 COPY src/instrument.ts ./src/instrument.ts
+COPY src/profile-shutdown.ts ./src/profile-shutdown.ts
 COPY src/lib/config.ts ./src/lib/config.ts
 COPY src/lib/env.ts ./src/lib/env.ts
 COPY src/lib/runtime-config.ts ./src/lib/runtime-config.ts
