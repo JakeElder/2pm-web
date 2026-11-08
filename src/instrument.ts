@@ -21,6 +21,7 @@ import { baggageEgressAllowed } from "./lib/baggage-egress";
 import { config } from "./lib/config";
 import { isE2EBaggageKey } from "./lib/e2e-baggage";
 import { buildEnvReport } from "./lib/env";
+import { startEventLoopMetrics } from "./lib/event-loop-metrics";
 import { Logger } from "./lib/log";
 import { wrapFetch } from "./lib/otel";
 import { runtimeConfig } from "./lib/runtime-config";
@@ -71,6 +72,7 @@ if (config.OTEL_ENABLED) {
     ],
   });
   sdk.start();
+  startEventLoopMetrics();
   Logger.info(
     { endpoint: config.OTEL_EXPORTER_OTLP_ENDPOINT },
     "otel traces and metrics enabled",
