@@ -61,8 +61,8 @@ export class EmailDelivery {
         ), notification AS (
           SELECT pg_notify(${EMAIL_STATUS_CHANNEL}::text, json_build_object(
             'sessionId', transition.session_id,
-            'emailId', ${id},
-            'state', ${state}
+            'emailId', ${id}::text,
+            'state', ${state}::text
           )::text) FROM transition
         )
         SELECT CASE
