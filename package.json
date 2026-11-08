@@ -38,6 +38,7 @@
     "@opentelemetry/sdk-metrics": "^3.0.0",
     "@opentelemetry/sdk-node": "0.300.0",
     "@opentelemetry/sdk-trace": "^3.0.0",
+    "@react-spring/web": "^10.1.2",
     "@scure/base": "^2.4.0",
     "@sinclair/typebox": "^0.34.52",
     "cap-widget": "0.1.58",

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ArrowUp, Mail, Megaphone, Star } from "pixelarticons/react";
+import { useEffect, useState } from "react";
 
 import { RxClaimView } from "../../client/RxClaimView";
 import * as GetInvolved from "./GetInvolved";
@@ -11,6 +12,17 @@ const CLAIM = {
   proof: ["cd".repeat(32), "ef".repeat(32)],
   addr: BTC_ADDRESS,
   sig: "-----BEGIN PGP SIGNED MESSAGE-----\n\n2pm verified address claim\n-----BEGIN PGP SIGNATURE-----\n\n2pm\n-----END PGP SIGNATURE-----",
+};
+
+const TickingCounter = () => {
+  const [value, setValue] = useState(1245132);
+
+  useEffect(() => {
+    const timer = setInterval(() => setValue((count) => count + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return <GetInvolved.Counter value={value} />;
 };
 
 const FullGetInvolved = () => (
@@ -88,5 +100,9 @@ const meta: Meta = {
 type Story = StoryObj;
 
 export const Default: Story = {};
+
+export const CounterTicker: Story = {
+  render: () => <TickingCounter />,
+};
 
 export default meta;

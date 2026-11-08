@@ -177,17 +177,46 @@
 
 .counter {
   --counter-color: var(--lavender);
-  display: inline-flex;
-  padding: 0;
-  gap: 2px;
+  position: relative;
+  overflow: hidden;
   flex: 1;
-  font-weight: 400;
   margin-top: 2px;
   margin-bottom: 2px;
+  font-weight: 400;
+}
+
+.counter-row {
+  display: flex;
   align-items: baseline;
+  gap: 2px;
+}
+
+/* Opacity, not visibility, keeps the current value in the a11y tree. */
+.counter-value,
+.counter-digit-sizer {
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.counter-value {
+  position: absolute;
+}
+
+.counter-digit-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
 }
 
 .counter-number {
+  position: relative;
+  overflow: hidden;
   color: var(--base);
   text-shadow: 2px 2px 1px var(--text);
   border-radius: 4px;

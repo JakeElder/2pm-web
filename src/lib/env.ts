@@ -30,7 +30,7 @@ export const SPEC = {
   CAP_SECRET: { validator: str({ default: "" }), mask: maskToken },
   CAP_SITEVERIFY_URL: { validator: str({ default: "" }) },
   COOKIE_SECURE: { validator: bool() },
-  COUNTER_POLL_INTERVAL: { validator: num({ default: 5000 }) },
+  COUNTER_POLL_INTERVAL: { validator: num({ default: 1000 }) },
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
   EMAIL_EVENTS_PORT: { validator: port({ default: 8081 }) },
   LOG_LEVEL: { validator: str({ default: "info" }) },
