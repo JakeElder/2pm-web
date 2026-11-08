@@ -95,6 +95,11 @@ export const EVENTS = {
     message: "database pool client failed",
     payload: {} as { err: string },
   },
+  "counter.flush.failed": {
+    level: "error",
+    message: "counter flush failed",
+    payload: {} as { err: string; batch: number },
+  },
   "database.listener.failed": {
     level: "error",
     message: "database listener failed",

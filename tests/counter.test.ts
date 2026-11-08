@@ -1,10 +1,15 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 
-import { Counter } from "../src/lib/counter";
 import type { Db } from "../src/lib/db";
+import { configWith } from "./mocks/config";
+
+mock.module("../src/lib/config", () => ({ config: configWith() }));
+
+const { Counter } = await import("../src/lib/counter");
 
 let storedValue: number;
 let hasRow: boolean;
+let batches: number[];
 
 const database = {
   select: () => ({
@@ -14,13 +19,12 @@ const database = {
   }),
   insert: () => ({
     values: (values: { value: number }) => ({
-      onConflictDoUpdate: () => ({
-        returning: () => {
-          storedValue = hasRow ? storedValue + 1 : values.value;
-          hasRow = true;
-          return Promise.resolve([{ value: storedValue }]);
-        },
-      }),
+      onConflictDoUpdate: () => {
+        storedValue = hasRow ? storedValue + values.value : values.value;
+        hasRow = true;
+        batches.push(values.value);
+        return Promise.resolve([]);
+      },
     }),
   }),
 } as unknown as Db;
@@ -28,6 +32,7 @@ const database = {
 beforeEach(() => {
   storedValue = 0;
   hasRow = false;
+  batches = [];
 });
 
 describe("Counter", () => {
@@ -41,61 +46,46 @@ describe("Counter", () => {
     expect(await Counter.get(database)).toBe(41);
   });
 
-  test("atomically inserts and then increments the hit counter row", async () => {
-    expect(await Counter.increment(database)).toBe(1);
-    expect(await Counter.increment(database)).toBe(2);
-  });
-
-  test("serializes concurrent increments before database execution", async () => {
-    let active = 0;
-    let maxActive = 0;
-    const concurrentDatabase = {
-      insert: () => ({
-        values: (values: { value: number }) => ({
-          onConflictDoUpdate: () => ({
-            returning: async () => {
-              active += 1;
-              maxActive = Math.max(maxActive, active);
-              await new Promise((resolve) => setTimeout(resolve, 1));
-              storedValue = hasRow ? storedValue + 1 : values.value;
-              hasRow = true;
-              active -= 1;
-              return [{ value: storedValue }];
-            },
-          }),
-        }),
-      }),
-    } as unknown as Db;
-
-    const results = await Promise.all(
-      Array.from({ length: 20 }, () => Counter.increment(concurrentDatabase)),
+  test("coalesces concurrent increments into one delta", async () => {
+    await Promise.all(
+      Array.from({ length: 20 }, () => Counter.increment(database)),
     );
 
-    expect(results).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
-    expect(maxActive).toBe(1);
+    expect(await Counter.get(database)).toBe(20);
+    expect(batches).toEqual([20]);
   });
 
-  test("continues the queue after a failed increment", async () => {
-    let shouldFail = true;
+  test("preserves increments across successive flushes", async () => {
+    await Counter.increment(database);
+    await Counter.increment(database);
+
+    expect(await Counter.get(database)).toBe(2);
+    expect(batches).toEqual([1, 1]);
+  });
+
+  test("restores and retries a failed batch", async () => {
+    let attempts = 0;
     const failingDatabase = {
+      select: database.select,
       insert: () => ({
         values: (values: { value: number }) => ({
-          onConflictDoUpdate: () => ({
-            returning: async () => {
-              if (shouldFail) {
-                shouldFail = false;
-                throw new Error("test increment failure");
-              }
-              storedValue = hasRow ? storedValue + 1 : values.value;
-              hasRow = true;
-              return [{ value: storedValue }];
-            },
-          }),
+          onConflictDoUpdate: () => {
+            attempts += 1;
+            if (attempts === 1) {
+              return Promise.reject(new Error("test flush failure"));
+            }
+            storedValue = hasRow ? storedValue + values.value : values.value;
+            hasRow = true;
+            return Promise.resolve([]);
+          },
         }),
       }),
     } as unknown as Db;
 
-    await expect(Counter.increment(failingDatabase)).rejects.toThrow();
-    expect(await Counter.increment(failingDatabase)).toBe(1);
+    await Counter.increment(failingDatabase);
+    await Counter.increment(failingDatabase);
+
+    expect(attempts).toBe(2);
+    expect(await Counter.get(failingDatabase)).toBe(2);
   });
 });
