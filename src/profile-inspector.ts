@@ -58,4 +58,4 @@ session.post("Profiler.enable", (enableError) => {
   });
 });
 
-process.once("SIGINT", stop);
+process.on("SIGINT", stop);
