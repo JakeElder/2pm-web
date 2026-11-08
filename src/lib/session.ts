@@ -15,10 +15,11 @@ export type SessionDecision =
   | { kind: "reuse"; id: string };
 
 export class Session {
-  static readonly COOKIE = "2pm_session_id";
-  static readonly TTL_MS = 30 * 24 * 60 * 60 * 1000;
+    static readonly COOKIE = "2pm_session_id";
 
-  static decide(
+    static readonly TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+    static decide(
     presented: string | undefined,
     existing: { expiresAt: Date } | null,
     now: Date = new Date(),
@@ -35,12 +36,12 @@ export class Session {
     return { kind: "mint" };
   }
 
-  static async retrieve(db: Db, id: string): Promise<SessionRow | null> {
+    static async retrieve(db: Db, id: string): Promise<SessionRow | null> {
     const [row] = await db.select().from(sessions).where(eq(sessions.id, id));
     return row ?? null;
   }
 
-  static async getLocale(db: Db, id: string): Promise<Locale> {
+    static async getLocale(db: Db, id: string): Promise<Locale> {
     try {
       const [row] = await db
         .select({ locale: sessions.locale })
@@ -52,7 +53,7 @@ export class Session {
     }
   }
 
-  static async insert(
+    static async insert(
     db: Db,
     values: { id?: string; expiresAt: Date; locale?: Locale },
   ): Promise<string> {
@@ -74,7 +75,7 @@ export class Session {
     return minted.id;
   }
 
-  static async setLocale(db: Db, id: string, locale: Locale): Promise<void> {
+    static async setLocale(db: Db, id: string, locale: Locale): Promise<void> {
     try {
       await db.update(sessions).set({ locale }).where(eq(sessions.id, id));
     } catch (err) {
@@ -82,19 +83,19 @@ export class Session {
     }
   }
 
-  static async ensure(
+    static async ensure(
     db: Db,
     presented: string | undefined,
     initialLocale?: Locale,
-  ): Promise<{ id: string }> {
+  ): Promise<{ id: string; locale: Locale }> {
     try {
       const existing =
         presented && isUuid(presented)
           ? await Session.retrieve(db, presented)
           : null;
       const decision = Session.decide(presented, existing);
-      if (decision.kind === "reuse") {
-        return { id: decision.id };
+      if (existing && decision.kind === "reuse") {
+        return { id: decision.id, locale: existing.locale };
       }
       const expiresAt = new Date(Date.now() + Session.TTL_MS);
       const id = await Session.insert(db, {
@@ -102,7 +103,7 @@ export class Session {
         expiresAt,
         locale: initialLocale,
       });
-      return { id };
+      return { id, locale: initialLocale ?? defaultLocale };
     } catch (err) {
       throw databaseError("session.ensure", err);
     }

@@ -17,7 +17,7 @@ import { withFailureBoundary } from "../lib/failure";
 import { detectLocale } from "../lib/i18n/detector";
 import type { Locale } from "../lib/i18n/messages";
 import { Session, type SessionVariables } from "../lib/session";
-import { runWithSessionId } from "../lib/session-request";
+import { runWithSession } from "../lib/session-request";
 
 const OPEN_PATHS = new Set([
   "/healthz",
@@ -54,25 +54,25 @@ const session: MiddlewareHandler<{
     withFailureBoundary(
       `${c.req.method} ${route}`,
       async (span) => {
-        const { id } = await Session.ensure(
+        const session = await Session.ensure(
           db,
           presented,
           c.get("language") as Locale,
         );
-        c.set("sessionId", id);
+        c.set("sessionId", session.id);
         if (c.req.method === "GET" && c.req.path === "/") {
           void Counter.increment(db);
         }
-        await runWithSessionId(id, next);
+        await runWithSession(session, next);
         span.setAttribute("http.response.status_code", c.res.status);
         if (c.res.status >= 500) {
           span.setStatus({ code: SpanStatusCode.ERROR });
         }
-        if (id !== presented) {
+        if (session.id !== presented) {
           const headers = new Headers(c.res.headers);
           headers.append(
             "set-cookie",
-            generateCookie(Session.COOKIE, id, {
+            generateCookie(Session.COOKIE, session.id, {
               httpOnly: true,
               sameSite: "Lax",
               secure: config.COOKIE_SECURE,

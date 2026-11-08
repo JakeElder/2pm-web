@@ -1,10 +1,18 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-const storage = new AsyncLocalStorage<string>();
+import type { Locale } from "./i18n/messages";
 
-export const getRequestSessionId = (): string | undefined => storage.getStore();
+export type RequestSession = { id: string; locale: Locale };
 
-export const runWithSessionId = <T>(
-  sessionId: string,
+const storage = new AsyncLocalStorage<RequestSession>();
+
+export const getRequestSession = (): RequestSession | undefined =>
+  storage.getStore();
+
+export const getRequestSessionId = (): string | undefined =>
+  storage.getStore()?.id;
+
+export const runWithSession = <T>(
+  session: RequestSession,
   next: () => Promise<T>,
-) => storage.run(sessionId, next);
+) => storage.run(session, next);
