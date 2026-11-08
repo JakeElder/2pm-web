@@ -47,6 +47,7 @@ COPY src/lib/runtime-config-keys.ts ./src/lib/runtime-config-keys.ts
 COPY src/lib/events.ts ./src/lib/events.ts
 COPY src/lib/log.ts ./src/lib/log.ts
 COPY src/lib/otel.ts ./src/lib/otel.ts
+COPY src/lib/event-loop-metrics.ts ./src/lib/event-loop-metrics.ts
 COPY src/lib/baggage-egress.ts ./src/lib/baggage-egress.ts
 COPY src/lib/e2e-baggage.ts ./src/lib/e2e-baggage.ts
 USER bun
