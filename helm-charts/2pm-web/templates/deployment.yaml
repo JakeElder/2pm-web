@@ -7,7 +7,9 @@ metadata:
   labels:
     app: {{ .Chart.Name }}-depl
 spec:
+  {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicas }}
+  {{- end }}
   selector:
     matchLabels:
       app: {{ .Chart.Name }}-depl
