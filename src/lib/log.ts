@@ -11,8 +11,12 @@ const create = (): PinoLogger => {
     "pino",
   ) as typeof import("pino");
   const color = !!process.stdout.isTTY;
+  const options = { level: config.LOG_LEVEL, base: null };
+  if (process.env.NODE_ENV === "production") {
+    return pino(options);
+  }
   return pino(
-    { level: config.LOG_LEVEL, base: null },
+    options,
     PinoPretty({
       colorize: color,
       translateTime: "SYS:HH:MM:ss",
