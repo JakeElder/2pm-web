@@ -5,6 +5,7 @@ import { db } from "../../../lib/db";
 import { withServerBoundary } from "../../../lib/failure";
 import { VerifyEmail } from "../../../lib/schemas";
 import { Session } from "../../../lib/session";
+import { getRequestSession } from "../../../lib/session-request";
 import { Verification } from "../../../lib/verification";
 
 export const POST = async (req: Request) => {
@@ -13,8 +14,12 @@ export const POST = async (req: Request) => {
     return new Response("bad request", { status: 400 });
   }
   return withServerBoundary("email-addresses.verify-code", req, async () => {
-    const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
-    const { id: sessionId } = await Session.ensure(db, presented);
+    const { id: sessionId } =
+      getRequestSession() ??
+      (await Session.ensure(
+        db,
+        parse(req.headers.get("cookie") ?? "")[Session.COOKIE],
+      ));
     const state = await Verification.checkCode(db, sessionId, body.code);
     return Response.json({ state });
   });

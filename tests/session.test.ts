@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import type { LanguageVariables } from "hono/language";
 
 import { Session, type SessionVariables } from "../src/lib/session";
+import { getRequestSession } from "../src/lib/session-request";
 import { configWith } from "./mocks/config";
 import { memory } from "./tracing";
 
@@ -59,6 +60,8 @@ app.use(sessionMiddleware());
 app.get("/", (c) => c.text("ok"));
 // /probe exists only to wrap the middleware and echo the session id
 app.get("/probe", (c) => c.json({ sid: c.get("sessionId") ?? null }));
+// /session echoes the request session the middleware shares downstream
+app.get("/session", (c) => c.json(getRequestSession() ?? null));
 app.post("/email-addresses", (c) => c.text("ok"));
 app.post("/email-addresses/verify", (c) => c.text("ok"));
 app.get("/healthz", () => new Response(null, { status: 200 }));
@@ -132,6 +135,37 @@ describe("Session.getLocale", () => {
 
   test("falls back to English when the session is missing", async () => {
     expect(await Session.getLocale(db, VALID_ID)).toBe("en");
+  });
+});
+
+describe("Session.ensure", () => {
+  beforeEach(() => {
+    selectResult = [];
+    selectError = null;
+    inserted = [];
+  });
+
+  test("reuse returns the durable row locale", async () => {
+    selectResult = [
+      { id: VALID_ID, expiresAt: new Date(Date.now() + 60_000), locale: "th" },
+    ];
+    expect(await Session.ensure(db, VALID_ID)).toEqual({
+      id: VALID_ID,
+      locale: "th",
+    });
+    expect(inserted).toHaveLength(0);
+  });
+
+  test("inserted sessions use the initial locale, else the default", async () => {
+    expect(await Session.ensure(db, undefined, "th")).toEqual({
+      id: MINTED_ID,
+      locale: "th",
+    });
+    expect(await Session.ensure(db, VALID_ID)).toEqual({
+      id: VALID_ID,
+      locale: "en",
+    });
+    expect(inserted).toHaveLength(2);
   });
 });
 
@@ -228,6 +262,23 @@ describe("session middleware", () => {
     // mint only - the expired row is left for GC, never resurrected
     expect(inserted).toHaveLength(1);
     expect(inserted[0].id).toBeUndefined();
+  });
+
+  test("shares the resolved session with downstream handlers", async () => {
+    selectResult = [
+      { id: VALID_ID, expiresAt: new Date(Date.now() + 60_000), locale: "th" },
+    ];
+    const res = await app.request("/session", {
+      headers: { cookie: `${Session.COOKIE}=${VALID_ID}` },
+    });
+    expect(await res.json()).toEqual({ id: VALID_ID, locale: "th" });
+  });
+
+  test("shares the detected locale on a minted session", async () => {
+    const res = await app.request("/session", {
+      headers: { "accept-language": "th-TH,th;q=0.9" },
+    });
+    expect(await res.json()).toEqual({ id: MINTED_ID, locale: "th" });
   });
 
   test("names the root span with the HTTP route and SERVER kind", async () => {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { AppError, ErrorCode } from "../src/lib/errors";
 import type { VerificationResult } from "../src/lib/schemas";
+import { runWithSession } from "../src/lib/session-request";
 import { configWith } from "./mocks/config";
 import { expectLog, makeLogger } from "./mocks/log";
 import { memory, provider } from "./tracing";
@@ -17,6 +18,8 @@ let impl: () => Promise<void>;
 let capImpl: (token: unknown) => Promise<boolean>;
 let submissionProtectionImpl: () => Promise<Response | null>;
 let sessionError: unknown;
+let ensureCalls: number;
+let localeCalls: number;
 
 const { Logger, logs } = makeLogger();
 
@@ -45,13 +48,15 @@ mock.module("../src/lib/log", () => ({ Logger }));
 mock.module("../src/lib/session", () => ({
   Session: class {
     static readonly COOKIE = "2pm_session_id";
-    static async ensure(): Promise<{ id: string }> {
+    static async ensure(): Promise<{ id: string; locale: "en" | "th" }> {
+      ensureCalls += 1;
       if (sessionError) {
         throw sessionError;
       }
-      return { id: "test-session" };
+      return { id: "test-session", locale: sessionLocale };
     }
     static async getLocale(): Promise<"en" | "th"> {
+      localeCalls += 1;
       return sessionLocale;
     }
   },
@@ -118,6 +123,8 @@ describe("POST /email-addresses", () => {
     submissionProtectionImpl = () => Promise.resolve(null);
     sessionError = undefined;
     sessionLocale = "en";
+    ensureCalls = 0;
+    localeCalls = 0;
     logs.length = 0;
     memory.reset();
   });
@@ -131,8 +138,22 @@ describe("POST /email-addresses", () => {
     expect(calls).toEqual([
       { sessionId: "test-session", address: "jake@2pm.io", locale: "en" },
     ]);
+    expect(ensureCalls).toBe(1);
+    expect(localeCalls).toBe(0);
     expect(logs).toEqual([
       expectLog("email.submission.accepted", { emailId: "test-email" }),
+    ]);
+  });
+
+  test("reuses the request session without session queries", async () => {
+    const res = await runWithSession({ id: "als-session", locale: "th" }, () =>
+      post(validSubmission()),
+    );
+    expect(res.status).toBe(202);
+    expect(ensureCalls).toBe(0);
+    expect(localeCalls).toBe(0);
+    expect(calls).toEqual([
+      { sessionId: "als-session", address: "jake@2pm.io", locale: "th" },
     ]);
   });
 
@@ -316,6 +337,18 @@ describe("POST /email-addresses/verify", () => {
   beforeEach(() => {
     checkCalls = [];
     checkResult = "valid";
+    ensureCalls = 0;
+    localeCalls = 0;
+  });
+
+  test("reuses the request session id without a session query", async () => {
+    const res = await runWithSession({ id: "als-session", locale: "en" }, () =>
+      postCode({ code: "123456" }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ state: "valid" });
+    expect(ensureCalls).toBe(0);
+    expect(checkCalls).toEqual([{ sessionId: "als-session", code: "123456" }]);
   });
 
   test("returns the code check result", async () => {

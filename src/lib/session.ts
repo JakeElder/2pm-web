@@ -126,22 +126,22 @@ export class Session {
    * @param db - database handle (injected so tests stay db-free)
    * @param presented - raw cookie value, if any
    * @param initialLocale - detected locale for a newly inserted session
-   * @returns the live session id
+   * @returns the live session id and the locale stored for it
    * @throws on database failure - never silently mints over an outage
    */
   static async ensure(
     db: Db,
     presented: string | undefined,
     initialLocale?: Locale,
-  ): Promise<{ id: string }> {
+  ): Promise<{ id: string; locale: Locale }> {
     try {
       const existing =
         presented && isUuid(presented)
           ? await Session.retrieve(db, presented)
           : null;
       const decision = Session.decide(presented, existing);
-      if (decision.kind === "reuse") {
-        return { id: decision.id };
+      if (existing && decision.kind === "reuse") {
+        return { id: decision.id, locale: existing.locale };
       }
       const expiresAt = new Date(Date.now() + Session.TTL_MS);
       const id = await Session.insert(db, {
@@ -149,7 +149,7 @@ export class Session {
         expiresAt,
         locale: initialLocale,
       });
-      return { id };
+      return { id, locale: initialLocale ?? defaultLocale };
     } catch (err) {
       throw databaseError("session.ensure", err);
     }
