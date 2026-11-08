@@ -326,10 +326,11 @@ Names are low-cardinality dot-separated snake_case:
 Span names are separate operation labels, for example
 `email-addresses.request-code`.
 
-Payloads carry opaque handles and operational facts only. In this app,
-addresses, message contents, codes, tokens, and keys never enter telemetry.
-Correlate an `emailId` with its address through the access-controlled
-database. New payload fields receive the same PII review as new names.
+Default payloads carry opaque handles and operational facts only. Addresses,
+message contents, codes, tokens, and keys stay out of telemetry unless the
+disposable-data diagnostic mode below is explicitly enabled. Correlate an
+`emailId` with its address through the access-controlled database. New payload
+fields receive the same PII review as new names.
 
 ## Failure handling
 
@@ -359,6 +360,12 @@ before Waku loads app modules. With `OTEL_ENABLED=true`, traces, logs, and
 metrics ship over OTLP/HTTP. `src/lib/otel.ts` wraps native Bun fetch for
 CLIENT spans and `traceparent` injection; pg uses `requireParentSpan` so
 background queries stay out of request traces.
+
+`OTEL_PG_ENHANCED_REPORTING=true` attaches SQL parameters and results to pg
+spans; enable it only with disposable test data. `OTEL_PG_SQL_COMMENTER=true`
+adds W3C trace context as SQL comments, correlating query spans with
+`pg_stat_activity` query text without another database round trip. The pg
+instrumentation skips queries that already contain comment delimiters.
 
 `GET /api/stream` carries stream-pressure metrics (`src/lib/stream-metrics.ts`):
 an active gauge, starts/outcomes/bytes counters, and ttfb/duration sum/count
