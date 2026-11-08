@@ -75,7 +75,8 @@ export class EmailDelivery {
           ))::text FROM transition
         )
         SELECT CASE
-          WHEN EXISTS (SELECT 1 FROM transition) THEN 'applied'
+          WHEN EXISTS (SELECT 1 FROM transition)
+            THEN (SELECT 'applied' FROM notification)
           WHEN EXISTS (SELECT 1 FROM existing) THEN 'stale'
           ELSE 'unknown'
         END AS outcome
