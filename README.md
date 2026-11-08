@@ -370,8 +370,10 @@ instrumentation skips queries that already contain comment delimiters.
 `GET /api/stream` carries stream-pressure metrics (`src/lib/stream-metrics.ts`):
 an active gauge, starts/outcomes/bytes counters, and ttfb/duration sum/count
 pairs over the pull-driven relay, which counts bytes without buffering audio.
-Metric semantics, gateway allowlisting, and the OpenObserve dashboard live in
-infra `docs/operations/openobserve.md` (the `x_2pm_*` families).
+`x_2pm.event_loop.delay_ms` reports mean, p99, and max event-loop delay since
+the previous 15-second collection through its `stat` attribute. Metric
+semantics, gateway allowlisting, and the OpenObserve dashboard live in infra
+`docs/operations/openobserve.md` (the `x_2pm_*` families).
 
 Resources include `service.name`, `deployment.environment.name` from
 `NODE_ENV`, and `oo.stream=apps`. Detectors run host, process, then env, so
