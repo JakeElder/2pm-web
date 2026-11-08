@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 
 import type { Db } from "../src/lib/db";
 import {
@@ -19,12 +21,10 @@ const ADDRESS_ID = "019a1f2e-1111-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
 const ADDRESS = "jake@2pm.io";
 
-let addressInserts: Record<string, unknown>[];
-let emailInserts: Record<string, unknown>[];
-let codeInserts: Record<string, unknown>[];
+let executed: SQL[];
+let executeResults: ({ rows: Record<string, unknown>[] } | Error)[];
 let stateSets: Record<string, unknown>[];
 let deliveryRows: { state: string; sessionId: string }[];
-let notifies: unknown[];
 let verificationSets: Record<string, unknown>[];
 let verifiedSets: Record<string, unknown>[];
 let verificationRows: {
@@ -63,6 +63,16 @@ mock.module("../src/lib/templates", () => ({
 const { Verification } = await import("../src/lib/verification");
 
 // The drizzle chain surface used by Verification, with per-test write capture.
+// executeResults fronts the requestCode insert; later calls (recordEvent)
+// fall through to the applied notify outcome.
+const executeStatement = (statement: SQL) => {
+  executed.push(statement);
+  const result = executeResults.shift();
+  return result instanceof Error
+    ? Promise.reject(result)
+    : Promise.resolve(result ?? { rows: [{ outcome: "applied" }] });
+};
+
 const fakeTx = {
   select: () => ({
     from: (table: unknown) =>
@@ -102,33 +112,12 @@ const fakeTx = {
       },
     }),
   }),
-  execute: (statement: unknown) => {
-    notifies.push(statement);
-    return Promise.resolve({ rows: [{ outcome: "applied" }] });
-  },
+  execute: executeStatement,
 };
 
 const fakeDb = {
-  insert: (table: unknown) => ({
-    values: (v: Record<string, unknown>) => {
-      if (table === emailAddresses) {
-        addressInserts.push(v);
-        return {
-          onConflictDoUpdate: () => ({
-            returning: () => Promise.resolve([{ id: ADDRESS_ID }]),
-          }),
-        };
-      }
-      if (table === emails) {
-        emailInserts.push(v);
-        return { returning: () => Promise.resolve([{ id: EMAIL_ID }]) };
-      }
-      codeInserts.push(v);
-      return Promise.resolve();
-    },
-  }),
   update: fakeTx.update,
-  execute: fakeTx.execute,
+  execute: executeStatement,
   transaction: (cb: (tx: unknown) => Promise<unknown>) => cb(fakeTx),
 } as unknown as Db;
 
@@ -137,12 +126,10 @@ afterAll(() => {
 });
 
 beforeEach(() => {
-  addressInserts = [];
-  emailInserts = [];
-  codeInserts = [];
+  executed = [];
+  executeResults = [{ rows: [{ email_id: EMAIL_ID }] }];
   stateSets = [];
   deliveryRows = [{ state: "submitted", sessionId: SESSION_ID }];
-  notifies = [];
   verificationSets = [];
   verifiedSets = [];
   verificationRows = [];
@@ -157,26 +144,47 @@ beforeEach(() => {
 });
 
 describe("Verification.requestCode", () => {
-  test("upserts the address for the session and stores only the hash", async () => {
+  test("stores the address, send, and hashed code in one statement", async () => {
     const result = await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
     expect(result).toEqual({ emailId: EMAIL_ID });
-    expect(addressInserts).toEqual([
-      { sessionId: SESSION_ID, address: ADDRESS },
-    ]);
-    expect(emailInserts).toEqual([
-      { addressId: ADDRESS_ID, kind: "verification" },
-    ]);
-    expect(codeInserts).toHaveLength(1);
+    expect(stateSets).toHaveLength(0);
+    expect(executed).toHaveLength(2); // the insert statement, then recordEvent
+
+    const query = new PgDialect().sqlToQuery(executed[0]);
+    expect(query.sql).toContain("WITH address AS (");
+    expect(query.sql).toContain(
+      "INSERT INTO email_addresses (session_id, address)",
+    );
+    expect(query.sql).toMatch(
+      /ON CONFLICT \(session_id, address\) DO UPDATE SET address = \$\d+/,
+    );
+    expect(query.sql).toContain("INSERT INTO emails (address_id, kind)");
+    expect(query.sql).toContain(
+      "INSERT INTO verification_emails (email_id, code_hash, expires_at)",
+    );
+    expect(query.sql).toContain("RETURNING email_id");
+    expect(query.sql).not.toContain("BEGIN");
+
     const code = rendered[0].code;
     expect(code).toMatch(/^[0-9]{6}$/);
-    expect(codeInserts[0].emailId).toBe(EMAIL_ID);
-    expect(codeInserts[0].codeHash).toBe(
+    expect(query.params).toEqual([
+      SESSION_ID,
+      ADDRESS,
+      ADDRESS,
+      "verification",
       createHash("sha256").update(code).digest("hex"),
+      expect.any(Date),
+    ]);
+    expect(query.params[4]).not.toBe(code);
+    const expiresAt = query.params[5] as Date;
+    expect(expiresAt.getTime()).toBeGreaterThan(Date.now());
+    expect(expiresAt.getTime()).toBeLessThanOrEqual(
+      Date.now() + Verification.CODE_TTL_MS,
     );
-    expect(codeInserts[0].codeHash).not.toBe(code);
-    expect(codeInserts[0].expiresAt).toBeInstanceOf(Date);
-    expect(stateSets).toHaveLength(0);
-    expect(notifies).toHaveLength(1);
+
+    const notification = new PgDialect().sqlToQuery(executed[1]);
+    expect(notification.sql).toContain("pg_notify");
+    expect(notification.params).toContain("sent");
   });
 
   test("sends the rendered template to the producer with bearer auth", async () => {
@@ -231,6 +239,20 @@ describe("Verification.requestCode", () => {
       status: 500,
       compensationCause: "Error",
     });
+  });
+
+  test("sends nothing when the insert statement fails", async () => {
+    executeResults = [new Error("insert failed")];
+    const err = await Verification.requestCode(
+      fakeDb,
+      SESSION_ID,
+      ADDRESS,
+    ).catch((e) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect(err).not.toBeInstanceOf(AppError);
+    expect(executed).toHaveLength(1);
+    expect(sends).toHaveLength(0);
+    expect(stateSets).toHaveLength(0);
   });
 });
 
