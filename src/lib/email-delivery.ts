@@ -59,11 +59,11 @@ export class EmailDelivery {
               WHERE existing.state IN (${terminalStates})
             )
         ), notification AS (
-          SELECT pg_notify(${EMAIL_STATUS_CHANNEL}, json_build_object(
+          SELECT pg_notify(${EMAIL_STATUS_CHANNEL}::text, json_build_object(
             'sessionId', transition.session_id,
             'emailId', ${id},
             'state', ${state}
-          ))::text FROM transition
+          )::text) FROM transition
         )
         SELECT CASE
           WHEN EXISTS (SELECT 1 FROM transition)
