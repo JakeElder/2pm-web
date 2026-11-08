@@ -101,6 +101,27 @@ test("Logger.event emits registered messages and fields through pino", () => {
   expect(stdout).not.toContain("event.name");
 });
 
+test("production logging emits structured NDJSON without pretty formatting", () => {
+  const script = `
+    const { Logger } = await import("./src/lib/log.ts");
+    Logger.event("email.submission.accepted", { emailId: "test-email" });
+  `;
+  const proc = Bun.spawnSync(["bun", "--bun", "-e", script], {
+    cwd: `${import.meta.dir}/..`,
+    env: { ...process.env, ...ENV, NODE_ENV: "production" },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  expect(proc.stderr.toString()).toBe("");
+  expect(proc.exitCode).toBe(0);
+  const lines = proc.stdout.toString().trim().split("\n");
+  expect(lines).toHaveLength(1);
+  const record = JSON.parse(lines[0]);
+  expect(record.msg).toBe("email submitted");
+  expect(record.emailId).toBe("test-email");
+  expect(record["event.name"]).toBe("email.submission.accepted");
+});
+
 test("abuse evaluation logging is independent of the global log level", () => {
   const script = `
     const { Logger } = await import("./src/lib/log.ts");

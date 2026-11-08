@@ -8,14 +8,18 @@ import { type EventName, type EventPayload, EVENTS } from "./events";
 
 // require leaves pino visible to OTel's CJS patch in vite and rolldown.
 // Lazy init guarantees the preload SDK registers before logger creation.
-// Stdout stays human-readable; OTLP carries structured records and host attrs.
+// Production keeps NDJSON; development stays human-readable.
 const create = (): PinoLogger => {
   const { pino } = createRequire(import.meta.url)(
     "pino",
   ) as typeof import("pino");
   const color = !!process.stdout.isTTY;
+  const options = { level: config.LOG_LEVEL, base: null };
+  if (process.env.NODE_ENV === "production") {
+    return pino(options);
+  }
   return pino(
-    { level: config.LOG_LEVEL, base: null },
+    options,
     PinoPretty({
       colorize: color,
       translateTime: "SYS:HH:MM:ss",
