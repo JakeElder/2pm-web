@@ -1,6 +1,6 @@
 image:
   repository: 10.10.0.31:3000/2pm/2pm-web
-  tag: "10c877c2"
+  tag: "a10229ef"
 
 imagePullSecrets:
   - name: gitea-registry
@@ -60,7 +60,7 @@ tolerations:
 storybook:
   image:
     repository: 10.10.0.31:3000/2pm/2pm-web-storybook
-    tag: "10c877c2"
+    tag: "a10229ef"
   replicas: 1
   resources:
     requests:
