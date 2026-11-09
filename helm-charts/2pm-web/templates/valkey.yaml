@@ -1,0 +1,157 @@
+{{- $tag := required "valkey.image.tag is required" .Values.valkey.image.tag -}}
+{{- $aclPath := "/run/valkey" -}}
+{{- $confPath := "/etc/valkey" -}}
+{{- $dataPath := "/data" -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: 2pm-web-valkey-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: 2pm-web-valkey
+data:
+  valkey.conf: |
+    # persistence and memory bounds; users live in the secret-rendered ACL file
+    appendonly yes
+    appendfsync everysec
+    maxmemory {{ .Values.valkey.maxmemory }}
+    maxmemory-policy noeviction
+    dir {{ $dataPath }}
+    save ""
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: 2pm-web-valkey-svc
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: 2pm-web-valkey
+spec:
+  type: ClusterIP
+  selector:
+    app: 2pm-web-valkey
+  ports:
+    - name: valkey
+      protocol: TCP
+      port: 6379
+      targetPort: valkey
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: 2pm-web-valkey-svc-headless
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: 2pm-web-valkey
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app: 2pm-web-valkey
+  ports:
+    - name: valkey
+      protocol: TCP
+      port: 6379
+      targetPort: valkey
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: 2pm-web-valkey
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: 2pm-web-valkey
+spec:
+  replicas: {{ .Values.valkey.replicas }}
+  serviceName: 2pm-web-valkey-svc-headless
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: 2pm-web-valkey
+  template:
+    metadata:
+      labels:
+        app: 2pm-web-valkey
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: valkey
+          image: "{{ .Values.valkey.image.repository }}:{{ $tag }}"
+          command:
+            - sh
+            - -c
+            - |
+              umask 077
+              {
+                echo "user default off"
+                echo "user valkey-admin on #$(printf '%s' "$VALKEY_ADMIN_PASSWORD" | sha256sum | cut -d' ' -f1) ~* &* +@all"
+                echo "user 2pm-web on #$(printf '%s' "$VALKEY_PASSWORD" | sha256sum | cut -d' ' -f1) ~2pm-web:* &2pm-web:email-status +auth +hello +get +incrby +subscribe +unsubscribe +publish +ping +info +client|setname +client|setinfo +client|getname +quit"
+              } > {{ $aclPath }}/users.acl
+              exec valkey-server {{ $confPath }}/valkey.conf --aclfile {{ $aclPath }}/users.acl
+          env:
+            - name: VALKEY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: web-env
+                  key: VALKEY_PASSWORD
+            - name: VALKEY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: web-env
+                  key: VALKEY_ADMIN_PASSWORD
+          {{- with .Values.valkey.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: valkey
+              containerPort: 6379
+          volumeMounts:
+            - name: data
+              mountPath: {{ $dataPath }}
+            - name: config
+              mountPath: {{ $confPath }}
+              readOnly: true
+            - name: acl
+              mountPath: {{ $aclPath }}
+              readOnly: false
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - valkey-cli --no-auth-warning -u "valkey://2pm-web:${VALKEY_PASSWORD}@127.0.0.1:6379/0" ping | grep -q PONG
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - valkey-cli --no-auth-warning -u "valkey://2pm-web:${VALKEY_PASSWORD}@127.0.0.1:6379/0" ping | grep -q PONG
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: config
+          configMap:
+            name: 2pm-web-valkey-config
+        - name: acl
+          emptyDir:
+            medium: Memory
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app: 2pm-web-valkey
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: {{ .Values.valkey.storage }}

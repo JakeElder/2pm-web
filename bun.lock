@@ -34,6 +34,7 @@
         "envalid": "^8.2.0",
         "fft.js": "^4.0.4",
         "input-otp": "^1.5.0",
+        "iovalkey": "^0.4.0",
         "memoize": "^11.0.0",
         "mpg123-decoder": "^1.0.3",
         "openpgp": "^6.3.2",

@@ -168,8 +168,9 @@ describe("Verification.requestCode", () => {
       Date.now() + Verification.CODE_TTL_MS,
     );
 
-    const notification = new PgDialect().sqlToQuery(executed[1]);
-    expect(notification.params).toContain("sent");
+    const record = new PgDialect().sqlToQuery(executed[1]);
+    expect(record.sql).not.toContain("pg_notify");
+    expect(record.params).toContain("sent");
   });
 
   test("sends the rendered template to the producer with bearer auth", async () => {

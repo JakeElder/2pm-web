@@ -110,6 +110,16 @@ export const EVENTS = {
     message: "database listener reconnected",
     payload: {} as Record<string, never>,
   },
+  "valkey.client.failed": {
+    level: "error",
+    message: "valkey client failed",
+    payload: {} as { err: string },
+  },
+  "email.events.bus.failed": {
+    level: "error",
+    message: "email events bus failed",
+    payload: {} as { err: string },
+  },
   "rx.claim.issued": {
     level: "info",
     message: "claim issued",

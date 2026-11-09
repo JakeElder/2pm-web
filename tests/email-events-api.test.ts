@@ -42,6 +42,7 @@ mock.module("../src/lib/config", () => ({
     EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test-token",
     MAIL_PRODUCER_URL: "http://test-mailer",
     MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
+    EMAIL_EVENTS_RECONCILE_INTERVAL_MS: 200,
   }),
 }));
 mock.module("../src/lib/log", () => ({ Logger }));
@@ -117,7 +118,9 @@ const fakeDb = {
 };
 mock.module("../src/lib/db", () => ({ appDb: fakeDb }));
 mock.module("../src/lib/email-events-bus", () => ({
+  EMAIL_STATUS_CHANNEL: "2pm-web:email-status",
   emailEventKey: eventKey,
+  publishEmailEvent: () => Promise.resolve(),
   listenEmailEvent: async (_channel: string, cb: (payload: string) => void) => {
     streamListeners.add(cb);
     if (listenGate) {
@@ -192,8 +195,8 @@ describe("POST /api/email-events", () => {
     expect(transition.params).toContain("delivered");
     expect(transition.params).toContainEqual(new Date("2026-10-25T12:00:00Z"));
     expect(notifies).toHaveLength(1);
-    expect(transition.sql).toContain("pg_notify");
-    expect(transition.sql).toContain("FROM notification");
+    expect(transition.sql).not.toContain("pg_notify");
+    expect(transition.sql).toContain("AS session_id");
   });
 
   test("continues traceparent in a SERVER span with correlated logs", async () => {
@@ -434,7 +437,7 @@ describe("GET /api/email-events", () => {
     );
 
     snapshotRows = [{ ...snapshotRows[0], state: "delivered" }];
-    await Bun.sleep(5_100);
+    await Bun.sleep(400);
 
     expect(dec.decode((await reader.read()).value)).toBe(
       'data: {"state":"delivered","verificationState":"incorrect","address":"jake@example.com"}\n\n',

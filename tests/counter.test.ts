@@ -1,91 +1,88 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
-import type { Db } from "../src/lib/db";
 import { configWith } from "./mocks/config";
 
 mock.module("../src/lib/config", () => ({ config: configWith() }));
 
+type Command = { op: "get" | "incrby"; key: string; by?: number };
+
+const commands: Command[] = [];
+let storedValue: number | null;
+let failNextIncrby: boolean;
+
+class FakeValkey {
+  async get(key: string): Promise<string | null> {
+    commands.push({ op: "get", key });
+    return storedValue === null ? null : String(storedValue);
+  }
+  async incrby(key: string, by: number): Promise<number> {
+    commands.push({ op: "incrby", key, by });
+    if (failNextIncrby) {
+      failNextIncrby = false;
+      throw new Error("test incrby failure");
+    }
+    storedValue = (storedValue ?? 0) + by;
+    return storedValue;
+  }
+  on() {
+    return this;
+  }
+}
+
+mock.module("iovalkey", () => ({ Valkey: FakeValkey }));
+
 const { Counter } = await import("../src/lib/counter");
 
-let storedValue: number;
-let hasRow: boolean;
-let batches: number[];
-
-const database = {
-  select: () => ({
-    from: () => ({
-      where: () => Promise.resolve(hasRow ? [{ value: storedValue }] : []),
-    }),
-  }),
-  insert: () => ({
-    values: (values: { value: number }) => ({
-      onConflictDoUpdate: () => {
-        storedValue = hasRow ? storedValue + values.value : values.value;
-        hasRow = true;
-        batches.push(values.value);
-        return Promise.resolve([]);
-      },
-    }),
-  }),
-} as unknown as Db;
-
 beforeEach(() => {
-  storedValue = 0;
-  hasRow = false;
-  batches = [];
+  commands.length = 0;
+  storedValue = null;
+  failNextIncrby = false;
 });
 
 describe("Counter", () => {
-  test("reads zero when the hit counter row is absent", async () => {
-    expect(await Counter.get(database)).toBe(0);
+  test("reads zero when the hit-count key is absent", async () => {
+    expect(await Counter.get()).toBe(0);
+    expect(commands).toEqual([{ op: "get", key: "2pm-web:hit-count" }]);
   });
 
-  test("reads the stored hit counter value", async () => {
+  test("reads the stored hit-count value", async () => {
     storedValue = 41;
-    hasRow = true;
-    expect(await Counter.get(database)).toBe(41);
+    expect(await Counter.get()).toBe(41);
   });
 
-  test("coalesces concurrent increments into one delta", async () => {
+  test("coalesces concurrent increments into one INCRBY delta", async () => {
     await Promise.all(
-      Array.from({ length: 20 }, () => Counter.increment(database)),
+      Array.from({ length: 20 }, () => Counter.increment()),
     );
 
-    expect(await Counter.get(database)).toBe(20);
-    expect(batches).toEqual([20]);
+    expect(await Counter.get()).toBe(20);
+    expect(commands).toEqual([
+      { op: "incrby", key: "2pm-web:hit-count", by: 20 },
+      { op: "get", key: "2pm-web:hit-count" },
+    ]);
   });
 
   test("preserves increments across successive flushes", async () => {
-    await Counter.increment(database);
-    await Counter.increment(database);
+    await Counter.increment();
+    await Counter.increment();
 
-    expect(await Counter.get(database)).toBe(2);
-    expect(batches).toEqual([1, 1]);
+    expect(await Counter.get()).toBe(2);
+    expect(commands.filter((c) => c.op === "incrby")).toEqual([
+      { op: "incrby", key: "2pm-web:hit-count", by: 1 },
+      { op: "incrby", key: "2pm-web:hit-count", by: 1 },
+    ]);
   });
 
   test("restores and retries a failed batch", async () => {
-    let attempts = 0;
-    const failingDatabase = {
-      select: database.select,
-      insert: () => ({
-        values: (values: { value: number }) => ({
-          onConflictDoUpdate: () => {
-            attempts += 1;
-            if (attempts === 1) {
-              return Promise.reject(new Error("test flush failure"));
-            }
-            storedValue = hasRow ? storedValue + values.value : values.value;
-            hasRow = true;
-            return Promise.resolve([]);
-          },
-        }),
-      }),
-    } as unknown as Db;
+    failNextIncrby = true;
 
-    await Counter.increment(failingDatabase);
-    await Counter.increment(failingDatabase);
+    await Counter.increment();
+    await Counter.increment();
 
-    expect(attempts).toBe(2);
-    expect(await Counter.get(failingDatabase)).toBe(2);
+    expect(await Counter.get()).toBe(2);
+    expect(commands.filter((c) => c.op === "incrby")).toEqual([
+      { op: "incrby", key: "2pm-web:hit-count", by: 1 },
+      { op: "incrby", key: "2pm-web:hit-count", by: 2 },
+    ]);
   });
 });

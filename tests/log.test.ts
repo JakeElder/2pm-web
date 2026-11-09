@@ -4,6 +4,7 @@ import { EVENTS } from "../src/lib/events";
 
 const ENV = {
   PG_DSN: "postgres://user:pass@localhost/db",
+  VALKEY_DSN: "valkey://2pm-web:pass@localhost:6379/0",
   COOKIE_SECURE: "false",
   TELLER_URL: "http://teller",
   STREAM_URL: "http://stream-relay/stream",

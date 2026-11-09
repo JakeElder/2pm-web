@@ -1,0 +1,145 @@
+import { describe, expect, mock, test } from "bun:test";
+
+import { configWith } from "./mocks/config";
+
+mock.module("../src/lib/config", () => ({ config: configWith({}) }));
+mock.module("../src/lib/db", () => ({ appDb: {} }));
+
+type Notify = (payload: string) => void;
+type Snapshot = {
+  id: string;
+  address: string;
+  state: string;
+  verificationState: string;
+} | null;
+
+let subscriber: Notify | undefined;
+let subscriptionKey: string | undefined;
+let hydrate: ((snapshot: Snapshot) => void) | undefined;
+let snapshot: Snapshot;
+
+mock.module("../src/lib/email-events-bus", () => ({
+  EMAIL_STATUS_CHANNEL: "2pm-web:email-status",
+  emailEventKey: (sessionId: string) => `key-${sessionId}`,
+  listenEmailEvent: async (
+    _channel: string,
+    cb: Notify,
+    key?: string,
+  ) => {
+    subscriber = cb;
+    subscriptionKey = key;
+    return { unlisten: async () => {} };
+  },
+}));
+
+mock.module("../src/lib/email-delivery", () => ({
+  EmailDelivery: {
+    latestForSession: async () => {
+      return await new Promise<Snapshot>((resolve) => {
+        hydrate = resolve;
+      }).then(() => snapshot);
+    },
+  },
+}));
+
+const { createEmailEventStream, reconcileDelayMs } = await import(
+  "../src/lib/email-events-stream"
+);
+
+const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
+const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
+const OTHER_EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5c";
+
+const readChunks = async (
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  count: number,
+): Promise<string[]> => {
+  const chunks: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const result = await Promise.race([
+      reader.read(),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("read timeout")), 2000),
+      ),
+    ]);
+    chunks.push(new TextDecoder().decode(result.value as Uint8Array));
+  }
+  return chunks;
+};
+
+describe("email stream startup", () => {
+  test("buffers a transition that lands during snapshot hydration", async () => {
+    snapshot = {
+      id: EMAIL_ID,
+      address: "jake@example.com",
+      state: "sending",
+      verificationState: "idle",
+    };
+    const stream = createEmailEventStream(SESSION_ID, new AbortController().signal)!;
+    const reader = stream.getReader();
+
+    await new Promise<void>((resolve) => {
+      const wait = () => (subscriber ? resolve() : setTimeout(wait, 1));
+      wait();
+    });
+    subscriber!(JSON.stringify({
+      sessionKey: `key-${SESSION_ID}`,
+      emailId: EMAIL_ID,
+      state: "sent",
+    }));
+
+    hydrate!(snapshot);
+    const chunks = await readChunks(reader, 2);
+
+    expect(subscriptionKey).toBe(`key-${SESSION_ID}`);
+    expect(chunks).toEqual([
+      `data: ${JSON.stringify({
+        state: "sending",
+        verificationState: "idle",
+        address: "jake@example.com",
+      })}\n\n`,
+      `data: ${JSON.stringify({
+        state: "sent",
+        verificationState: "idle",
+      })}\n\n`,
+    ]);
+    reader.cancel();
+  });
+
+  test("drops buffered notifications for a superseded send", async () => {
+    snapshot = {
+      id: EMAIL_ID,
+      address: "jake@example.com",
+      state: "sending",
+      verificationState: "idle",
+    };
+    const stream = createEmailEventStream(SESSION_ID, new AbortController().signal)!;
+    const reader = stream.getReader();
+
+    await new Promise<void>((resolve) => {
+      const wait = () => (subscriber ? resolve() : setTimeout(wait, 1));
+      wait();
+    });
+    subscriber!(JSON.stringify({
+      sessionKey: `key-${SESSION_ID}`,
+      emailId: OTHER_EMAIL_ID,
+      state: "sent",
+    }));
+
+    hydrate!(snapshot);
+    const chunks = await readChunks(reader, 1);
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0]).toContain('"sending"');
+    reader.cancel();
+  });
+});
+
+describe("reconcileDelayMs", () => {
+  test("jitters the target within +/-25 percent", () => {
+    for (let i = 0; i < 50; i++) {
+      const delay = reconcileDelayMs(60_000);
+      expect(delay).toBeGreaterThanOrEqual(45_000);
+      expect(delay).toBeLessThanOrEqual(75_000);
+    }
+  });
+});

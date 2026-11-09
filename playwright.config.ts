@@ -28,6 +28,8 @@ export default defineConfig({
       MAIL_PRODUCER_URL: `http://127.0.0.1:${PRODUCER_PORT}`,
       RUNTIME_CONFIG_FILE,
       CAP_SECRET: "",
+      VALKEY_DSN: "valkey://127.0.0.1:6379/0",
+      EMAIL_EVENTS_RECONCILE_INTERVAL_MS: "1000",
     },
   },
 });

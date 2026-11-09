@@ -49,6 +49,7 @@
     "fft.js": "^4.0.4",
     "i18next": "27.1.1",
     "input-otp": "^1.5.0",
+    "iovalkey": "^0.4.0",
     "memoize": "^11.0.0",
     "mpg123-decoder": "^1.0.3",
     "openpgp": "^6.3.2",

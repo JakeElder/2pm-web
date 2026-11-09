@@ -18,9 +18,18 @@ const EXPIRED = { expiresAt: new Date("2026-10-01T00:00:00Z") };
 let selectResult: unknown[];
 let selectError: Error | null;
 let inserted: Record<string, unknown>[];
+let hitCounterIncrements: number;
 
 mock.module("../src/lib/config", () => ({
   config: configWith({ COOKIE_SECURE: true, LOG_LEVEL: "info" }),
+}));
+mock.module("../src/lib/counter", () => ({
+  Counter: {
+    increment: () => {
+      hitCounterIncrements += 1;
+      return Promise.resolve();
+    },
+  },
 }));
 mock.module("../src/lib/db", () => ({
   appDb: {
@@ -123,6 +132,7 @@ describe("Session.getLocale", () => {
   beforeEach(() => {
     selectResult = [];
     selectError = null;
+    hitCounterIncrements = 0;
   });
 
   test("returns the durable session locale", async () => {
@@ -196,10 +206,8 @@ describe("session middleware", () => {
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
 
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    expect(inserted.filter((value) => value.id === "hit_counter")).toEqual([
-      { id: "hit_counter", value: 2 },
-    ]);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(hitCounterIncrements).toBe(2);
   });
 
   test("no cookie mints and sets the cookie", async () => {
