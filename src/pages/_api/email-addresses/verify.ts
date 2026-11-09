@@ -1,7 +1,7 @@
 import { Value } from "@sinclair/typebox/value";
 import { parse } from "hono/utils/cookie";
 
-import { db } from "../../../lib/db";
+import { appDb } from "../../../lib/db";
 import { withServerBoundary } from "../../../lib/failure";
 import { VerifyEmail } from "../../../lib/schemas";
 import { Session } from "../../../lib/session";
@@ -17,10 +17,10 @@ export const POST = async (req: Request) => {
     const { id: sessionId } =
       getRequestSession() ??
       (await Session.ensure(
-        db,
+        appDb,
         parse(req.headers.get("cookie") ?? "")[Session.COOKIE],
       ));
-    const state = await Verification.checkCode(db, sessionId, body.code);
+    const state = await Verification.checkCode(appDb, sessionId, body.code);
     return Response.json({ state });
   });
 };

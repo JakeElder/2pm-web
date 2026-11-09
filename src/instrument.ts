@@ -19,6 +19,7 @@ import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 
 import { baggageEgressAllowed } from "./lib/baggage-egress";
 import { config } from "./lib/config";
+import { annotatePoolConnection } from "./lib/db-telemetry";
 import { isE2EBaggageKey } from "./lib/e2e-baggage";
 import { buildEnvReport } from "./lib/env";
 import { startEventLoopMetrics } from "./lib/event-loop-metrics";
@@ -86,6 +87,7 @@ if (config.OTEL_ENABLED) {
         enhancedDatabaseReporting: config.OTEL_PG_ENHANCED_REPORTING,
         ignoreConnectSpans: config.OTEL_PG_IGNORE_CONNECT_SPANS,
         addSqlCommenterCommentToQueries: config.OTEL_PG_SQL_COMMENTER,
+        connectionHook: annotatePoolConnection,
       }),
       new PinoInstrumentation(),
     ],

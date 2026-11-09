@@ -19,7 +19,7 @@ mock.module("../src/lib/counter", () => ({
     },
   },
 }));
-mock.module("../src/lib/db", () => ({ db: {} }));
+mock.module("../src/lib/db", () => ({ appDb: {} }));
 
 const { createCounterEventStream, resetCounterPoll } =
   await import("../src/lib/counter-stream");

@@ -1,5 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 
+import { config } from "./config";
 import type { Db } from "./db";
 import {
   emailAddresses,
@@ -18,7 +19,7 @@ export const EMAIL_STATUS_CHANNEL = "email_status";
 /** Send lifecycle transitions and session snapshots for SSE hydration. */
 export class EmailDelivery {
   /**
-   * Applies a delivery transition and pg_notify in one statement. The rank
+   * Applies a delivery transition and terminal pg_notify in one statement. The rank
    * predicate is atomic; a stale or unknown id performs no transition.
    *
    * @param db - database handle; a tx handle drops in as the same shape
@@ -68,11 +69,15 @@ export class EmailDelivery {
               WHERE existing.state IN (${terminalStates})
             )
         ), notification AS (
-          SELECT pg_notify(${EMAIL_STATUS_CHANNEL}::text, json_build_object(
-            'sessionId', transition.session_id,
-            'emailId', ${id}::text,
-            'state', ${state}::text
-          )::text) FROM transition
+          SELECT CASE WHEN ${state} IN (${terminalStates})
+            AND ${config.EMAIL_EVENTS_PG_NOTIFY}
+            THEN pg_notify(${EMAIL_STATUS_CHANNEL}::text, json_build_object(
+              'sessionId', transition.session_id,
+              'emailId', ${id}::text,
+              'state', ${state}::text
+            )::text)
+            ELSE NULL
+          END FROM transition
         )
         SELECT CASE
           WHEN EXISTS (SELECT 1 FROM transition)

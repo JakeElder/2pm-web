@@ -47,8 +47,7 @@ mock.module("../src/lib/config", () => ({
 mock.module("../src/lib/log", () => ({ Logger }));
 // The real Session and EmailDelivery run against this fake drizzle
 // surface; lib/session and lib/email-delivery are never mocked.
-mock.module("../src/lib/db", () => ({
-  db: {
+const fakeDb = {
     execute: (statement: SQL) => {
       notifies.push(statement);
       const query = new PgDialect().sqlToQuery(statement);
@@ -117,8 +116,8 @@ mock.module("../src/lib/db", () => ({
               return Promise.resolve();
             },
           }),
-  },
-}));
+};
+mock.module("../src/lib/db", () => ({ appDb: fakeDb }));
 mock.module("../src/lib/email-events-bus", () => ({
   emailEventKey: eventKey,
   // Simulates the shared subscription fanning out to every live stream.

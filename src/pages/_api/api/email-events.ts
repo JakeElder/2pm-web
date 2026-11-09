@@ -1,6 +1,6 @@
 import { parse } from "hono/utils/cookie";
 
-import { db } from "../../../lib/db";
+import { appDb } from "../../../lib/db";
 import { createEmailEventStream } from "../../../lib/email-events-stream";
 import { withServerBoundary } from "../../../lib/failure";
 import { Session } from "../../../lib/session";
@@ -12,7 +12,7 @@ export const POST = (_req: Request) =>
 export const GET = async (req: Request) =>
   withServerBoundary("GET /api/email-events", req, async () => {
     const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
-    const { id: sessionId } = await Session.ensure(db, presented);
+    const { id: sessionId } = await Session.ensure(appDb, presented);
     const stream = createEmailEventStream(sessionId, req.signal);
     if (!stream) {
       return new Response("too many streams", { status: 429 });

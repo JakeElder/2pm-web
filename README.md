@@ -258,13 +258,17 @@ Optional, with defaults:
 | `OTEL_SERVICE_NAME`             | `2pm-web`                     |
 | `OTEL_RESOURCE_ATTRIBUTES`      | empty                         |
 | `OTEL_BAGGAGE_EGRESS_HOSTS`     | empty                         |
-| `PG_POOL_MAX`                   | `10` (pg default)             |
-| `PG_POOL_IDLE_TIMEOUT_MS`       | `10000` (pg default)          |
-| `PG_POOL_CONNECTION_TIMEOUT_MS` | `0` = no timeout (pg default) |
+| `APP_POOL_MAX`                   | `5`                           |
+| `APP_POOL_CONNECTION_TIMEOUT_MS` | `5000`                        |
+| `APP_POOL_IDLE_TIMEOUT_MS`       | `10000`                       |
 | `RUNTIME_CONFIG_BACKEND`        | `file`                        |
 | `RUNTIME_CONFIG_FILE`           | `./runtime.config.json`       |
 | `RUNTIME_CONFIG_VALKEY_DSN`     | empty                         |
 | `RUNTIME_CONFIG_NAMESPACE`      | `2pm-web`                     |
+
+Application, session, and mail queries share `appDb`. Pool acquisition spans
+carry `db.pool` and `db.operation`; `x_2pm.pool.*` gauges report total, idle,
+waiting, and maximum connections.
 
 `RUNTIME_CONFIG_VALKEY_DSN` and `RUNTIME_CONFIG_NAMESPACE` are required only
 when the backend is `valkey`. Local development defaults to a JSON file;

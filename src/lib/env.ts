@@ -15,6 +15,9 @@ export const SPEC = {
   ABUSE_PROTECTION_LOG_LEVEL: {
     validator: str({ choices: ["none", "debug"], default: "none" }),
   },
+  APP_POOL_CONNECTION_TIMEOUT_MS: { validator: num({ default: 5_000 }) },
+  APP_POOL_IDLE_TIMEOUT_MS: { validator: num({ default: 10_000 }) },
+  APP_POOL_MAX: { validator: num({ default: 5 }) },
   ARCJET_ENV: {
     validator: str({
       choices: ["development", "production"],
@@ -32,6 +35,7 @@ export const SPEC = {
   COOKIE_SECURE: { validator: bool() },
   COUNTER_POLL_INTERVAL: { validator: num({ default: 1000 }) },
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
+  EMAIL_EVENTS_PG_NOTIFY: { validator: bool({ default: false }) },
   EMAIL_EVENTS_PORT: { validator: port({ default: 8081 }) },
   LOG_LEVEL: { validator: str({ default: "info" }) },
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
@@ -46,10 +50,6 @@ export const SPEC = {
   OTEL_SERVICE_NAME: { validator: str({ default: "2pm-web" }) },
   PGP_CLEARSIGN_PRIVATE_KEY_B64: { validator: str(), mask: maskToken },
   PG_DSN: { validator: str(), mask: maskDsn },
-  // Defaults mirror pg's own pool defaults so an unset env changes nothing.
-  PG_POOL_CONNECTION_TIMEOUT_MS: { validator: num({ default: 0 }) },
-  PG_POOL_IDLE_TIMEOUT_MS: { validator: num({ default: 10_000 }) },
-  PG_POOL_MAX: { validator: num({ default: 10 }) },
   PORT: { validator: port({ default: 3000 }) },
   RUNTIME_CONFIG_BACKEND: {
     validator: str({ choices: ["file", "valkey"], default: "file" }),
