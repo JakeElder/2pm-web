@@ -159,10 +159,13 @@ webhook sets `delivered_at` and advances the app to `delivered`. `sent` needs
 no webhook and remains non-terminal so optional delivery confirmation can
 arrive. `delivered` and `failed` are final.
 
-Every applied transition and `pg_notify` commits in one transaction. SSE
-LISTENs before its snapshot so no transition falls between them. The session,
-not an id on the wire, selects the streamed send. Streams deduplicate by rank,
-close on terminal states, and heartbeat while idle. The submission response
+Every applied transition and `pg_notify` commits in one autocommit statement
+on `email_status`. SSE LISTENs before its snapshot
+and buffers notifications during hydration. The stream boundary routes with an
+HMAC of the session ID rather than the bearer ID itself. Streams deduplicate by
+rank, close on terminal states, reconcile against PostgreSQL every five seconds,
+and heartbeat while idle. Each session may hold three streams per process; more
+receive 429. The submission response
 waits at least one second without delaying the producer-accepted transition;
 the browser then shows the OTP input for both `sent` and `delivered`.
 

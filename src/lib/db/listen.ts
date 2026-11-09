@@ -9,6 +9,10 @@ type PayloadKey = (payload: string) => string | undefined;
 export type NewClient = () => PgClient;
 
 const DEFAULT_RECONNECT_DELAY_MS = 1_000;
+const channelIdentifier = (channel: string): string =>
+  /^[a-z_][a-z0-9_]*$/.test(channel)
+    ? channel
+    : `"${channel.replaceAll('"', '""')}"`;
 
 /**
  * One dedicated connection per channel fans out to in-process subscribers.
@@ -86,7 +90,7 @@ export const createListen = (
       next.on("error", (err) => fail(next, err));
       try {
         await next.connect();
-        await next.query(`LISTEN ${channel}`);
+        await next.query(`LISTEN ${channelIdentifier(channel)}`);
         if (subscriberCount === 0) {
           // the last subscriber left while this connection was opening
           await next.end();
@@ -121,7 +125,7 @@ export const createListen = (
       }
       current.off("notification", handler);
       try {
-        await current.query(`UNLISTEN ${channel}`);
+        await current.query(`UNLISTEN ${channelIdentifier(channel)}`);
       } catch (err) {
         report(err);
       }
