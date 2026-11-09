@@ -1,10 +1,14 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
 import type { Db } from "../src/lib/db";
-import { EmailDelivery } from "../src/lib/email-delivery";
 import { VERIFICATION_MAX_ATTEMPTS } from "../src/lib/schemas";
+import { configWith } from "./mocks/config";
+
+mock.module("../src/lib/config", () => ({ config: configWith({}) }));
+
+const { EmailDelivery } = await import("../src/lib/email-delivery");
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";

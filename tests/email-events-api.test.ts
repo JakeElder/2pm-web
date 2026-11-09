@@ -3,11 +3,7 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
-import {
-  emails,
-  type EmailState,
-  STATE_RANK,
-} from "../src/lib/db/schema";
+import { emails, type EmailState, STATE_RANK } from "../src/lib/db/schema";
 import { configWith } from "./mocks/config";
 import { makeLogger } from "./mocks/log";
 import { memory } from "./tracing";
@@ -15,6 +11,7 @@ import { memory } from "./tracing";
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
 const TAG = `2pm-web:verification:${EMAIL_ID}`;
+const eventKey = (sessionId: string) => `key-${sessionId}`;
 const LIVE = { expiresAt: new Date(Date.now() + 86_400_000) };
 
 let txRows: { state: string; sessionId: string }[];
@@ -64,7 +61,14 @@ mock.module("../src/lib/db", () => ({
           ? "applied"
           : "stale"
         : "unknown";
-      return Promise.resolve({ rows: [{ outcome: result }] });
+      return Promise.resolve({
+        rows: [
+          {
+            outcome: result,
+            sessionId: result === "applied" ? SESSION_ID : null,
+          },
+        ],
+      });
     },
     select: () => ({
       from: (table: unknown) =>
@@ -112,7 +116,10 @@ mock.module("../src/lib/db", () => ({
             },
           }),
   },
-  listen: async (_channel: string, cb: (payload: string) => void) => {
+}));
+mock.module("../src/lib/email-events-bus", () => ({
+  emailEventKey: eventKey,
+  listenEmailEvent: async (_channel: string, cb: (payload: string) => void) => {
     streamListeners.add(cb);
     if (listenGate) {
       await listenGate;
@@ -184,10 +191,10 @@ describe("POST /api/email-events", () => {
     expect(txWhereParams[0][0]).toBe(EMAIL_ID);
     const transition = new PgDialect().sqlToQuery(notifies[0] as SQL);
     expect(transition.params).toContain("delivered");
-    expect(transition.params).toContainEqual(
-      new Date("2026-10-25T12:00:00Z"),
-    );
+    expect(transition.params).toContainEqual(new Date("2026-10-25T12:00:00Z"));
     expect(notifies).toHaveLength(1);
+    expect(transition.sql).toContain("pg_notify");
+    expect(transition.sql).toContain("FROM notification");
   });
 
   test("continues traceparent in a SERVER span with correlated logs", async () => {
@@ -348,7 +355,11 @@ describe("GET /api/email-events", () => {
       'data: {"state":"sending","verificationState":"incorrect","address":"jake@example.com"}\n\n',
     );
     const note = (emailId: string, sessionId = SESSION_ID) =>
-      JSON.stringify({ sessionId, emailId, state: "sent" });
+      JSON.stringify({
+        sessionKey: eventKey(sessionId),
+        emailId,
+        state: "sent",
+      });
     notify(note("some-other-email"));
     notify(note(EMAIL_ID, "some-other-session"));
     notify(note(EMAIL_ID));
@@ -358,7 +369,7 @@ describe("GET /api/email-events", () => {
     );
     notify(
       JSON.stringify({
-        sessionId: SESSION_ID,
+        sessionKey: eventKey(SESSION_ID),
         emailId: EMAIL_ID,
         state: "delivered",
       }),
@@ -369,6 +380,68 @@ describe("GET /api/email-events", () => {
     );
     expect((await reader.read()).done).toBe(true);
   });
+
+  test("replays a terminal notification received during hydration", async () => {
+    let releaseListen!: () => void;
+    listenGate = new Promise<void>((resolve) => {
+      releaseListen = resolve;
+    });
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sending",
+        attempts: 0,
+        consumedAt: null,
+      },
+    ];
+    const res = await get();
+    const reader = res.body!.getReader();
+    const dec = new TextDecoder();
+
+    notify(
+      JSON.stringify({
+        sessionKey: eventKey(SESSION_ID),
+        emailId: EMAIL_ID,
+        state: "delivered",
+      }),
+    );
+    releaseListen();
+
+    expect(dec.decode((await reader.read()).value)).toBe(
+      'data: {"state":"sending","verificationState":"idle","address":"jake@example.com"}\n\n',
+    );
+    expect(dec.decode((await reader.read()).value)).toBe(
+      'data: {"state":"delivered","verificationState":"idle"}\n\n',
+    );
+    expect((await reader.read()).done).toBe(true);
+  });
+
+  test("reconciles a missed terminal notification from PostgreSQL", async () => {
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sent",
+        attempts: 1,
+        consumedAt: null,
+      },
+    ];
+    const res = await get();
+    const reader = res.body!.getReader();
+    const dec = new TextDecoder();
+    expect(dec.decode((await reader.read()).value)).toBe(
+      'data: {"state":"sent","verificationState":"incorrect","address":"jake@example.com"}\n\n',
+    );
+
+    snapshotRows = [{ ...snapshotRows[0], state: "delivered" }];
+    await Bun.sleep(5_100);
+
+    expect(dec.decode((await reader.read()).value)).toBe(
+      'data: {"state":"delivered","verificationState":"incorrect","address":"jake@example.com"}\n\n',
+    );
+    expect((await reader.read()).done).toBe(true);
+  }, 10_000);
 
   test("cleans up when the browser cancels the stream", async () => {
     snapshotRows = [
@@ -422,7 +495,7 @@ describe("GET /api/email-events", () => {
 
     notify(
       JSON.stringify({
-        sessionId: SESSION_ID,
+        sessionKey: eventKey(SESSION_ID),
         emailId: EMAIL_ID,
         state: "sent",
       }),
@@ -472,6 +545,28 @@ describe("GET /api/email-events", () => {
 
     expect((await reader.read()).done).toBe(true);
     expect(unlistenCount).toBe(1);
+  });
+
+  test("limits concurrent streams per session and releases capacity", async () => {
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sent",
+        attempts: 1,
+        consumedAt: null,
+      },
+    ];
+    const responses = await Promise.all([get(), get(), get()]);
+    expect(responses.map((response) => response.status)).toEqual([
+      200, 200, 200,
+    ]);
+    expect((await get()).status).toBe(429);
+
+    await Promise.all(responses.map((response) => response.body!.cancel()));
+    const reopened = await get();
+    expect(reopened.status).toBe(200);
+    await reopened.body!.cancel();
   });
 
   test("returns an idle snapshot when the session has no send row", async () => {

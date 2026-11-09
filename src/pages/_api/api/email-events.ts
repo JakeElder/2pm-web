@@ -12,7 +12,11 @@ export const GET = async (req: Request) =>
   withServerBoundary("GET /api/email-events", req, async () => {
     const presented = parse(req.headers.get("cookie") ?? "")[Session.COOKIE];
     const { id: sessionId } = await Session.ensure(db, presented);
-    return new Response(createEmailEventStream(sessionId, req.signal), {
+    const stream = createEmailEventStream(sessionId, req.signal);
+    if (!stream) {
+      return new Response("too many streams", { status: 429 });
+    }
+    return new Response(stream, {
       headers: {
         "content-type": "text/event-stream",
         "cache-control": "no-cache",
