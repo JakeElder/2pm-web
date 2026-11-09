@@ -1,6 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 
-import { config } from "./config";
 import type { Db } from "./db";
 import {
   emailAddresses,
@@ -10,17 +9,21 @@ import {
   TERMINAL,
   verificationEmails,
 } from "./db/schema";
+import {
+  EMAIL_STATUS_CHANNEL,
+  emailEventKey,
+  publishEmailEvent,
+} from "./email-events-bus";
 import { databaseError } from "./errors";
+import { logFailure } from "./failure";
 import { VERIFICATION_MAX_ATTEMPTS, type VerificationState } from "./schemas";
-
-/** The pg channel carrying { sessionId, emailId, state } on applied transitions. */
-export const EMAIL_STATUS_CHANNEL = "email_status";
 
 /** Send lifecycle transitions and session snapshots for SSE hydration. */
 export class EmailDelivery {
   /**
-   * Applies a delivery transition and terminal pg_notify in one statement. The rank
-   * predicate is atomic; a stale or unknown id performs no transition.
+   * Applies a delivery transition atomically, then publishes the notification
+   * after commit. The rank predicate is atomic; a stale or unknown id performs
+   * no transition and never publishes.
    *
    * @param db - database handle; a tx handle drops in as the same shape
    * @returns "applied" | "stale" (state unchanged) | "unknown" (tag id)
@@ -41,8 +44,14 @@ export class EmailDelivery {
       [...TERMINAL].map((name) => sql`${name}`),
       sql`, `,
     );
+    let result: {
+      rows: { outcome: "applied" | "stale" | "unknown"; sessionId: string | null }[];
+    };
     try {
-      const result = await db.execute<{ outcome: "applied" | "stale" | "unknown" }>(sql`
+      result = await db.execute<{
+        outcome: "applied" | "stale" | "unknown";
+        sessionId: string | null;
+      }>(sql`
         WITH existing AS (
           SELECT id, state FROM emails WHERE id = ${id}
         ), transition AS (
@@ -68,28 +77,39 @@ export class EmailDelivery {
               SELECT 1 FROM existing
               WHERE existing.state IN (${terminalStates})
             )
-        ), notification AS (
-          SELECT CASE WHEN ${state} IN (${terminalStates})
-            AND ${config.EMAIL_EVENTS_PG_NOTIFY}
-            THEN pg_notify(${EMAIL_STATUS_CHANNEL}::text, json_build_object(
-              'sessionId', transition.session_id,
-              'emailId', ${id}::text,
-              'state', ${state}::text
-            )::text)
-            ELSE NULL
-          END FROM transition
         )
         SELECT CASE
           WHEN EXISTS (SELECT 1 FROM transition)
-            THEN (SELECT 'applied' FROM notification)
+            THEN 'applied'
           WHEN EXISTS (SELECT 1 FROM existing) THEN 'stale'
           ELSE 'unknown'
-        END AS outcome
+        END AS outcome,
+        (SELECT session_id FROM transition) AS session_id
       `);
-      return result.rows[0]?.outcome ?? "unknown";
     } catch (err) {
       throw databaseError("email-delivery.record-event", err);
     }
+    const { outcome, sessionId } = result.rows[0] ?? {
+      outcome: "unknown" as const,
+      sessionId: null,
+    };
+    if (outcome === "applied" && sessionId) {
+      // The payload carries the session HMAC, never the raw session id.
+      // Publication is at-most-once; it must not fail the applied transition.
+      try {
+        await publishEmailEvent(
+          EMAIL_STATUS_CHANNEL,
+          JSON.stringify({
+            sessionKey: emailEventKey(sessionId),
+            emailId: id,
+            state,
+          }),
+        );
+      } catch (err) {
+        logFailure(err);
+      }
+    }
+    return outcome;
   }
 
   /**

@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
@@ -8,12 +10,32 @@ import { configWith } from "./mocks/config";
 
 mock.module("../src/lib/config", () => ({ config: configWith({}) }));
 
+const EMAIL_STATUS_CHANNEL = "2pm-web:email-status";
+const emailEventKey = (sessionId: string): string =>
+  createHmac("sha256", "test-token").update(sessionId).digest("hex");
+
+let published: { channel: string; payload: string }[] = [];
+let failPublish: boolean;
+
+mock.module("../src/lib/email-events-bus", () => ({
+  EMAIL_STATUS_CHANNEL,
+  emailEventKey,
+  publishEmailEvent: (channel: string, payload: string): Promise<void> => {
+    if (failPublish) {
+      return Promise.reject(new Error("bus unavailable"));
+    }
+    published.push({ channel, payload });
+    return Promise.resolve();
+  },
+}));
+
 const { EmailDelivery } = await import("../src/lib/email-delivery");
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
 
 let outcome: "applied" | "stale" | "unknown";
+let resultSessionId: string | null;
 let statements: SQL[];
 let failExecute: boolean;
 let snapshotRows: {
@@ -29,7 +51,9 @@ const fakeDb = {
     statements.push(statement);
     return failExecute
       ? Promise.reject(new Error("boom"))
-      : Promise.resolve({ rows: [{ outcome }] });
+      : Promise.resolve({
+          rows: [{ outcome, sessionId: resultSessionId }],
+        });
   },
   select: () => ({
     from: () => ({
@@ -49,13 +73,16 @@ const statementQuery = () =>
 
 beforeEach(() => {
   outcome = "applied";
+  resultSessionId = SESSION_ID;
   statements = [];
   failExecute = false;
   snapshotRows = [];
+  published = [];
+  failPublish = false;
 });
 
 describe("EmailDelivery.recordEvent", () => {
-  test("applies sent without publishing an intermediate notification", async () => {
+  test("applies the transition in one atomic statement and returns the session", async () => {
     const at = new Date("2026-10-25T12:00:00Z");
     expect(
       await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", at),
@@ -64,16 +91,64 @@ describe("EmailDelivery.recordEvent", () => {
     const query = statementQuery();
     expect(statements).toHaveLength(1);
     expect(query.sql).toContain("UPDATE emails");
-    expect(query.sql).toMatch(/CASE WHEN \$\d+ IN \([^)]+\)\s+AND \$\d+\s+THEN pg_notify\(/);
-    expect(query.sql).toContain("ELSE NULL");
     expect(query.sql).toContain("FROM transition");
-    expect(query.sql).toMatch(/'emailId', \$\d+::text/);
-    expect(query.sql).toMatch(/'state', \$\d+::text/);
-    expect(query.sql).toContain("FROM notification");
+    expect(query.sql).toContain("AS outcome");
+    expect(query.sql).toContain("AS session_id");
+    expect(query.sql).not.toContain("pg_notify");
     expect(query.sql).not.toContain("FOR UPDATE");
     expect(query.sql).not.toContain("BEGIN");
     expect(query.params).toContain("sent");
     expect(query.params).toContain(at);
+  });
+
+  test("publishes the keyed notification after commit, without raw session ids", async () => {
+    await EmailDelivery.recordEvent(
+      fakeDb,
+      EMAIL_ID,
+      "delivered",
+      new Date("2026-10-25T12:00:00Z"),
+    );
+
+    expect(published).toHaveLength(1);
+    expect(published[0].channel).toBe(EMAIL_STATUS_CHANNEL);
+    const payload = JSON.parse(published[0].payload) as {
+      sessionKey: string;
+      emailId: string;
+      state: string;
+    };
+    expect(payload).toEqual({
+      sessionKey: emailEventKey(SESSION_ID),
+      emailId: EMAIL_ID,
+      state: "delivered",
+    });
+    expect(published[0].payload).not.toContain(SESSION_ID);
+  });
+
+  test("stale and unknown transitions never publish", async () => {
+    outcome = "stale";
+    await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "failed", new Date());
+    expect(published).toHaveLength(0);
+
+    outcome = "unknown";
+    resultSessionId = null;
+    await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", new Date());
+    expect(published).toHaveLength(0);
+  });
+
+  test("a transition without a session id applies but cannot publish", async () => {
+    resultSessionId = null;
+    expect(
+      await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", new Date()),
+    ).toBe("applied");
+    expect(published).toHaveLength(0);
+  });
+
+  test("a failed publish does not fail the applied transition", async () => {
+    failPublish = true;
+    expect(
+      await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", new Date()),
+    ).toBe("applied");
+    expect(published).toHaveLength(0);
   });
 
   test("records optional provider delivery after producer acceptance", async () => {

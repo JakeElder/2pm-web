@@ -35,8 +35,10 @@ export const SPEC = {
   COOKIE_SECURE: { validator: bool() },
   COUNTER_POLL_INTERVAL: { validator: num({ default: 1000 }) },
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
-  EMAIL_EVENTS_PG_NOTIFY: { validator: bool({ default: false }) },
   EMAIL_EVENTS_PORT: { validator: port({ default: 8081 }) },
+  EMAIL_EVENTS_RECONCILE_INTERVAL_MS: {
+    validator: num({ default: 60_000 }),
+  },
   LOG_LEVEL: { validator: str({ default: "info" }) },
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
   MAIL_PRODUCER_URL: { validator: str() },
@@ -66,6 +68,7 @@ export const SPEC = {
   STREAM_URL: { validator: str() },
   SU_AUTH_TOKEN: { validator: str(), mask: maskToken },
   TELLER_URL: { validator: str() },
+  VALKEY_DSN: { validator: str(), mask: maskDsn },
   WAKU_ALLOWED_HOSTS: { validator: str({ default: "" }) },
 } satisfies Record<
   string,

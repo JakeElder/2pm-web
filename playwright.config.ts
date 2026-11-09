@@ -28,6 +28,12 @@ export default defineConfig({
       MAIL_PRODUCER_URL: `http://127.0.0.1:${PRODUCER_PORT}`,
       RUNTIME_CONFIG_FILE,
       CAP_SECRET: "",
+      // local dev Valkey (docker run -p 6379:6379 valkey/valkey); pub/sub and
+      // the counter degrade to logged errors when it is not running
+      VALKEY_DSN: "valkey://127.0.0.1:6379/0",
+      // tightens the safety reconciliation so email e2e stays fast without
+      // depending on pub/sub delivery
+      EMAIL_EVENTS_RECONCILE_INTERVAL_MS: "1000",
     },
   },
 });

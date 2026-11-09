@@ -15,12 +15,13 @@ secretEnv:
   - RUNTIME_CONFIG_VALKEY_DSN
   - SCTK_VERIFY_GITHUB_PAT
   - SU_AUTH_TOKEN
+  - VALKEY_DSN
 
 env:
-  - name: EMAIL_EVENTS_PG_NOTIFY
-    value: "false"
   - name: APP_POOL_MAX
     value: "5"
+  - name: EMAIL_EVENTS_RECONCILE_INTERVAL_MS
+    value: "60000"
   - name: TELLER_URL
     value: "http://teller-svc.teller.svc.cluster.local"
   - name: STREAM_URL
@@ -84,6 +85,24 @@ storybook:
       memory: 32Mi
     limits:
       memory: 128Mi
+
+# 2pm-web-specific Valkey: hit counter and email status pub/sub. Single
+# replica on a local-path PVC; losing the node loses persisted keys (the
+# counter rebuilds, PostgreSQL stays authoritative for email state).
+valkey:
+  image:
+    repository: valkey/valkey
+    tag: "8.1.11-alpine3.24"
+  replicas: 1
+  storage: 1Gi
+  maxmemory: 100mb
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
 
 stage:
   host: stage.2pm.io

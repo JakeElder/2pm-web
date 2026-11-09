@@ -1,10 +1,9 @@
 import { config } from "../../lib/config";
 import { Counter } from "../../lib/counter";
-import { appDb } from "../../lib/db";
 import { GetInvolved as ClientGetInvolved } from "../client/GetInvolved";
 
 export const GetInvolved = async () => {
-  const initialCounter = await Counter.get(appDb);
+  const initialCounter = await Counter.get();
   return (
     <ClientGetInvolved
       initialCounter={initialCounter}

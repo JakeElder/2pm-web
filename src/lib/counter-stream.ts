@@ -1,6 +1,5 @@
 import { config } from "./config";
 import { Counter } from "./counter";
-import { appDb } from "./db";
 
 type Listener = (value: number) => void;
 
@@ -21,7 +20,7 @@ const poll = async () => {
   }
   inFlight = true;
   try {
-    const value = await Counter.get(appDb);
+    const value = await Counter.get();
     if (value !== lastValue) {
       lastValue = value;
       notify(value);

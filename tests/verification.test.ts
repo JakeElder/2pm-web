@@ -182,9 +182,12 @@ describe("Verification.requestCode", () => {
       Date.now() + Verification.CODE_TTL_MS,
     );
 
-    const notification = new PgDialect().sqlToQuery(executed[1]);
-    expect(notification.sql).toContain("pg_notify");
-    expect(notification.params).toContain("sent");
+    // recordEvent applies the sent transition; publication happens in the
+    // bus after commit, not in this statement
+    const record = new PgDialect().sqlToQuery(executed[1]);
+    expect(record.sql).not.toContain("pg_notify");
+    expect(record.sql).toContain("AS outcome");
+    expect(record.params).toContain("sent");
   });
 
   test("sends the rendered template to the producer with bearer auth", async () => {

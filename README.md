@@ -76,7 +76,7 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | `GET /healthz`                 | Probe-only health response                                                        |
 
 The webhook POST runs on a separate same-process listener with no public
-HTTPRoute. Its transactional `pg_notify` drives the public SSE stream.
+HTTPRoute. Its post-commit Valkey publication drives the public SSE stream.
 
 Responses are terse text or empty bodies. Client-safe failure messages come
 from the error registry; internal details stay in telemetry.
@@ -159,11 +159,13 @@ webhook sets `delivered_at` and advances the app to `delivered`. `sent` needs
 no webhook and remains non-terminal so optional delivery confirmation can
 arrive. `delivered` and `failed` are final.
 
-Every applied transition and `pg_notify` commits in one autocommit statement
-on `email_status`. SSE LISTENs before its snapshot
-and buffers notifications during hydration. The stream boundary routes with an
+Every applied transition commits in one autocommit statement, then publishes
+`{ sessionKey, emailId, state }` to the Valkey channel `2pm-web:email-status`
+after the commit. SSE subscribes before its snapshot and buffers notifications
+during hydration. The stream boundary routes with an
 HMAC of the session ID rather than the bearer ID itself. Streams deduplicate by
-rank, close on terminal states, reconcile against PostgreSQL every five seconds,
+rank, close on terminal states, and reconcile against PostgreSQL on a slow
+jittered timer (`EMAIL_EVENTS_RECONCILE_INTERVAL_MS`, target 60s),
 and heartbeat while idle. Each session may hold three streams per process; more
 receive 429. The submission response
 waits at least one second without delaying the producer-accepted transition;
@@ -216,6 +218,7 @@ cannot drift apart. `src/lib/config.ts` performs fail-fast validation.
 Required in every environment:
 
 - `PG_DSN`
+- `VALKEY_DSN`
 - `COOKIE_SECURE`
 - `TELLER_URL`
 - `STREAM_URL`
@@ -261,6 +264,7 @@ Optional, with defaults:
 | `APP_POOL_MAX`                   | `5`                           |
 | `APP_POOL_CONNECTION_TIMEOUT_MS` | `5000`                        |
 | `APP_POOL_IDLE_TIMEOUT_MS`       | `10000`                       |
+| `EMAIL_EVENTS_RECONCILE_INTERVAL_MS` | `60000`                   |
 | `RUNTIME_CONFIG_BACKEND`        | `file`                        |
 | `RUNTIME_CONFIG_FILE`           | `./runtime.config.json`       |
 | `RUNTIME_CONFIG_VALKEY_DSN`     | empty                         |
@@ -275,6 +279,15 @@ when the backend is `valkey`. Local development defaults to a JSON file;
 editing it updates the app without Valkey. Production uses the read-only
 `2pm-web` Valkey identity. Startup fails if initial hydration fails; later
 backend failures retain the last known good values.
+
+`VALKEY_DSN` is the app-owned Valkey connection used for the hit counter
+(key `2pm-web:hit-count`, batched `INCRBY`) and email status pub/sub
+(channel `2pm-web:email-status`). It targets the chart's in-cluster service;
+local development needs a local Valkey (for example
+`docker run -p 6379:6379 valkey/valkey`). The single-replica Valkey runs on a
+PVC bound to one node: losing that node loses persisted keys, so the hit
+counter approximates from zero and email state remains authoritative in
+PostgreSQL (streams recover through the safety reconciliation).
 
 Server components use `runtimeConfig.get()` for the complete typed snapshot or
 `get(key)` for one value. The public registry currently contains
@@ -439,7 +452,8 @@ traces. `email-addresses.request-code` and
 the inbound request context, alongside the session middleware span.
 
 Background resources own recovery: pool errors are logged without
-crashing, and LISTEN connections reconnect with non-throwing cleanup.
+crashing, and Valkey publisher/subscriber connections reconnect with
+non-throwing cleanup.
 Uncaught exceptions and unhandled rejections emit one fatal event, flush
 the SDK, and exit nonzero.
 

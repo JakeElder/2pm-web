@@ -24,8 +24,8 @@ const BASE = {
   COOKIE_SECURE: true,
   COUNTER_POLL_INTERVAL: 1000,
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test-token",
-  EMAIL_EVENTS_PG_NOTIFY: true,
   EMAIL_EVENTS_PORT: 8081,
+  EMAIL_EVENTS_RECONCILE_INTERVAL_MS: 60_000,
   LOG_LEVEL: "info",
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
   MAIL_PRODUCER_URL: "http://test-mailer",
@@ -50,6 +50,7 @@ const BASE = {
   STREAM_URL: "http://stream-relay.test/stream",
   SU_AUTH_TOKEN: "su-test",
   TELLER_URL: "http://teller.test",
+  VALKEY_DSN: "valkey://2pm-web:test-password@2pm-web-valkey-svc.test:6379/0",
   WAKU_ALLOWED_HOSTS: "",
 } satisfies Record<ConfigKey, unknown>;
 

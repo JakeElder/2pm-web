@@ -3,11 +3,22 @@ import { type Context, context, type Span,trace } from "@opentelemetry/api";
 import { config } from "./config";
 import { appDb } from "./db";
 import { type EmailState, STATE_RANK, TERMINAL } from "./db/schema";
-import { EMAIL_STATUS_CHANNEL, EmailDelivery } from "./email-delivery";
-import { emailEventKey, listenEmailEvent } from "./email-events-bus";
+import { EmailDelivery } from "./email-delivery";
+import {
+  EMAIL_STATUS_CHANNEL,
+  emailEventKey,
+  listenEmailEvent,
+} from "./email-events-bus";
 import { logFailure } from "./failure";
 import { tracer, withOperationSpan } from "./otel";
 import type { VerificationState } from "./schemas";
+
+/**
+ * Jitters the reconciliation target by +/-25% so stream cohorts do not
+ * poll the snapshot in lockstep.
+ */
+export const reconcileDelayMs = (intervalMs: number): number =>
+  Math.round(intervalMs * (0.75 + Math.random() / 2));
 
 type Snapshot = {
   state: EmailState | "idle";
@@ -35,7 +46,7 @@ class SessionEmailStream {
   private readonly sessionKey: string;
   private subscription: Subscription | null = null;
   private heartbeat: ReturnType<typeof setInterval> | null = null;
-  private reconcileTimer: ReturnType<typeof setInterval> | null = null;
+  private reconcileTimer: ReturnType<typeof setTimeout> | null = null;
   private reconciling = false;
   private readonly encoder = new TextEncoder();
   private readonly span: Span;
@@ -53,7 +64,8 @@ class SessionEmailStream {
   }
 
   /**
-   * Subscribes before hydration so a transition during the snapshot is not lost.
+   * Subscribes before hydration so a transition during the snapshot is not lost;
+   * the pub/sub gap is covered by the slow safety reconciliation.
    */
   async start(): Promise<void> {
     if (this.signal.aborted) {
@@ -61,16 +73,14 @@ class SessionEmailStream {
       return;
     }
     this.signal.addEventListener("abort", this.onAbort, { once: true });
-    if (config.EMAIL_EVENTS_PG_NOTIFY) {
-      this.subscription = await listenEmailEvent(
-        EMAIL_STATUS_CHANNEL,
-        this.onNotify,
-        this.sessionKey,
-      );
-      if (this.closed) {
-        void this.subscription.unlisten();
-        return;
-      }
+    this.subscription = await listenEmailEvent(
+      EMAIL_STATUS_CHANNEL,
+      this.onNotify,
+      this.sessionKey,
+    );
+    if (this.closed) {
+      void this.subscription.unlisten();
+      return;
     }
     this.heartbeat = setInterval(() => this.enqueue(": ping\n\n"), 25_000);
 
@@ -112,11 +122,22 @@ class SessionEmailStream {
       }
     }
     if (!this.closed) {
-      this.reconcileTimer = setInterval(this.reconcile, 5_000);
+      this.scheduleReconcile();
     }
   }
 
+  private scheduleReconcile(): void {
+    if (this.closed) {
+      return;
+    }
+    this.reconcileTimer = setTimeout(
+      this.reconcile,
+      reconcileDelayMs(config.EMAIL_EVENTS_RECONCILE_INTERVAL_MS),
+    );
+  }
+
   private readonly reconcile = async (): Promise<void> => {
+    this.reconcileTimer = null;
     if (this.closed || this.tracked === null || this.reconciling) {
       return;
     }
@@ -149,6 +170,7 @@ class SessionEmailStream {
       logFailure(err);
     } finally {
       this.reconciling = false;
+      this.scheduleReconcile();
     }
   };
 
@@ -228,7 +250,7 @@ class SessionEmailStream {
       clearInterval(this.heartbeat);
     }
     if (this.reconcileTimer) {
-      clearInterval(this.reconcileTimer);
+      clearTimeout(this.reconcileTimer);
     }
     this.signal.removeEventListener("abort", this.onAbort);
     try {

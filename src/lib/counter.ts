@@ -1,43 +1,59 @@
-import { eq, sql } from "drizzle-orm";
+import { Valkey } from "iovalkey";
 
-import type { Db } from "./db";
-import { appState } from "./db/schema";
+import { config } from "./config";
 import { databaseError } from "./errors";
 import { Logger } from "./log";
 import { withOperationSpan } from "./otel";
 
-const COUNTER_ID = "hit_counter";
+const HIT_COUNT_KEY = "2pm-web:hit-count";
 const FLUSH_INTERVAL_MS = 50;
+
+/**
+ * Vite reloads app modules but not preloads; retain the command client on
+ * globalThis so module reloads do not churn connections.
+ */
+const globalForValkey = globalThis as typeof globalThis & {
+  __2pmWebCounterValkey?: Valkey;
+};
+
+const valkey = (): Valkey =>
+  (globalForValkey.__2pmWebCounterValkey ??=
+    new Valkey(config.VALKEY_DSN, {
+      lazyConnect: true,
+      connectTimeout: 1_000,
+      commandTimeout: 2_000,
+      maxRetriesPerRequest: 2,
+    }).on("error", (err: Error) => {
+      Logger.event("valkey.client.failed", { err: String(err) });
+    }));
 
 export class Counter {
   private static pending = 0;
   private static flushPromise: Promise<void> | undefined;
 
-  static async get(db: Db): Promise<number> {
+  /** GET is nil before the first increment; the hit count starts at zero. */
+  static async get(): Promise<number> {
     try {
-      const [row] = await db
-        .select({ value: appState.value })
-        .from(appState)
-        .where(eq(appState.id, COUNTER_ID));
-      return row?.value ?? 0;
+      const value = await valkey().get(HIT_COUNT_KEY);
+      return value === null ? 0 : Number(value);
     } catch (err) {
       throw databaseError("counter.get", err);
     }
   }
 
-  static increment(db: Db): Promise<void> {
+  static increment(): Promise<void> {
     Counter.pending += 1;
-    Counter.flushPromise ??= Counter.flushAfterDelay(db);
+    Counter.flushPromise ??= Counter.flushAfterDelay();
     return Counter.flushPromise;
   }
 
-  private static async flushAfterDelay(db: Db): Promise<void> {
+  private static async flushAfterDelay(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, FLUSH_INTERVAL_MS));
     const batch = Counter.pending;
     Counter.pending -= batch;
     try {
       await withOperationSpan("counter.flush", () =>
-        Counter.performIncrement(db, batch),
+        Counter.performIncrement(batch),
       );
     } catch (err) {
       Counter.pending += batch;
@@ -48,23 +64,14 @@ export class Counter {
     } finally {
       Counter.flushPromise = undefined;
       if (Counter.pending > 0) {
-        Counter.flushPromise = Counter.flushAfterDelay(db);
+        Counter.flushPromise = Counter.flushAfterDelay();
       }
     }
   }
 
-  private static async performIncrement(
-    db: Db,
-    batch: number,
-  ): Promise<void> {
+  private static async performIncrement(batch: number): Promise<void> {
     try {
-      await db
-        .insert(appState)
-        .values({ id: COUNTER_ID, value: batch })
-        .onConflictDoUpdate({
-          target: appState.id,
-          set: { value: sql`${appState.value} + ${batch}` },
-        });
+      await valkey().incrby(HIT_COUNT_KEY, batch);
     } catch (err) {
       throw databaseError("counter.flush", err);
     }

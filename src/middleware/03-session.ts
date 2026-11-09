@@ -70,7 +70,7 @@ const session: MiddlewareHandler<{
         );
         c.set("sessionId", session.id);
         if (c.req.method === "GET" && c.req.path === "/") {
-          void Counter.increment(appDb);
+          void Counter.increment();
         }
         await runWithSession(session, next);
         span.setAttribute("http.response.status_code", c.res.status);

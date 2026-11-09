@@ -135,6 +135,18 @@ export const EVENTS = {
     message: "database listener reconnected",
     payload: {} as Record<string, never>,
   },
+  /** A Valkey client connection failed; the owning component keeps retrying. */
+  "valkey.client.failed": {
+    level: "error",
+    message: "valkey client failed",
+    payload: {} as { err: string },
+  },
+  /** A Valkey email publication or subscription failed after retries. */
+  "email.events.bus.failed": {
+    level: "error",
+    message: "email events bus failed",
+    payload: {} as { err: string },
+  },
   /** A claim was served; proofDigests mirrors teller's own issued event. */
   "rx.claim.issued": {
     level: "info",
