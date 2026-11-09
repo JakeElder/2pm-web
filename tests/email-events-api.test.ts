@@ -45,8 +45,7 @@ mock.module("../src/lib/config", () => ({
   }),
 }));
 mock.module("../src/lib/log", () => ({ Logger }));
-mock.module("../src/lib/db", () => ({
-  db: {
+const fakeDb = {
     execute: (statement: SQL) => {
       notifies.push(statement);
       const query = new PgDialect().sqlToQuery(statement);
@@ -115,8 +114,8 @@ mock.module("../src/lib/db", () => ({
               return Promise.resolve();
             },
           }),
-  },
-}));
+};
+mock.module("../src/lib/db", () => ({ appDb: fakeDb }));
 mock.module("../src/lib/email-events-bus", () => ({
   emailEventKey: eventKey,
   listenEmailEvent: async (_channel: string, cb: (payload: string) => void) => {

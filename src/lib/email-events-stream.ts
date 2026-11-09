@@ -1,8 +1,12 @@
-import { db } from "./db";
+import { type Context, context, type Span,trace } from "@opentelemetry/api";
+
+import { config } from "./config";
+import { appDb } from "./db";
 import { type EmailState, STATE_RANK, TERMINAL } from "./db/schema";
 import { EMAIL_STATUS_CHANNEL, EmailDelivery } from "./email-delivery";
 import { emailEventKey, listenEmailEvent } from "./email-events-bus";
 import { logFailure } from "./failure";
+import { tracer, withOperationSpan } from "./otel";
 import type { VerificationState } from "./schemas";
 
 type Snapshot = {
@@ -12,6 +16,12 @@ type Snapshot = {
 };
 
 type Subscription = { unlisten: () => Promise<void> };
+type CloseReason =
+  | "client_abort"
+  | "terminal"
+  | "idle"
+  | "hydration_error"
+  | "stream_write_error";
 
 class SessionEmailStream {
   private last = -1;
@@ -25,6 +35,8 @@ class SessionEmailStream {
   private reconcileTimer: ReturnType<typeof setInterval> | null = null;
   private reconciling = false;
   private readonly encoder = new TextEncoder();
+  private readonly span: Span;
+  private readonly spanContext: Context;
 
   constructor(
     private readonly sessionId: string,
@@ -33,6 +45,8 @@ class SessionEmailStream {
     private readonly onClose: () => void,
   ) {
     this.sessionKey = emailEventKey(sessionId);
+    this.span = tracer.startSpan("email.stream");
+    this.spanContext = trace.setSpan(context.active(), this.span);
   }
 
   async start(): Promise<void> {
@@ -40,32 +54,49 @@ class SessionEmailStream {
       this.close();
       return;
     }
-    this.signal.addEventListener("abort", this.close, { once: true });
-    this.subscription = await listenEmailEvent(
-      EMAIL_STATUS_CHANNEL,
-      this.onNotify,
-      this.sessionKey,
-    );
-    if (this.closed) {
-      void this.subscription.unlisten();
-      return;
+    this.signal.addEventListener("abort", this.onAbort, { once: true });
+    if (config.EMAIL_EVENTS_PG_NOTIFY) {
+      this.subscription = await listenEmailEvent(
+        EMAIL_STATUS_CHANNEL,
+        this.onNotify,
+        this.sessionKey,
+      );
+      if (this.closed) {
+        void this.subscription.unlisten();
+        return;
+      }
     }
     this.heartbeat = setInterval(() => this.enqueue(": ping\n\n"), 25_000);
 
     let snapshot: Awaited<ReturnType<typeof EmailDelivery.latestForSession>>;
     try {
-      snapshot = await EmailDelivery.latestForSession(db, this.sessionId);
+      snapshot = await withOperationSpan(
+        "email.stream.initial_snapshot",
+        async () => {
+          const result = await EmailDelivery.latestForSession(
+            appDb,
+            this.sessionId,
+          );
+          trace.getActiveSpan()?.setAttributes({
+            "email.stream.outcome": result ? "success" : "empty",
+            ...(result ? { "email.id": result.id } : {}),
+          });
+          return result;
+        },
+        this.spanContext,
+      );
     } catch (err) {
       logFailure(err);
-      this.close();
+      this.close("hydration_error");
       return;
     }
     if (!snapshot) {
       this.write({ state: "idle", verificationState: "idle" });
-      this.close();
+      this.close("idle");
       return;
     }
     this.tracked = snapshot.id;
+    this.span.setAttribute("email.id", snapshot.id);
     this.push(snapshot.state, snapshot.verificationState, snapshot.address);
     const pending = this.pending;
     this.pending = [];
@@ -86,10 +117,28 @@ class SessionEmailStream {
     this.reconciling = true;
     const tracked = this.tracked;
     try {
-      const snapshot = await EmailDelivery.latestForSession(db, this.sessionId);
-      if (snapshot?.id === tracked) {
-        this.push(snapshot.state, snapshot.verificationState, snapshot.address);
-      }
+      await withOperationSpan(
+        "email.stream.reconcile",
+        async () => {
+          const snapshot = await EmailDelivery.latestForSession(
+            appDb,
+            this.sessionId,
+          );
+          trace.getActiveSpan()?.setAttributes({
+            "email.id": tracked,
+            "email.stream.outcome":
+              snapshot?.id === tracked ? "success" : "not_current",
+          });
+          if (snapshot?.id === tracked) {
+            this.push(
+              snapshot.state,
+              snapshot.verificationState,
+              snapshot.address,
+            );
+          }
+        },
+        this.spanContext,
+      );
     } catch (err) {
       logFailure(err);
     } finally {
@@ -104,7 +153,7 @@ class SessionEmailStream {
     try {
       this.controller.enqueue(this.encoder.encode(chunk));
     } catch {
-      this.close();
+      this.close("stream_write_error");
     }
   }
 
@@ -124,7 +173,7 @@ class SessionEmailStream {
     this.verificationState = verificationState;
     this.write({ state, verificationState, address });
     if (TERMINAL.has(state)) {
-      this.close();
+      this.close("terminal");
     }
   }
 
@@ -152,22 +201,26 @@ class SessionEmailStream {
     } catch {}
   };
 
-  readonly close = (): void => {
+  private readonly onAbort = (): void => this.close("client_abort");
+
+  readonly close = (reason: CloseReason = "client_abort"): void => {
     if (this.closed) {
       return;
     }
     this.closed = true;
+    this.span.setAttribute("email.stream.close_reason", reason);
     if (this.heartbeat) {
       clearInterval(this.heartbeat);
     }
     if (this.reconcileTimer) {
       clearInterval(this.reconcileTimer);
     }
-    this.signal.removeEventListener("abort", this.close);
+    this.signal.removeEventListener("abort", this.onAbort);
     try {
       this.controller.close();
     } catch {}
     void this.subscription?.unlisten();
+    this.span.end();
     this.onClose();
   };
 }

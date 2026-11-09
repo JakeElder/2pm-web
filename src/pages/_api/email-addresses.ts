@@ -2,7 +2,7 @@ import { Value } from "@sinclair/typebox/value";
 import { parse } from "hono/utils/cookie";
 
 import { CapProtection } from "../../lib/cap-protection";
-import { db } from "../../lib/db";
+import { appDb } from "../../lib/db";
 import { EmailProtection } from "../../lib/email-protection";
 import { withServerBoundary } from "../../lib/failure";
 import { Logger } from "../../lib/log";
@@ -40,11 +40,11 @@ export const POST = async (req: Request) => {
       const { id: sessionId, locale } =
         getRequestSession() ??
         (await Session.ensure(
-          db,
+          appDb,
           parse(req.headers.get("cookie") ?? "")[Session.COOKIE],
         ));
       const { emailId } = await Verification.requestCode(
-        db,
+        appDb,
         sessionId,
         body.email,
         locale,

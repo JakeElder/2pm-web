@@ -15,7 +15,7 @@ mock.module("../src/lib/config", () => ({
 
 let updatedLocales: string[];
 mock.module("../src/lib/db", () => ({
-  db: {
+  appDb: {
     update: () => ({
       set: (values: { locale: string }) => ({
         where: () => {

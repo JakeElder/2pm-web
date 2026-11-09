@@ -1,5 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 
+import { config } from "./config";
 import type { Db } from "./db";
 import {
   emailAddresses,
@@ -15,7 +16,7 @@ import { VERIFICATION_MAX_ATTEMPTS, type VerificationState } from "./schemas";
 export const EMAIL_STATUS_CHANNEL = "email_status";
 
 export class EmailDelivery {
-    static async recordEvent(
+  static async recordEvent(
     db: Db,
     id: string,
     state: EmailState,
@@ -59,11 +60,15 @@ export class EmailDelivery {
               WHERE existing.state IN (${terminalStates})
             )
         ), notification AS (
-          SELECT pg_notify(${EMAIL_STATUS_CHANNEL}::text, json_build_object(
-            'sessionId', transition.session_id,
-            'emailId', ${id}::text,
-            'state', ${state}::text
-          )::text) FROM transition
+          SELECT CASE WHEN ${state} IN (${terminalStates})
+            AND ${config.EMAIL_EVENTS_PG_NOTIFY}
+            THEN pg_notify(${EMAIL_STATUS_CHANNEL}::text, json_build_object(
+              'sessionId', transition.session_id,
+              'emailId', ${id}::text,
+              'state', ${state}::text
+            )::text)
+            ELSE NULL
+          END FROM transition
         )
         SELECT CASE
           WHEN EXISTS (SELECT 1 FROM transition)
@@ -78,7 +83,7 @@ export class EmailDelivery {
     }
   }
 
-    static async latestForSession(
+  static async latestForSession(
     db: Db,
     sessionId: string,
   ): Promise<{

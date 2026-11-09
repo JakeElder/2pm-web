@@ -44,7 +44,7 @@ mock.module("../src/lib/email-protection", () => ({
     }
   },
 }));
-mock.module("../src/lib/db", () => ({ db: null }));
+mock.module("../src/lib/db", () => ({ appDb: null }));
 mock.module("../src/lib/log", () => ({ Logger }));
 mock.module("../src/lib/session", () => ({
   Session: class {

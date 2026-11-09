@@ -1,4 +1,5 @@
 import {
+  type Context,
   context,
   propagation,
   SpanKind,
@@ -12,8 +13,9 @@ export const tracer: Tracer = trace.getTracer("2pm-web");
 export const withOperationSpan = <T>(
   name: string,
   work: () => Promise<T>,
+  parentContext: Context = context.active(),
 ): Promise<T> =>
-  tracer.startActiveSpan(name, { kind: SpanKind.INTERNAL }, async (span) => {
+  tracer.startActiveSpan(name, { kind: SpanKind.INTERNAL }, parentContext, async (span) => {
     try {
       return await work();
     } catch (err) {

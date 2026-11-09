@@ -4,6 +4,9 @@ type ConfigKey = keyof typeof SPEC;
 
 const BASE = {
   ABUSE_PROTECTION_LOG_LEVEL: "none",
+  APP_POOL_CONNECTION_TIMEOUT_MS: 5_000,
+  APP_POOL_IDLE_TIMEOUT_MS: 10_000,
+  APP_POOL_MAX: 5,
   ARCJET_ENV: "production",
   ARCJET_KEY: "ajkey_test",
   ARCJET_MODE: "LIVE",
@@ -14,6 +17,7 @@ const BASE = {
   COOKIE_SECURE: true,
   COUNTER_POLL_INTERVAL: 1000,
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test-token",
+  EMAIL_EVENTS_PG_NOTIFY: true,
   EMAIL_EVENTS_PORT: 8081,
   LOG_LEVEL: "info",
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
@@ -28,9 +32,6 @@ const BASE = {
   OTEL_SERVICE_NAME: "2pm-web",
   PGP_CLEARSIGN_PRIVATE_KEY_B64: Buffer.from("test-key").toString("base64"),
   PG_DSN: "postgres://test:test@localhost:5432/test",
-  PG_POOL_CONNECTION_TIMEOUT_MS: 0,
-  PG_POOL_IDLE_TIMEOUT_MS: 10_000,
-  PG_POOL_MAX: 10,
   PORT: 3000,
   RUNTIME_CONFIG_BACKEND: "file",
   RUNTIME_CONFIG_FILE: "./runtime.config.json",

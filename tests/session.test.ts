@@ -23,7 +23,7 @@ mock.module("../src/lib/config", () => ({
   config: configWith({ COOKIE_SECURE: true, LOG_LEVEL: "info" }),
 }));
 mock.module("../src/lib/db", () => ({
-  db: {
+  appDb: {
     select: () => ({
       from: () => ({
         where: () =>
@@ -48,7 +48,7 @@ mock.module("../src/lib/db", () => ({
   },
 }));
 
-const { db } = await import("../src/lib/db");
+const { appDb } = await import("../src/lib/db");
 const { default: sessionMiddleware } =
   await import("../src/middleware/03-session");
 
@@ -127,11 +127,11 @@ describe("Session.getLocale", () => {
 
   test("returns the durable session locale", async () => {
     selectResult = [{ locale: "th" }];
-    expect(await Session.getLocale(db, VALID_ID)).toBe("th");
+    expect(await Session.getLocale(appDb, VALID_ID)).toBe("th");
   });
 
   test("falls back to English when the session is missing", async () => {
-    expect(await Session.getLocale(db, VALID_ID)).toBe("en");
+    expect(await Session.getLocale(appDb, VALID_ID)).toBe("en");
   });
 });
 
@@ -146,7 +146,7 @@ describe("Session.ensure", () => {
     selectResult = [
       { id: VALID_ID, expiresAt: new Date(Date.now() + 60_000), locale: "th" },
     ];
-    expect(await Session.ensure(db, VALID_ID)).toEqual({
+    expect(await Session.ensure(appDb, VALID_ID)).toEqual({
       id: VALID_ID,
       locale: "th",
     });
@@ -154,11 +154,11 @@ describe("Session.ensure", () => {
   });
 
   test("inserted sessions use the initial locale, else the default", async () => {
-    expect(await Session.ensure(db, undefined, "th")).toEqual({
+    expect(await Session.ensure(appDb, undefined, "th")).toEqual({
       id: MINTED_ID,
       locale: "th",
     });
-    expect(await Session.ensure(db, VALID_ID)).toEqual({
+    expect(await Session.ensure(appDb, VALID_ID)).toEqual({
       id: VALID_ID,
       locale: "en",
     });

@@ -55,7 +55,7 @@ beforeEach(() => {
 });
 
 describe("EmailDelivery.recordEvent", () => {
-  test("applies a forward transition and notifies in one statement", async () => {
+  test("applies sent without publishing an intermediate notification", async () => {
     const at = new Date("2026-10-25T12:00:00Z");
     expect(
       await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", at),
@@ -64,9 +64,9 @@ describe("EmailDelivery.recordEvent", () => {
     const query = statementQuery();
     expect(statements).toHaveLength(1);
     expect(query.sql).toContain("UPDATE emails");
-    expect(query.sql).toContain("pg_notify");
-    expect(query.sql).toMatch(/pg_notify\(\$\d+::text, json_build_object\(/);
-    expect(query.sql).toMatch(/\)::text\) FROM transition/);
+    expect(query.sql).toMatch(/CASE WHEN \$\d+ IN \([^)]+\)\s+AND \$\d+\s+THEN pg_notify\(/);
+    expect(query.sql).toContain("ELSE NULL");
+    expect(query.sql).toContain("FROM transition");
     expect(query.sql).toMatch(/'emailId', \$\d+::text/);
     expect(query.sql).toMatch(/'state', \$\d+::text/);
     expect(query.sql).toContain("FROM notification");

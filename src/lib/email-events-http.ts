@@ -2,7 +2,7 @@ import { Value } from "@sinclair/typebox/value";
 import { validate as isUuid } from "uuid";
 
 import { config } from "./config";
-import { db } from "./db";
+import { appDb } from "./db";
 import { EmailDelivery } from "./email-delivery";
 import { withServerBoundary } from "./failure";
 import { Logger } from "./log";
@@ -29,7 +29,7 @@ export const receiveEmailEvent = async (req: Request) =>
       return new Response("bad request", { status: 400 });
     }
     const state = body.event === "sent" ? "delivered" : "failed";
-    const result = await EmailDelivery.recordEvent(db, id, state, at);
+    const result = await EmailDelivery.recordEvent(appDb, id, state, at);
     if (result === "unknown") {
       Logger.event("email.delivery.rejected", {
         tag: body.tag,

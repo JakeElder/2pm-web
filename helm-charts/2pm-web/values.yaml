@@ -15,7 +15,9 @@ secretEnv:
   - SU_AUTH_TOKEN
 
 env:
-  - name: PG_POOL_MAX
+  - name: EMAIL_EVENTS_PG_NOTIFY
+    value: "false"
+  - name: APP_POOL_MAX
     value: "5"
   - name: TELLER_URL
     value: "http://teller-svc.teller.svc.cluster.local"

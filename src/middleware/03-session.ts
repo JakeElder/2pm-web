@@ -11,7 +11,7 @@ import type { LanguageVariables } from "hono/language";
 
 import { config } from "../lib/config";
 import { Counter } from "../lib/counter";
-import { db } from "../lib/db";
+import { appDb } from "../lib/db";
 import { withE2EBaggage } from "../lib/e2e-baggage";
 import { withFailureBoundary } from "../lib/failure";
 import { detectLocale } from "../lib/i18n/detector";
@@ -55,13 +55,13 @@ const session: MiddlewareHandler<{
       `${c.req.method} ${route}`,
       async (span) => {
         const session = await Session.ensure(
-          db,
+          appDb,
           presented,
           c.get("language") as Locale,
         );
         c.set("sessionId", session.id);
         if (c.req.method === "GET" && c.req.path === "/") {
-          void Counter.increment(db);
+          void Counter.increment(appDb);
         }
         await runWithSession(session, next);
         span.setAttribute("http.response.status_code", c.res.status);

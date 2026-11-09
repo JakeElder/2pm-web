@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-import { db } from "../../lib/db";
+import { appDb } from "../../lib/db";
 import { EmailDelivery } from "../../lib/email-delivery";
 import { getRequestSessionId } from "../../lib/session-request";
 import { EmailCollector as ClientEmailCollector } from "../client/EmailCollector";
@@ -12,7 +12,7 @@ export const EmailCollector = async (props: EmailCollectorProps) => {
   const sessionId = getRequestSessionId();
 
   const initialEmail = sessionId
-    ? await EmailDelivery.latestForSession(db, sessionId)
+    ? await EmailDelivery.latestForSession(appDb, sessionId)
     : null;
 
   const initialState: ClientEmailCollectorProps["initialState"] =
