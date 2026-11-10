@@ -157,7 +157,11 @@ const FullGetInvolved = () => (
     </GetInvolved.Section>
     <GetInvolved.Donate
       btcAddress={BTC_ADDRESS}
+      requesting={false}
+      showQr={false}
       showClaim
+      onRequest={() => {}}
+      onToggleQr={() => {}}
       onToggleClaim={() => {}}
     />
     <RxClaimView claim={CLAIM} />
