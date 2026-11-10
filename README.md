@@ -172,7 +172,7 @@ after the commit. SSE subscribes before its snapshot and buffers notifications
 during hydration. The stream boundary routes with an
 HMAC of the session ID rather than the bearer ID itself. Streams deduplicate by
 rank, close on terminal states, and reconcile against PostgreSQL on a slow
-jittered timer (`EMAIL_EVENTS_RECONCILE_INTERVAL_MS`, target 60s),
+jittered timer (`EMAIL_EVENTS_RECONCILE_INTERVAL_MS`, target 20s),
 and heartbeat while idle. Each session may hold three streams per process; more
 receive 429. The submission response
 waits at least one second without delaying the producer-accepted transition;
@@ -271,7 +271,7 @@ Optional, with defaults:
 | `APP_POOL_MAX`                   | `5`                           |
 | `APP_POOL_CONNECTION_TIMEOUT_MS` | `5000`                        |
 | `APP_POOL_IDLE_TIMEOUT_MS`       | `10000`                       |
-| `EMAIL_EVENTS_RECONCILE_INTERVAL_MS` | `60000`                   |
+| `EMAIL_EVENTS_RECONCILE_INTERVAL_MS` | `20000`                   |
 | `RUNTIME_CONFIG_BACKEND`        | `file`                        |
 | `RUNTIME_CONFIG_FILE`           | `./runtime.config.json`       |
 | `RUNTIME_CONFIG_VALKEY_DSN`     | empty                         |
