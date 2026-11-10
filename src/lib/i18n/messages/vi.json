@@ -1,0 +1,11 @@
+{
+  "submit": "Gửi",
+  "sent": "đã gửi",
+  "delivered": "đã chuyển tới",
+  "verified": "đã xác minh",
+  "invalidEmail": "Nhập địa chỉ email hợp lệ.",
+  "invalidCode": "Nhập mã gồm 6 chữ số.",
+  "sendFailed": "Không thể gửi mã của bạn. Vui lòng thử lại.",
+  "deliveryFailed": "Không thể chuyển mã tới email của bạn. Vui lòng yêu cầu mã mới.",
+  "verificationFailed": "Không thể xác minh mã của bạn. Vui lòng thử lại."
+}

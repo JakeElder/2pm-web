@@ -1,13 +1,17 @@
 .container {
   overflow: hidden;
   width: 100%;
+  min-height: 520px;
   margin-top: 16px;
-  border-radius: 8px;
+  border-radius: 4px;
+  backdrop-filter: blur(24px) saturate(120%);
+  -webkit-backdrop-filter: blur(24px) saturate(120%);
 }
 
 .title {
   box-sizing: border-box;
   width: 100%;
+  height: 64px;
   margin: 0;
   padding: 20px 26px;
   background: var(--subtext0);
@@ -15,7 +19,7 @@
   font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.03em;
-  line-height: 1.2;
+  line-height: 24px;
 }
 
 .slashes {
@@ -30,6 +34,7 @@
 
 .sections {
   --section-gap: 24px;
+  min-height: 456px;
   padding: var(--section-gap) 0 0;
 }
 
@@ -48,7 +53,8 @@
 .section + .section {
   margin-top: var(--section-gap);
   padding-top: var(--section-gap);
-  border-top: 1px solid var(--crust);
+  border-top: 0;
+  box-shadow: inset 0 1px var(--crust);
 }
 
 .section-title {
@@ -57,7 +63,7 @@
   justify-content: space-between;
   gap: 12px;
   margin: 0;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   color: var(--subtext0);
   /* text-decoration: underline; */
   /* text-decoration-thickness: 1px; */
@@ -67,7 +73,7 @@
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1.4;
+  line-height: 24px;
 }
 
 .section-slashes {
@@ -95,10 +101,10 @@
 }
 
 .section-copy {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--subtext0);
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 24px;
 }
 
 .szection-copy em {
@@ -221,9 +227,6 @@
 .counter-number {
   position: relative;
   overflow: hidden;
-  /* One reel row spans this box's full clip height (the 4px vertical
-     padding included). Keep in sync with COUNTER_REEL_ROW_HEIGHT in
-     GetInvolvedSection.tsx. */
   --counter-digit-row: 36px;
   color: var(--base);
   text-shadow: 2px 2px 1px var(--text);
@@ -243,9 +246,6 @@
   font-size: 19px;
   position: relative;
   top: 4px;
-  /* The spawn transition grows this slot from zero width: min-width lets
-     max-width shrink below the glyph, and centered text reveals the glyph
-     from its middle as the slot widens. */
   min-width: 0;
   overflow: hidden;
   text-align: center;
@@ -267,6 +267,7 @@
   align-items: center;
   align-self: flex-start;
   margin-top: 8px;
+  line-height: 12px;
 }
 
 .btc-actions .link-separator {
@@ -311,7 +312,7 @@
 
 @media (max-width: 640px) {
   .title {
-    padding: 16px 18px;
+    padding: 20px 18px;
   }
 
   .sections {

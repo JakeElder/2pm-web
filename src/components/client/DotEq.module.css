@@ -1,29 +1,17 @@
 .root {
   display: flex;
   align-items: center;
+  transform: translateY(2px);
 }
 
 .player {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.play {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--overlay0);
+  color: inherit;
   cursor: pointer;
-}
-
-.play svg {
-  width: 16px;
-  height: 16px;
 }
 
 .column {

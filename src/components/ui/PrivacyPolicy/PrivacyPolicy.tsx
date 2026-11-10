@@ -45,39 +45,9 @@ export const PrivacyPolicy = () => {
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
           <span>
-            bla bla bla. let's get our data away from private equity nonces
+            bla bla bla. let's get our data away from private equity psychopaths
           </span>
         </li>
-        <li>---</li>
-        <li>
-          <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>
-            counter social platforms are supposed to help connect with familes
-            and friends, not funnel data in to big corporations and align people
-          </span>
-        </li>
-        <li>
-          <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>
-            anyone else tied of being bullied in to serfdom by big corp / gov.
-            they need to start acting right and remember who they work for
-          </span>
-        </li>
-        <li>
-          <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>play 2pm</span>
-        </li>
-        <li>
-          <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>to the people that make humanity human</span>
-        </li>
-        {/* <li>
-          <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>
-            I think you should have the right to privacy and know what algos
-            are doing to you
-          </span>
-        </li> */}
       </ul>
     </StatementSection>
   );

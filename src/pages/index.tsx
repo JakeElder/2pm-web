@@ -2,9 +2,9 @@ import { Suspense } from "react";
 
 import { DotEq } from "../components/client/DotEq";
 import { EmailCollector as ClientEmailCollector } from "../components/client/EmailCollector";
+import { LocaleSelector } from "../components/client/LocaleSelector";
 import { EmailCollector } from "../components/server/EmailCollector";
 import { GetInvolved } from "../components/server/GetInvolved";
-import { LocaleSwitcher } from "../components/server/LocaleSwitcher";
 import { RuntimeConfig } from "../components/server/RuntimeConfig";
 import { Body } from "../components/ui/Body";
 import { Footer } from "../components/ui/Footer";
@@ -28,7 +28,7 @@ export default function HomePage() {
     <Layout>
       <Header>
         <SvgLogo />
-        <DotEq />
+        <DotEq enabled={false} />
       </Header>
       <Body>
         <RuntimeConfig />
@@ -58,7 +58,7 @@ export default function HomePage() {
       </Body>
       <Footer>
         <SvgLogo small />
-        <LocaleSwitcher />
+        <LocaleSelector locale={locale} />
       </Footer>
     </Layout>
   );

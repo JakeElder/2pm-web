@@ -1,7 +1,6 @@
 "use client";
 
 import { MPEGDecoderWebWorker } from "mpg123-decoder";
-import { Volume3, VolumeX } from "pixelarticons/react";
 import { useEffect, useRef, useState } from "react";
 
 import { PCMRingBuffer } from "../../lib/pcm-ring-buffer";
@@ -23,9 +22,9 @@ type DotGridProps = {
 export const DotGrid = ({
   levels,
   columns = levels.length,
-  rows = 15,
+  rows = 11,
   dotSize = 3,
-  gap = 1,
+  gap = 3,
 }: DotGridProps) => {
   return (
     <div className={css["root"]} style={{ gap }} aria-hidden="true">
@@ -42,6 +41,7 @@ export const DotGrid = ({
                 <span
                   className={css["dot"]}
                   data-active={active || undefined}
+                  data-dot-eq-dot
                   style={{ width: dotSize, height: dotSize }}
                   key={row}
                 />
@@ -103,7 +103,7 @@ const FRAME_INTERVAL_MS = 1000 / 30;
 
 export const DotEq = ({
   columns = 24,
-  rows = 15,
+  rows = 11,
   streamUrl = "/api/stream",
   enabled = true,
 }: {
@@ -433,21 +433,14 @@ export const DotEq = ({
   }, [columns, enabled, streamUrl]);
 
   return (
-    <div className={css["player"]}>
-      <button
-        className={css["play"]}
-        type="button"
-        aria-label={playing ? "Mute music" : "Unmute music"}
-        aria-pressed={playing}
-        onClick={() => toggleMusic.current()}
-      >
-        {playing ? (
-          <Volume3 aria-hidden="true" />
-        ) : (
-          <VolumeX aria-hidden="true" />
-        )}
-      </button>
+    <button
+      className={css["player"]}
+      type="button"
+      aria-label={playing ? "Mute music" : "Unmute music"}
+      aria-pressed={playing}
+      onClick={() => toggleMusic.current()}
+    >
       <DotGrid levels={levels} columns={columns} rows={rows} />
-    </div>
+    </button>
   );
 };

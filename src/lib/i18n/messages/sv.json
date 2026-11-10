@@ -1,0 +1,11 @@
+{
+  "submit": "Skicka",
+  "sent": "skickat",
+  "delivered": "levererat",
+  "verified": "verifierat",
+  "invalidEmail": "Ange en giltig e-postadress.",
+  "invalidCode": "Ange den 6-siffriga koden.",
+  "sendFailed": "Din kod kunde inte skickas. Försök igen.",
+  "deliveryFailed": "Din kod kunde inte levereras. Begär en ny kod.",
+  "verificationFailed": "Din kod kunde inte verifieras. Försök igen."
+}

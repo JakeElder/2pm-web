@@ -1,0 +1,11 @@
+{
+  "submit": "Send",
+  "sent": "sendt",
+  "delivered": "leveret",
+  "verified": "bekræftet",
+  "invalidEmail": "Indtast en gyldig e-mailadresse.",
+  "invalidCode": "Indtast den 6-cifrede kode.",
+  "sendFailed": "Din kode kunne ikke sendes. Prøv igen.",
+  "deliveryFailed": "Din kode kunne ikke leveres. Anmod om en ny kode.",
+  "verificationFailed": "Din kode kunne ikke bekræftes. Prøv igen."
+}

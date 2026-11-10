@@ -10,8 +10,8 @@ test("detects Thai from the browser without persisting a locale cookie", async (
     await page.goto("/");
 
     await expect(page.getByTestId("email-submit")).toHaveText("ส่ง");
-    await expect(page.getByTestId("locale-switch")).toHaveText(
-      "Switch to English",
+    await expect(page.getByTestId("language-selector")).toHaveText(
+      "language: th",
     );
     const cookies = await context.cookies();
     expect(
@@ -27,15 +27,16 @@ test("switches through a clean redirect and persists the explicit choice", async
 }) => {
   await page.goto("/");
   await expect(page.getByTestId("email-submit")).toHaveText("Submit");
-  await expect(page.getByTestId("locale-switch")).toHaveText(
-    "เปลี่ยนเป็นภาษาไทย",
+  await expect(page.getByTestId("language-selector")).toHaveText(
+    "language: en",
   );
 
-  await page.getByTestId("locale-switch").click();
+  await page.getByTestId("language-selector").click();
+  await page.getByRole("option", { name: "Thai" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("email-submit")).toHaveText("ส่ง");
-  await expect(page.getByTestId("locale-switch")).toHaveText(
-    "Switch to English",
+  await expect(page.getByTestId("language-selector")).toHaveText(
+    "language: th",
   );
   const cookies = await page.context().cookies();
   expect(cookies.find((cookie) => cookie.name === "2pm_locale")?.value).toBe(
@@ -45,11 +46,32 @@ test("switches through a clean redirect and persists the explicit choice", async
   await page.reload();
   await expect(page.getByTestId("email-submit")).toHaveText("ส่ง");
 
-  await page.getByTestId("locale-switch").click();
+  await page.getByTestId("language-selector").click();
+  await page.getByRole("option", { name: "English" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("email-submit")).toHaveText("Submit");
-  await expect(page.getByTestId("locale-switch")).toHaveText(
-    "เปลี่ยนเป็นภาษาไทย",
+  await expect(page.getByTestId("language-selector")).toHaveText(
+    "language: en",
+  );
+});
+
+test("selects French and Japanese from the language popover", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  await page.getByTestId("language-selector").click();
+  await page.getByRole("option", { name: "French" }).click();
+  await expect(page.getByTestId("email-submit")).toHaveText("Envoyer");
+  await expect(page.getByTestId("language-selector")).toHaveText(
+    "language: fr",
+  );
+
+  await page.getByTestId("language-selector").click();
+  await page.getByRole("option", { name: "Japanese" }).click();
+  await expect(page.getByTestId("email-submit")).toHaveText("送信");
+  await expect(page.getByTestId("language-selector")).toHaveText(
+    "language: ja",
   );
 });
 

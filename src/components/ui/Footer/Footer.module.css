@@ -6,19 +6,11 @@
   justify-content: space-between;
   width: 100%;
   max-width: 1180px;
+  min-height: 64px;
   margin: 0 auto;
   padding: 24px 40px;
   color: var(--subtext0);
   font-size: 11px;
-}
-
-.root::before {
-  position: absolute;
-  top: 0;
-  left: calc(50% - 50vw);
-  width: 100vw;
-  border-top: 1px solid var(--header-footer-border);
-  content: "";
 }
 
 @media (max-width: 640px) {

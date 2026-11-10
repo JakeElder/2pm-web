@@ -1,0 +1,11 @@
+{
+  "submit": "Verzenden",
+  "sent": "verzonden",
+  "delivered": "afgeleverd",
+  "verified": "geverifieerd",
+  "invalidEmail": "Voer een geldig e-mailadres in.",
+  "invalidCode": "Voer de 6-cijferige code in.",
+  "sendFailed": "Je code kon niet worden verzonden. Probeer het opnieuw.",
+  "deliveryFailed": "Je code kon niet worden afgeleverd. Vraag een nieuwe code aan.",
+  "verificationFailed": "Je code kon niet worden geverifieerd. Probeer het opnieuw."
+}

@@ -4,12 +4,12 @@
 }
 
 .title {
-  margin: 0 0 20px;
+  margin: 0 0 16px;
   color: var(--subtext0);
   font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.03em;
-  line-height: 1.2;
+  line-height: 32px;
 }
 
 .slashes {
@@ -46,9 +46,9 @@
   text-underline-offset: 6px;
   text-decoration-style: dotted;
   text-decoration-color: var(--surface0);
-  line-height: 1.8;
+  line-height: 24px;
 }
 
 .root li + li {
-  margin-top: 10px;
+  margin-top: 8px;
 }

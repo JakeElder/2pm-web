@@ -13,9 +13,9 @@ const meta: Meta<typeof DotGrid> = {
   args: {
     levels,
     columns: 24,
-    rows: 15,
+    rows: 11,
     dotSize: 3,
-    gap: 1,
+    gap: 3,
   },
   argTypes: {
     rows: { control: { type: "number", min: 1, max: 41, step: 2 } },

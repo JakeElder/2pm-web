@@ -59,13 +59,14 @@ export class Email {
     tag: string,
     locale: Locale = defaultLocale,
   ): Promise<void> {
+    const templateLocale = locale === "th" ? "th" : "en";
     const html = await render(templates["verification-code"], {
       code,
-      locale,
+      locale: templateLocale,
     });
     await Email.send({
       to,
-      subject: getSubject("verification-code", locale),
+      subject: getSubject("verification-code", templateLocale),
       html,
       tag,
     });

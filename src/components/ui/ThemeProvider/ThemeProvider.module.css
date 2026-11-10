@@ -1,4 +1,5 @@
 .root {
+  position: relative;
   min-height: 100dvh;
   background: var(--base);
   color: var(--text);
@@ -14,6 +15,10 @@
     sans-serif;
   font-size: 13px;
   font-weight: 400;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  --grid-row: 8px;
+  --header-height: calc(var(--grid-row) * 14);
   --header-footer-border: var(--surface0);
 }
 

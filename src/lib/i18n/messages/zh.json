@@ -1,0 +1,11 @@
+{
+  "submit": "发送",
+  "sent": "已发送",
+  "delivered": "已送达",
+  "verified": "已验证",
+  "invalidEmail": "请输入有效的电子邮箱地址。",
+  "invalidCode": "请输入 6 位验证码。",
+  "sendFailed": "验证码发送失败，请重试。",
+  "deliveryFailed": "验证码无法送达，请获取新验证码。",
+  "verificationFailed": "验证码验证失败，请重试。"
+}

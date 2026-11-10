@@ -1,0 +1,11 @@
+{
+  "submit": "Gönder",
+  "sent": "gönderildi",
+  "delivered": "teslim edildi",
+  "verified": "doğrulandı",
+  "invalidEmail": "Geçerli bir e-posta adresi girin.",
+  "invalidCode": "6 haneli kodu girin.",
+  "sendFailed": "Kodunuz gönderilemedi. Tekrar deneyin.",
+  "deliveryFailed": "Kodunuz teslim edilemedi. Yeni bir kod isteyin.",
+  "verificationFailed": "Kodunuz doğrulanamadı. Tekrar deneyin."
+}

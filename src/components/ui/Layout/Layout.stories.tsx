@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Body } from "../Body";
 import { Footer } from "../Footer";
 import { Header } from "../Header";
+import { LanguageSelector } from "../LanguageSelector";
 import { Layout } from "./Layout";
 
 const meta: Meta<typeof Layout> = {
@@ -18,6 +19,19 @@ export const Default: Story = {
       <Header>Header</Header>
       <Body>Body</Body>
       <Footer>Footer</Footer>
+    </Layout>
+  ),
+};
+
+export const WithLanguageSelector: Story = {
+  render: () => (
+    <Layout>
+      <Header>Header</Header>
+      <Body>Body</Body>
+      <Footer>
+        <span>2pm</span>
+        <LanguageSelector />
+      </Footer>
     </Layout>
   ),
 };

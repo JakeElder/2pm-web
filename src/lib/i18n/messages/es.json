@@ -1,0 +1,11 @@
+{
+  "submit": "Enviar",
+  "sent": "enviado",
+  "delivered": "entregado",
+  "verified": "verificado",
+  "invalidEmail": "Introduce una dirección de correo electrónico válida.",
+  "invalidCode": "Introduce el código de 6 dígitos.",
+  "sendFailed": "No se pudo enviar tu código. Inténtalo de nuevo.",
+  "deliveryFailed": "No se pudo entregar tu código. Solicita uno nuevo.",
+  "verificationFailed": "No se pudo verificar tu código. Inténtalo de nuevo."
+}

@@ -1,0 +1,11 @@
+{
+  "submit": "Hantar",
+  "sent": "dihantar",
+  "delivered": "diterima",
+  "verified": "disahkan",
+  "invalidEmail": "Masukkan alamat e-mel yang sah.",
+  "invalidCode": "Masukkan kod 6 digit.",
+  "sendFailed": "Kod anda tidak dapat dihantar. Cuba lagi.",
+  "deliveryFailed": "Kod anda tidak dapat disampaikan. Minta kod baharu.",
+  "verificationFailed": "Kod anda tidak dapat disahkan. Cuba lagi."
+}
