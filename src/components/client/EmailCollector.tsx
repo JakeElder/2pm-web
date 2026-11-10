@@ -62,6 +62,7 @@ export const EmailCollector = ({
   } = useForm<CodeFormValues>({
     defaultValues: { code: "" },
     resolver: typeboxResolver(VerifyEmail),
+    shouldFocusError: false,
   });
   const { field: emailField } = useController({
     name: "email",
