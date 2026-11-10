@@ -160,6 +160,12 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
     const codeInput = page.getByTestId("verification-code");
     const codeSubmit = page.getByTestId("verification-submit");
     const verificationStatus = page.getByTestId("verification-status");
+    await codeSubmit.click();
+    await expect(page.getByTestId("verification-error")).toBeVisible();
+    await page
+      .getByTestId("verification-error")
+      .getByRole("button", { name: "ok close" })
+      .click();
     const incorrect = code === "000000" ? "000001" : "000000";
     await codeInput.fill(incorrect);
     await codeSubmit.click();

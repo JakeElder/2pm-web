@@ -1,5 +1,6 @@
 "use client";
 
+import copyTextToClipboard from "copy-text-to-clipboard";
 import {
   ArrowUp,
   ArrowUpBox,
@@ -30,14 +31,12 @@ export const GetInvolved = ({
 
   useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
-  const copySiteUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(SITE_URL);
-      setUrlCopied(true);
+  const copySiteUrl = () => {
+    const copied = copyTextToClipboard(SITE_URL);
+    setUrlCopied(copied);
+    if (copied) {
       clearTimeout(copyTimeout.current);
       copyTimeout.current = setTimeout(() => setUrlCopied(false), 2000);
-    } catch {
-      setUrlCopied(false);
     }
   };
 
@@ -67,9 +66,8 @@ export const GetInvolved = ({
         <GetInvolvedView.Body>
           <GetInvolvedView.Counter value={counter} />
           <span>
-            <GetInvolvedView.InlineIcon icon={ArrowUp} />
-            this is the <em>"people that think big tech sucks"</em>{" "}
-            counter&trade;
+            this is the <em>people that think big tech sucks</em> counter
+            <em>&trade;</em>
             <GetInvolvedView.Separator />
             share a link to{" "}
             <GetInvolvedView.Link href={SITE_URL}>
@@ -92,8 +90,8 @@ export const GetInvolved = ({
           <GetInvolvedView.Icon icon={Star} small />
         </GetInvolvedView.Header>
         <GetInvolvedView.Body>
-          an <em>alpha</em> / <em>PoC</em> marketplace and media platform I
-          built are on{" "}
+          an <em>alpha</em> / <em>proof of concept</em> marketplace and media
+          platform I built are on{" "}
           <GetInvolvedView.Link
             target="_blank"
             href="https://github.com/JakeElder/2pm"

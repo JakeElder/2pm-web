@@ -44,6 +44,7 @@
     "@sinclair/typebox": "^0.34.52",
     "cap-widget": "0.1.58",
     "classnames": "^2.5.1",
+    "copy-text-to-clipboard": "^3.2.2",
     "diff": "^9.0.0",
     "drizzle-orm": "^1.0.0-rc.5",
     "envalid": "^8.2.0",

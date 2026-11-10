@@ -1,5 +1,6 @@
 "use client";
 
+import copyTextToClipboard from "copy-text-to-clipboard";
 import { Blocks, CheckDouble, Copy, ExternalLink } from "pixelarticons/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -32,17 +33,15 @@ export const RxClaimView = ({ claim }: { claim?: unknown }) => {
 
   useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
-  const copyClaim = async () => {
+  const copyClaim = () => {
     if (claim === undefined) {
       return;
     }
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
+    const didCopy = copyTextToClipboard(text);
+    setCopied(didCopy);
+    if (didCopy) {
       clearTimeout(copyTimeout.current);
       copyTimeout.current = setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
     }
   };
 

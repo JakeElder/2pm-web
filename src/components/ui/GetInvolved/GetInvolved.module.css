@@ -42,6 +42,10 @@
   padding: 0 26px;
 }
 
+.section em {
+  font-weight: bold;
+}
+
 .section:last-of-type {
   padding-bottom: var(--section-gap);
 }
@@ -81,6 +85,7 @@
 }
 
 .section-icon {
+  display: none;
   flex: none;
   width: 15px;
   height: 15px;
@@ -252,8 +257,9 @@
 }
 
 .btc-address {
-  padding: 3px 8px;
+  padding: 6px 8px;
   overflow-wrap: anywhere;
+  line-height: 1.4;
 }
 
 .btc-group {

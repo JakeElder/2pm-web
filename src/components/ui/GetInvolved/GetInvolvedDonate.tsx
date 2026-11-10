@@ -1,5 +1,6 @@
 "use client";
 
+import copyTextToClipboard from "copy-text-to-clipboard";
 import { Blocks, CheckDouble, Copy, Money } from "pixelarticons/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -25,17 +26,15 @@ export const Donate = ({
 
   useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
-  const copyBtcAddress = async () => {
+  const copyBtcAddress = () => {
     if (!btcAddress) {
       return;
     }
-    try {
-      await navigator.clipboard.writeText(btcAddress);
-      setCopied(true);
+    const didCopy = copyTextToClipboard(btcAddress);
+    setCopied(didCopy);
+    if (didCopy) {
       clearTimeout(copyTimeout.current);
       copyTimeout.current = setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
     }
   };
 
