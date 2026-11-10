@@ -16,6 +16,15 @@ mock.module("../src/lib/config", () => ({
 let updatedLocales: string[];
 mock.module("../src/lib/db", () => ({
   appDb: {
+    insert: () => ({
+      values: () => ({
+        onConflictDoNothing: () => Promise.resolve(),
+        returning: () => Promise.resolve([{ id: "test-session" }]),
+      }),
+    }),
+    select: () => ({
+      from: () => ({ where: () => Promise.resolve([]) }),
+    }),
     update: () => ({
       set: (values: { locale: string }) => ({
         where: () => {
@@ -129,6 +138,7 @@ describe("locale middleware", () => {
     expect(cookie).toContain("Secure");
     expect(cookie).toContain("Path=/");
     expect(cookie).toContain("Max-Age=31536000");
+    expect(cookie).toContain("2pm_session_id=test-session");
     expect(updatedLocales).toEqual(["th"]);
   });
 

@@ -8,6 +8,10 @@ import { LOCALE_COOKIE } from "../lib/i18n/detector";
 import { type Locale, locales } from "../lib/i18n/messages";
 import { runWithLocale } from "../lib/i18n/request";
 import { Session, type SessionVariables } from "../lib/session";
+import {
+  ensureRequestSession,
+  withSessionCookie,
+} from "../lib/session-endpoint";
 
 const LOCALE_QUERY = "lang";
 const LOCALE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
@@ -17,7 +21,11 @@ const locale: MiddlewareHandler<{
 }> = async (c, next) => {
   const selected = c.req.query(LOCALE_QUERY);
   if (locales.includes(selected as Locale)) {
-    await Session.setLocale(appDb, c.get("sessionId"), selected as Locale);
+    const session = await ensureRequestSession(
+      c.req.raw,
+      selected as Locale,
+    );
+    await Session.setLocale(appDb, session.id, selected as Locale);
     const url = new URL(c.req.url);
     url.searchParams.delete(LOCALE_QUERY);
     const redirect = c.redirect(`${url.pathname}${url.search}`, 303);
@@ -32,11 +40,14 @@ const locale: MiddlewareHandler<{
         maxAge: LOCALE_MAX_AGE_SECONDS,
       }),
     );
-    c.res = new Response(redirect.body, {
-      status: redirect.status,
-      statusText: redirect.statusText,
-      headers,
-    });
+    c.res = withSessionCookie(
+      new Response(redirect.body, {
+        status: redirect.status,
+        statusText: redirect.statusText,
+        headers,
+      }),
+      session.setCookie,
+    );
     return;
   }
 

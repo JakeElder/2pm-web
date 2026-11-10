@@ -7,7 +7,7 @@ import { databaseError } from "./errors";
 import { defaultLocale, type Locale } from "./i18n/messages";
 
 export type SessionRow = Row<typeof sessions>;
-export type SessionVariables = { sessionId: string };
+export type SessionVariables = { sessionId?: string };
 
 export type SessionDecision =
   | { kind: "mint" }

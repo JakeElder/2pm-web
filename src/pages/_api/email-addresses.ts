@@ -1,5 +1,4 @@
 import { Value } from "@sinclair/typebox/value";
-import { parse } from "hono/utils/cookie";
 
 import { CapProtection } from "../../lib/cap-protection";
 import { appDb } from "../../lib/db";
@@ -7,7 +6,10 @@ import { EmailProtection } from "../../lib/email-protection";
 import { withServerBoundary } from "../../lib/failure";
 import { Logger } from "../../lib/log";
 import { CreateEmail, CreateEmailRequest } from "../../lib/schemas";
-import { Session } from "../../lib/session";
+import {
+  ensureRequestSession,
+  withSessionCookie,
+} from "../../lib/session-endpoint";
 import { getRequestSession } from "../../lib/session-request";
 import { Verification } from "../../lib/verification";
 
@@ -16,7 +18,8 @@ export const POST = async (req: Request) => {
   if (!Value.Check(CreateEmail, body)) {
     return new Response("bad request", { status: 400 });
   }
-  return withServerBoundary(
+  let setCookie: string | undefined;
+  const response = await withServerBoundary(
     "email-addresses.request-code",
     req,
     async (span) => {
@@ -37,12 +40,12 @@ export const POST = async (req: Request) => {
       if (protectedResponse) {
         return protectedResponse;
       }
-      const { id: sessionId, locale } =
-        getRequestSession() ??
-        (await Session.ensure(
-          appDb,
-          parse(req.headers.get("cookie") ?? "")[Session.COOKIE],
-        ));
+      const session = await ensureRequestSession(
+        req,
+        getRequestSession()?.locale,
+      );
+      setCookie = session.setCookie;
+      const { id: sessionId, locale } = session;
       const { emailId } = await Verification.requestCode(
         appDb,
         sessionId,
@@ -54,4 +57,5 @@ export const POST = async (req: Request) => {
       return new Response(null, { status: 202 });
     },
   );
+  return withSessionCookie(response, setCookie);
 };

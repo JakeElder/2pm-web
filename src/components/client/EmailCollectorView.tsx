@@ -78,6 +78,7 @@ const EmailForm = ({
   verified,
   onSubmit,
   onErrorClose,
+  disabled = false,
 }: {
   state: CollectorState;
   field: FieldProps;
@@ -86,6 +87,7 @@ const EmailForm = ({
   verified: boolean;
   onSubmit: FormEventHandler<HTMLFormElement>;
   onErrorClose: () => void;
+  disabled?: boolean;
 }) => {
   const { t } = useTranslation();
   const errorKey = invalid
@@ -96,7 +98,8 @@ const EmailForm = ({
         ? "email-form.error.send-failed"
         : undefined;
   const sending = state === "submitted" || state === "sending";
-  const disabled = sending || state === "sent" || state === "delivered";
+  const formDisabled =
+    disabled || sending || state === "sent" || state === "delivered";
   const statusClass = [
     css["status"],
     (verified || state === "sent" || state === "delivered") && css["success"],
@@ -120,13 +123,13 @@ const EmailForm = ({
           aria-invalid={errorKey ? true : undefined}
           aria-describedby={errorKey ? "email-error" : undefined}
           data-testid="email-address"
-          disabled={disabled}
+          disabled={formDisabled}
         />
         <button
           className={css["button"]}
           type="submit"
           data-testid="email-submit"
-          disabled={disabled}
+          disabled={formDisabled}
         >
           {t("email-form.action.submit")}
         </button>
@@ -312,6 +315,7 @@ export type EmailCollectorViewProps = {
   onRequestCode: () => Promise<void>;
   onEmailErrorClose: () => void;
   onVerificationErrorClose: () => void;
+  disabled?: boolean;
 };
 
 export const EmailCollectorView = ({
@@ -329,6 +333,7 @@ export const EmailCollectorView = ({
   onRequestCode,
   onEmailErrorClose,
   onVerificationErrorClose,
+  disabled,
 }: EmailCollectorViewProps) => {
   return (
     <div
@@ -345,6 +350,7 @@ export const EmailCollectorView = ({
         verified={verificationState === "valid"}
         onSubmit={onSubmit}
         onErrorClose={onEmailErrorClose}
+        disabled={disabled}
       />
       {(state === "sent" || state === "delivered") && (
         <VerificationForm

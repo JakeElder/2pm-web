@@ -43,7 +43,7 @@ const BASE = {
   STREAM_URL: "http://stream-relay.test/stream",
   SU_AUTH_TOKEN: "su-test",
   TELLER_URL: "http://teller.test",
-  VALKEY_DSN: "valkey://2pm-web:test-password@2pm-web-valkey-svc.test:6379/0",
+  VALKEY_DSN: "valkey://2pm-web:test-password@x-2pm-web-valkey-svc.test:6379/0",
   WAKU_ALLOWED_HOSTS: "",
 } satisfies Record<ConfigKey, unknown>;
 

@@ -70,6 +70,12 @@ const fakeDb = {
         ],
       });
     },
+    insert: () => ({
+      values: () => ({
+        onConflictDoNothing: () => Promise.resolve(),
+        returning: () => Promise.resolve([{ id: SESSION_ID }]),
+      }),
+    }),
     select: () => ({
       from: (table: unknown) =>
         table === emails
@@ -306,6 +312,20 @@ describe("GET /api/email-events", () => {
         headers: { cookie: `2pm_session_id=${SESSION_ID}` },
       }),
     );
+
+  test("sets a durable session cookie before streaming", async () => {
+    const res = await GET(new Request("http://test/api/email-events"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("set-cookie")).toContain(
+      `2pm_session_id=${SESSION_ID}`,
+    );
+    expect(res.headers.get("content-type")).toBe("text/event-stream");
+    const reader = res.body!.getReader();
+    expect(new TextDecoder().decode((await reader.read()).value)).toBe(
+      'data: {"state":"idle","verificationState":"idle"}\n\n',
+    );
+    expect((await reader.read()).done).toBe(true);
+  });
 
   test("streams the snapshot and closes on a terminal state", async () => {
     snapshotRows = [

@@ -23,6 +23,7 @@ type CodeFormValues = { code: string };
 export const EmailCollector = ({
   initialState,
   capApiEndpoint,
+  disabled = false,
 }: {
   initialState: {
     state: CollectorState;
@@ -30,6 +31,7 @@ export const EmailCollector = ({
     verificationState: ClientVerificationState;
   };
   capApiEndpoint?: string;
+  disabled?: boolean;
 }) => {
   const [state, setState] = useState<CollectorState>(initialState.state);
   const [address, setAddress] = useState(initialState.address);
@@ -103,9 +105,12 @@ export const EmailCollector = ({
   }, [resetEmail, setEmailError]);
 
   useEffect(() => {
+    if (disabled) {
+      return;
+    }
     subscribe();
     return () => events.current?.close();
-  }, [subscribe]);
+  }, [disabled, subscribe]);
 
   const onSubmit = async (values: EmailFormValues) => {
     setAddress(values.email);
@@ -175,6 +180,7 @@ export const EmailCollector = ({
       onRequestCode={() => onSubmit({ email: address })}
       onEmailErrorClose={() => clearEmailErrors()}
       onVerificationErrorClose={() => clearCodeErrors()}
+      disabled={disabled}
     />
   );
 };

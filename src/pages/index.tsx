@@ -1,4 +1,7 @@
+import { Suspense } from "react";
+
 import { DotEq } from "../components/client/DotEq";
+import { EmailCollector as ClientEmailCollector } from "../components/client/EmailCollector";
 import { I18nProvider } from "../components/I18nProvider";
 import { EmailCollector } from "../components/server/EmailCollector";
 import { GetInvolved } from "../components/server/GetInvolved";
@@ -30,11 +33,24 @@ export default function HomePage() {
         <Body>
           <RuntimeConfig />
           <Hero />
-          <EmailCollector
-            capApiEndpoint={
-              config.CAP_SECRET ? config.CAP_API_ENDPOINT : undefined
+          <Suspense
+            fallback={
+              <ClientEmailCollector
+                disabled
+                initialState={{
+                  state: "idle",
+                  address: "",
+                  verificationState: "idle",
+                }}
+              />
             }
-          />
+          >
+            <EmailCollector
+              capApiEndpoint={
+                config.CAP_SECRET ? config.CAP_API_ENDPOINT : undefined
+              }
+            />
+          </Suspense>
           <GetInvolved />
           <PrivacyPolicy />
         </Body>

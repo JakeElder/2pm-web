@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { Locale } from "./i18n/messages";
 
-export type RequestSession = { id: string; locale: Locale };
+export type RequestSession = { id?: string; locale: Locale };
 
 const storage = new AsyncLocalStorage<RequestSession>();
 
