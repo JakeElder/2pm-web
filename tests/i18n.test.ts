@@ -4,8 +4,8 @@ import type { LanguageVariables } from "hono/language";
 
 import { detectLocale } from "../src/lib/i18n/detector";
 import { locales, messages } from "../src/lib/i18n/messages";
-import { getLocale } from "../src/lib/i18n/request";
 import { t } from "../src/lib/i18n/t";
+import { getLocale } from "../src/lib/i18n/request";
 import type { SessionVariables } from "../src/lib/session";
 import { configWith } from "./mocks/config";
 
@@ -106,8 +106,46 @@ describe("locale middleware", () => {
     }
   });
 
+  test("uses French and Japanese preferences", async () => {
+    for (const [header, locale] of [
+      ["fr-FR,fr;q=0.9", "fr"],
+      ["ja-JP,ja;q=0.9", "ja"],
+    ] as const) {
+      const res = await request("/probe", header);
+      expect(await res.json()).toMatchObject({ locale });
+    }
+  });
+
+  test("uses the additional supported locale preferences", async () => {
+    for (const locale of [
+      "ar",
+      "de",
+      "es",
+      "it",
+      "pt",
+      "nl",
+      "ko",
+      "zh",
+      "vi",
+      "id",
+      "ms",
+      "hi",
+      "bn",
+      "ru",
+      "tr",
+      "pl",
+      "sv",
+      "da",
+      "no",
+      "fi",
+    ]) {
+      const res = await request("/probe", locale);
+      expect(await res.json()).toMatchObject({ locale });
+    }
+  });
+
   test("falls back to English for an unsupported primary locale", async () => {
-    const res = await request("/probe", "hu-HU,hu;q=0.9");
+    const res = await request("/probe", "el-GR,el;q=0.9");
     expect(await res.json()).toMatchObject({ locale: "en" });
   });
 
@@ -153,7 +191,7 @@ describe("locale middleware", () => {
   });
 
   test("ignores an unsupported query selection", async () => {
-    const res = await request("/probe?lang=hu", "th");
+    const res = await request("/probe?lang=el", "th");
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ locale: "th" });
     expect(res.headers.get("set-cookie")).toBeNull();

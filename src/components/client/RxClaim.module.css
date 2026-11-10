@@ -1,5 +1,5 @@
 .claim-wrapper {
-  padding: 0 32px 20px;
+  padding: 0 26px 20px;
 }
 
 .claim-separator {
@@ -40,6 +40,7 @@
   align-items: center;
   justify-content: flex-start;
   margin-top: 8px;
+  line-height: 12px;
 }
 
 .claim-action-separator {

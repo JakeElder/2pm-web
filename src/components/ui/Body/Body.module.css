@@ -12,7 +12,7 @@
 
 @media (max-width: 640px) {
   .root {
-    gap: 18px;
+    gap: 24px;
     padding: 24px 18px;
   }
 }

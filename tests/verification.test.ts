@@ -195,6 +195,15 @@ describe("Verification.requestCode", () => {
     expect(body.subject).toBe(SUBJECTS.th);
   });
 
+  test("uses English email templates for French and Japanese", async () => {
+    for (const locale of ["fr", "ja"] as const) {
+      await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS, locale);
+      expect(rendered.at(-1)?.locale).toBe("en");
+      const body = JSON.parse(sends.at(-1)!.init.body as string);
+      expect(body.subject).toBe(SUBJECTS.en);
+    }
+  });
+
   test("marks the send failed and rethrows when the send fails", async () => {
     sendRes = () => new Response("boom", { status: 500 });
     const err = await Verification.requestCode(
