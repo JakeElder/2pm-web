@@ -75,6 +75,34 @@ test("selects French and Japanese from the language popover", async ({
   );
 });
 
+test("loads language flags and applies the modal backdrop", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByTestId("language-selector").click();
+
+  const dialog = page.getByRole("dialog", { name: "Choose a language" });
+  const flags = dialog.locator("img");
+  await expect(flags.first()).toBeVisible();
+  await expect
+    .poll(() =>
+      flags.evaluateAll((images) =>
+        images.every(
+          (image) =>
+            image instanceof HTMLImageElement &&
+            image.complete &&
+            image.naturalWidth > 0,
+        ),
+      ),
+    )
+    .toBe(true);
+  await expect
+    .poll(() =>
+      dialog.evaluate((element) => getComputedStyle(element).backdropFilter),
+    )
+    .toBe("blur(30px)");
+});
+
 test("renders sent, delivered, and verified states in Thai", async ({
   page,
 }) => {

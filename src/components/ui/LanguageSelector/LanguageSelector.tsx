@@ -1,6 +1,7 @@
 "use client";
 
 import { Combobox } from "@base-ui/react/combobox";
+import { Close } from "pixelarticons/react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useMemo, useRef, useState } from "react";
 
@@ -183,7 +184,7 @@ export const defaultLanguages: LanguageOption[] = [
     englishName: "Finnish",
     flag: "/flags/fi-finland.svg",
   },
-];
+].sort((a, b) => a.englishName.localeCompare(b.englishName));
 
 type LanguageSelectorProps = {
   languages?: LanguageOption[];
@@ -194,7 +195,7 @@ type LanguageSelectorProps = {
 
 export const LanguageSelector = ({
   languages = defaultLanguages,
-  defaultLanguage = languages[0]?.code,
+  defaultLanguage = "en",
   initialOpen = false,
   onSelect,
 }: LanguageSelectorProps) => {
@@ -325,15 +326,30 @@ export const LanguageSelector = ({
                   </button>
                 </div>
 
-                <Combobox.Input
-                  ref={searchRef}
-                  className={css["search"]}
-                  type="search"
-                  placeholder="Search countries"
-                  aria-label="Search countries"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
+                <div className={css["search-field"]}>
+                  <Combobox.Input
+                    ref={searchRef}
+                    className={css["search"]}
+                    type="search"
+                    placeholder="Search countries"
+                    aria-label="Search countries"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                  {query ? (
+                    <button
+                      className={css["search-clear"]}
+                      type="button"
+                      aria-label="Clear search"
+                      onClick={() => {
+                        setQuery("");
+                        searchRef.current?.focus();
+                      }}
+                    >
+                      <Close aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
 
                 <Combobox.Empty className={css["empty"]}>
                   No countries found.
