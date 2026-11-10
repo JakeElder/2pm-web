@@ -28,7 +28,7 @@ export default function HomePage() {
       <Layout>
         <Header>
           <SvgLogo />
-          <DotEq enabled={false} />
+          <DotEq />
         </Header>
         <Body>
           <RuntimeConfig />

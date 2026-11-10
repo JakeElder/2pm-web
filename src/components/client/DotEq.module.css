@@ -21,7 +21,7 @@
 
 .dot {
   flex: none;
-  background: var(--mantle);
+  background: transparent;
   border-radius: 50%;
 }
 

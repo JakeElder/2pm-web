@@ -102,6 +102,17 @@ const MAX_READ_AHEAD_SECONDS = 40;
 const AUDIO_BUFFER_SECONDS = 2;
 const FRAME_INTERVAL_MS = 1000 / 30;
 
+export const catchUpSentSample = (sentSample: number, playedSample: number) =>
+  Math.max(sentSample, Math.floor(playedSample));
+
+export const decodeShouldWait = (
+  hidden: boolean,
+  readAheadSamples: number,
+  sampleRate: number,
+) =>
+  hidden ||
+  (sampleRate > 0 && readAheadSamples > MAX_READ_AHEAD_SECONDS * sampleRate);
+
 export const DotEq = ({
   columns = 24,
   rows = 11,
@@ -183,6 +194,7 @@ export const DotEq = ({
       const playedSample =
         audio.startSample +
         Math.max(0, (context!.currentTime - audio.startTime) * sampleRate);
+      audio.sentSample = catchUpSentSample(audio.sentSample, playedSample);
       const sendUntil = playedSample + AUDIO_BUFFER_SECONDS * sampleRate;
       while (
         audio.sentSample < ring.writeIndex &&
@@ -238,13 +250,8 @@ export const DotEq = ({
       }
     };
 
-    const startMusic = async () => {
-      await audioInitialization;
-      if (!context || !output || !masterGain || disposed) {
-        return;
-      }
-      await context.resume();
-      if (disposed) {
+    const reanchorAudio = () => {
+      if (!context || !output) {
         return;
       }
       output.port.postMessage({ type: "clear" });
@@ -255,18 +262,39 @@ export const DotEq = ({
       };
       pumpAudio();
       output.port.postMessage({ type: "start", at: audio.startTime });
+    };
+
+    const startMusic = async () => {
+      await audioInitialization;
+      if (!context || !output || !masterGain || disposed) {
+        return;
+      }
+      await context.resume();
+      if (disposed) {
+        return;
+      }
+      reanchorAudio();
       masterGain.gain.cancelScheduledValues(context.currentTime);
       masterGain.gain.setValueAtTime(0, context.currentTime);
       masterGain.gain.linearRampToValueAtTime(1, context.currentTime + 0.01);
       playingRef = true;
       setPlaying(true);
+      scheduleRender();
     };
 
     const pauseMusic = async () => {
       if (!context || !masterGain) {
         return;
       }
-      masterGain.gain.cancelAndHoldAtTime(context.currentTime);
+      if (typeof masterGain.gain.cancelAndHoldAtTime === "function") {
+        masterGain.gain.cancelAndHoldAtTime(context.currentTime);
+      } else {
+        masterGain.gain.cancelScheduledValues(context.currentTime);
+        masterGain.gain.setValueAtTime(
+          masterGain.gain.value,
+          context.currentTime,
+        );
+      }
       masterGain.gain.linearRampToValueAtTime(0, context.currentTime + 0.02);
       await delay(25);
       if (disposed) {
@@ -310,7 +338,22 @@ export const DotEq = ({
       }
     };
 
+    const shouldRender = () =>
+      playingRef ||
+      visualSample < ring.writeIndex ||
+      publishedLit.some((lit) => lit > 0);
+
+    const scheduleRender = () => {
+      if (!disposed && animationFrame === 0 && shouldRender()) {
+        animationFrame = requestAnimationFrame(render);
+      }
+    };
+
     const render = (timestamp: number) => {
+      animationFrame = 0;
+      if (disposed) {
+        return;
+      }
       if (sampleRate > 0) {
         advanceTo(((timestamp - clockAnchorTime) / 1000) * sampleRate);
         pumpAudio();
@@ -336,7 +379,7 @@ export const DotEq = ({
           setLevels([...current]);
         }
       }
-      animationFrame = requestAnimationFrame(render);
+      scheduleRender();
     };
 
     const consume = ({
@@ -372,6 +415,7 @@ export const DotEq = ({
         mono[index] = sample / channelData.length;
       }
       ring.write(mono);
+      scheduleRender();
     };
 
     const run = async () => {
@@ -391,9 +435,11 @@ export const DotEq = ({
           const reader = response.body.getReader();
           while (!disposed) {
             if (
-              sampleRate > 0 &&
-              ring.writeIndex - visualSample >
-                MAX_READ_AHEAD_SECONDS * sampleRate
+              decodeShouldWait(
+                document.hidden,
+                ring.writeIndex - visualSample,
+                sampleRate,
+              )
             ) {
               await delay(50);
               continue;
@@ -417,11 +463,31 @@ export const DotEq = ({
       }
     };
 
-    animationFrame = requestAnimationFrame(render);
+    const onVisibilityChange = () => {
+      if (document.hidden || disposed) {
+        return;
+      }
+      advanceTo(ring.writeIndex);
+      if (playingRef && context && output) {
+        void context
+          .resume()
+          .then(() => {
+            if (!disposed && playingRef) {
+              reanchorAudio();
+            }
+          })
+          .catch(() => {});
+      }
+      scheduleRender();
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    scheduleRender();
     void run();
 
     return () => {
       disposed = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       playRequested = false;
       playingRef = false;
       setPlaying(false);

@@ -73,6 +73,7 @@
   border: 1px solid var(--surface2);
   border-radius: 4px;
   color: var(--text);
+  font-size: 16px;
 }
 
 .button {
@@ -172,6 +173,7 @@
 .otp {
   display: flex;
   gap: 6px;
+  font-size: 16px;
 }
 
 .otp-error .slot {

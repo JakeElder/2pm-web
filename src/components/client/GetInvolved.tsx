@@ -1,5 +1,6 @@
 "use client";
 
+import copyTextToClipboard from "copy-text-to-clipboard";
 import {
   ArrowUp,
   ArrowUpBox,
@@ -32,14 +33,12 @@ export const GetInvolved = ({
 
   useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
-  const copySiteUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(SITE_URL);
-      setUrlCopied(true);
+  const copySiteUrl = () => {
+    const copied = copyTextToClipboard(SITE_URL);
+    setUrlCopied(copied);
+    if (copied) {
       clearTimeout(copyTimeout.current);
       copyTimeout.current = setTimeout(() => setUrlCopied(false), 2000);
-    } catch {
-      setUrlCopied(false);
     }
   };
 
@@ -74,10 +73,10 @@ export const GetInvolved = ({
         <GetInvolvedView.Body>
           <GetInvolvedView.Counter value={counter} />
           <span>
-            <GetInvolvedView.InlineIcon icon={ArrowUp} />
             {t("get-involved.make-noise.p1-intro")}
-            <em>{t("get-involved.make-noise.p1-quote")}</em>{" "}
-            {t("get-involved.make-noise.p1-counter")}&trade;
+            <em>{t("get-involved.make-noise.p1-quote-current")}</em>{" "}
+            {t("get-involved.make-noise.p1-counter")}
+            <em>&trade;</em>
             <GetInvolvedView.Separator />
             {t("get-involved.make-noise.p1-share")}{" "}
             <GetInvolvedView.Link href={SITE_URL}>
@@ -104,7 +103,7 @@ export const GetInvolved = ({
         <GetInvolvedView.Body>
           {t("get-involved.build.p1-prefix")}
           <em>{t("get-involved.build.p1-alpha")}</em> /{" "}
-          <em>{t("get-involved.build.p1-poc")}</em>
+          <em>{t("get-involved.build.p1-poc-current")}</em>
           {t("get-involved.build.p1-platforms")}
           <GetInvolvedView.Link
             target="_blank"

@@ -33,7 +33,8 @@ export class SpectrumAnalyser {
     for (let index = 0; index < this.bins.length; index++) {
       const real = this.transformed[index * 2] ?? 0;
       const imaginary = this.transformed[index * 2 + 1] ?? 0;
-      const magnitude = Math.hypot(real, imaginary) / ANALYSER_FFT_SIZE;
+      const magnitude =
+        Math.sqrt(real * real + imaginary * imaginary) / ANALYSER_FFT_SIZE;
       let decibels = 20 * Math.log10(Math.max(magnitude, 1e-8));
       if (this.hasPrevious) {
         decibels =

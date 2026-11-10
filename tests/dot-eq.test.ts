@@ -1,9 +1,35 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  catchUpSentSample,
+  decodeShouldWait,
   spectrumLevels,
   spectrumTargets,
 } from "../src/components/client/DotEq";
+
+describe("catchUpSentSample", () => {
+  test("skips stale PCM without sending beyond the played position", () => {
+    expect(catchUpSentSample(48_000, 48_000 * 60 + 0.9)).toBe(48_000 * 60);
+  });
+
+  test("preserves the existing two-second send-ahead", () => {
+    expect(catchUpSentSample(48_000 * 3, 48_000)).toBe(48_000 * 3);
+  });
+});
+
+describe("decodeShouldWait", () => {
+  test("pauses decode while the document is hidden", () => {
+    expect(decodeShouldWait(true, 0, 48_000)).toBe(true);
+  });
+
+  test("resumes decode below the read-ahead cap when visible", () => {
+    expect(decodeShouldWait(false, 48_000, 48_000)).toBe(false);
+  });
+
+  test("retains the read-ahead cap when visible", () => {
+    expect(decodeShouldWait(false, 48_000 * 41, 48_000)).toBe(true);
+  });
+});
 
 describe("spectrumTargets", () => {
   test("reuses the supplied target buffer", () => {

@@ -9,7 +9,12 @@ import {
   MailRight,
   WarningDiamond,
 } from "pixelarticons/react";
-import type { ChangeEvent, FormEventHandler, Ref } from "react";
+import type {
+  ChangeEvent,
+  FormEvent,
+  FormEventHandler,
+  Ref,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import type { EmailState } from "../../lib/db/schema";
@@ -185,7 +190,7 @@ const VerificationForm = ({
   invalid?: boolean;
   serverError?: ServerFormError;
   delivered: boolean;
-  onSubmit: FormEventHandler<HTMLFormElement>;
+  onSubmit: (event?: FormEvent<HTMLFormElement>) => void;
   onRequestCode: () => Promise<void>;
   onErrorClose: () => void;
 }) => {
@@ -241,6 +246,10 @@ const VerificationForm = ({
           type="submit"
           data-testid="verification-submit"
           disabled={disabled}
+          onClick={(event) => {
+            event.preventDefault();
+            void onSubmit();
+          }}
         >
           {t("email-form.action.submit")}
         </button>
@@ -311,7 +320,7 @@ export type EmailCollectorViewProps = {
   codeServer?: ServerFormError;
   verificationState: ClientVerificationState;
   onSubmit: FormEventHandler<HTMLFormElement>;
-  onVerify: FormEventHandler<HTMLFormElement>;
+  onVerify: (event?: FormEvent<HTMLFormElement>) => void;
   onRequestCode: () => Promise<void>;
   onEmailErrorClose: () => void;
   onVerificationErrorClose: () => void;
