@@ -175,11 +175,10 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
     await expect(page.getByTestId("verification-error")).toBeVisible();
     await page
       .getByTestId("verification-error")
-      .getByRole("button", { name: copy["email-collector.error.close"] })
+      .getByRole("button", { name: copy["language-selector.action.close"] })
       .click();
     const incorrect = code === "000000" ? "000001" : "000000";
     await codeInput.fill(incorrect);
-    await codeSubmit.click();
     await expect(verificationStatus).toHaveText(
       copy["verification-form.status.checking"],
     );
@@ -206,7 +205,6 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
           response.request().method() === "POST",
       );
       await codeInput.fill(incorrect);
-      await codeSubmit.click();
       expect((await verificationResponse).status()).toBe(200);
       await expect(verificationStatus).toHaveText(
         attempt === VERIFICATION_MAX_ATTEMPTS - 1
@@ -244,7 +242,6 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
     await expect(codeInput).toBeEnabled();
 
     await codeInput.fill(recoveredCode);
-    await codeSubmit.click();
     await expect(page.getByTestId("email-status")).toHaveText(
       copy["email-form.status.verified"],
     );

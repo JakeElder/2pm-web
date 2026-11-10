@@ -15,6 +15,7 @@ import type {
   FormEventHandler,
   Ref,
 } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { EmailState } from "../../lib/db/schema";
@@ -69,7 +70,7 @@ const ErrorBox = ({
       <WarningDiamond className={css["error-icon"]} aria-hidden="true" />
       <span>{t(errorKey)}</span>
       <button className={css["error-close"]} type="button" onClick={onClose}>
-        {t("email-collector.error.close")}
+        {t("language-selector.action.close")}
       </button>
     </div>
   );
@@ -203,9 +204,11 @@ const VerificationForm = ({
   const disabled =
     state === "checking" || state === "valid" || state === "locked";
   const enterOtp = delivered && state === "idle";
+  const formRef = useRef<HTMLFormElement>(null);
 
   return (
     <form
+      ref={formRef}
       className={css["verification-form"]}
       data-disabled={disabled || undefined}
       noValidate
@@ -225,6 +228,8 @@ const VerificationForm = ({
           aria-describedby={errorKey ? "verification-error" : undefined}
           maxLength={6}
           pattern={REGEXP_ONLY_DIGITS}
+          pushPasswordManagerStrategy="none"
+          onComplete={() => formRef.current?.requestSubmit()}
           render={({ slots }) => (
             <>
               {slots.map((slot, index) => (
@@ -246,10 +251,6 @@ const VerificationForm = ({
           type="submit"
           data-testid="verification-submit"
           disabled={disabled}
-          onClick={(event) => {
-            event.preventDefault();
-            void onSubmit();
-          }}
         >
           {t("email-form.action.submit")}
         </button>
