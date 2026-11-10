@@ -54,7 +54,7 @@ replicas: 2
 
 autoscaling:
   enabled: true
-  minReplicas: 6
+  minReplicas: 2
   maxReplicas: 6
   targetCPUUtilization: 70
   scaleDownStabilizationSeconds: 300
