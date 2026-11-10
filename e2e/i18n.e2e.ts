@@ -94,6 +94,29 @@ test("selects French and Japanese from the language popover", async ({
   );
 });
 
+test("loads language flags in the language popover", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("language-selector").click();
+
+  const dialog = page.getByRole("dialog", {
+    name: text("language-selector.dialog.aria"),
+  });
+  const flags = dialog.locator("img");
+  await expect(flags.first()).toBeVisible();
+  await expect
+    .poll(() =>
+      flags.evaluateAll((images) =>
+        images.every(
+          (image) =>
+            image instanceof HTMLImageElement &&
+            image.complete &&
+            image.naturalWidth > 0,
+        ),
+      ),
+    )
+    .toBe(true);
+});
+
 test("renders sent, delivered, and verified states in the selected locale", async ({
   page,
 }) => {

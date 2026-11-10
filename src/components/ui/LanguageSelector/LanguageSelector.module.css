@@ -40,9 +40,14 @@
   overflow-y: auto;
   background: var(--base);
   background: color-mix(in srgb, var(--base) 78%, transparent);
-  backdrop-filter: blur(30px);
   -webkit-backdrop-filter: blur(30px);
   color: var(--text);
+}
+
+@supports (backdrop-filter: blur(30px)) {
+  .popover {
+    backdrop-filter: blur(30px);
+  }
 }
 
 .content {
@@ -74,10 +79,14 @@
   color: var(--text);
 }
 
+.search-field {
+  position: relative;
+}
+
 .search {
   box-sizing: border-box;
   width: 100%;
-  padding: 0 0 16px;
+  padding: 0 40px 16px 0;
   border: 0;
   border-bottom: 1px solid var(--surface1);
   border-radius: 0;
@@ -98,7 +107,33 @@
 }
 
 .search::-webkit-search-cancel-button {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.search-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--subtext0);
   cursor: pointer;
+}
+
+.search-clear:hover {
+  color: var(--text);
+}
+
+.search-clear svg {
+  width: 20px;
+  height: 20px;
 }
 
 .options {
