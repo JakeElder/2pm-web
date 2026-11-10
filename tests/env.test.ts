@@ -6,7 +6,7 @@ const VALID = {
   PG_DSN: "postgres://2pm_web:hunter2@10.10.0.30:5432/2pm_web?sslmode=disable",
   RUNTIME_CONFIG_VALKEY_DSN: "valkey://reader:hunter2@10.10.0.160:6379/0",
   VALKEY_DSN:
-    "valkey://2pm-web:hunter2@2pm-web-valkey-svc.2pm-web.svc.cluster.local:6379/0",
+    "valkey://2pm-web:hunter2@x-2pm-web-valkey-svc.2pm-web.svc.cluster.local:6379/0",
   COOKIE_SECURE: "true",
   TELLER_URL: "http://teller-svc.teller.svc.cluster.local",
   STREAM_URL: "http://stream-relay/stream",
@@ -46,7 +46,7 @@ describe("buildEnvReport", () => {
       "valkey://reader:****@10.10.0.160:6379/0",
     );
     expect(rows.VALKEY_DSN.display).toBe(
-      "valkey://2pm-web:****@2pm-web-valkey-svc.2pm-web.svc.cluster.local:6379/0",
+      "valkey://2pm-web:****@x-2pm-web-valkey-svc.2pm-web.svc.cluster.local:6379/0",
     );
     expect(rows.ARCJET_KEY.display).toBe("[set, 10 chars]");
     expect(rows.RUNTIME_CONFIG_BACKEND.display).toBe("file");

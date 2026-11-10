@@ -48,12 +48,17 @@ mock.module("../src/lib/log", () => ({ Logger }));
 mock.module("../src/lib/session", () => ({
   Session: class {
     static readonly COOKIE = "2pm_session_id";
-    static async ensure(): Promise<{ id: string; locale: "en" | "th" }> {
+    static readonly TTL_MS = 30 * 24 * 60 * 60 * 1000;
+    static async ensure(
+      _db?: unknown,
+      _presented?: string,
+      initialLocale?: "en" | "th",
+    ): Promise<{ id: string; locale: "en" | "th" }> {
       ensureCalls += 1;
       if (sessionError) {
         throw sessionError;
       }
-      return { id: "test-session", locale: sessionLocale };
+      return { id: "test-session", locale: initialLocale ?? sessionLocale };
     }
     static async getLocale(): Promise<"en" | "th"> {
       localeCalls += 1;
@@ -132,6 +137,9 @@ describe("POST /email-addresses", () => {
   test("accepts a valid email with 202", async () => {
     const res = await post(validSubmission());
     expect(res.status).toBe(202);
+    expect(res.headers.get("set-cookie")).toContain(
+      "2pm_session_id=test-session",
+    );
     expect(capCalls).toEqual([CAP_TOKEN]);
     expect(submissionProtectionCalls).toHaveLength(1);
     expect(submissionProtectionCalls[0].email).toBe("jake@2pm.io");
@@ -145,15 +153,15 @@ describe("POST /email-addresses", () => {
     ]);
   });
 
-  test("reuses the request session without session queries", async () => {
+  test("ensures the session locally and reuses the request locale", async () => {
     const res = await runWithSession({ id: "als-session", locale: "th" }, () =>
       post(validSubmission()),
     );
     expect(res.status).toBe(202);
-    expect(ensureCalls).toBe(0);
+    expect(ensureCalls).toBe(1);
     expect(localeCalls).toBe(0);
     expect(calls).toEqual([
-      { sessionId: "als-session", address: "jake@2pm.io", locale: "th" },
+      { sessionId: "test-session", address: "jake@2pm.io", locale: "th" },
     ]);
   });
 
@@ -264,6 +272,9 @@ describe("POST /email-addresses", () => {
       );
     const res = await post(validSubmission());
     expect(res.status).toBe(502);
+    expect(res.headers.get("set-cookie")).toContain(
+      "2pm_session_id=test-session",
+    );
     expect(logs[0]).toMatchObject({
       level: "error",
       fields: {
@@ -341,19 +352,22 @@ describe("POST /email-addresses/verify", () => {
     localeCalls = 0;
   });
 
-  test("reuses the request session id without a session query", async () => {
+  test("ensures the session locally for code verification", async () => {
     const res = await runWithSession({ id: "als-session", locale: "en" }, () =>
       postCode({ code: "123456" }),
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ state: "valid" });
-    expect(ensureCalls).toBe(0);
-    expect(checkCalls).toEqual([{ sessionId: "als-session", code: "123456" }]);
+    expect(ensureCalls).toBe(1);
+    expect(checkCalls).toEqual([{ sessionId: "test-session", code: "123456" }]);
   });
 
   test("returns the code check result", async () => {
     const valid = await postCode({ code: "123456" });
     expect(valid.status).toBe(200);
+    expect(valid.headers.get("set-cookie")).toContain(
+      "2pm_session_id=test-session",
+    );
     expect(await valid.json()).toEqual({ state: "valid" });
     expect(checkCalls).toEqual([{ sessionId: "test-session", code: "123456" }]);
 

@@ -7,7 +7,7 @@ import { databaseError } from "./errors";
 import { defaultLocale, type Locale } from "./i18n/messages";
 
 export type SessionRow = Row<typeof sessions>;
-export type SessionVariables = { sessionId: string };
+export type SessionVariables = { sessionId?: string };
 
 /** The per-request resolution produced by {@link Session.decide}. */
 export type SessionDecision =
@@ -18,8 +18,8 @@ export type SessionDecision =
 /**
  * Per-request session lifecycle: mint, adopt, or reuse.
  *
- * Every visitor holds a session row from first contact; the middleware
- * resolves the cookie through {@link Session.ensure} on each request.
+ * Email endpoints create durable sessions through {@link Session.ensure}.
+ * Page middleware only propagates the presented cookie without database work.
  * Static-only namespace - cohesion over tree-shaking at this size.
  */
 export class Session {

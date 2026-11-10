@@ -19,11 +19,11 @@ data:
     dir {{ $dataPath }}
     save ""
 ---
-# Client Service for the app DSN (valkey://2pm-web:...@2pm-web-valkey-svc...).
+# Client Service for the app DSN (valkey://2pm-web:...@x-2pm-web-valkey-svc...).
 apiVersion: v1
 kind: Service
 metadata:
-  name: 2pm-web-valkey-svc
+  name: x-2pm-web-valkey-svc
   namespace: {{ .Release.Namespace }}
   labels:
     app: 2pm-web-valkey
@@ -41,7 +41,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: 2pm-web-valkey-svc-headless
+  name: x-2pm-web-valkey-svc-headless
   namespace: {{ .Release.Namespace }}
   labels:
     app: 2pm-web-valkey
@@ -65,7 +65,7 @@ metadata:
     app: 2pm-web-valkey
 spec:
   replicas: {{ .Values.valkey.replicas }}
-  serviceName: 2pm-web-valkey-svc-headless
+  serviceName: x-2pm-web-valkey-svc-headless
   updateStrategy:
     type: RollingUpdate
   selector:

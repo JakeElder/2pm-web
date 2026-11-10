@@ -2,8 +2,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { Locale } from "./i18n/messages";
 
-/** The session resolved by middleware, carried through request async context. */
-export type RequestSession = { id: string; locale: Locale };
+/** The presented session and detected locale, carried through request context. */
+export type RequestSession = { id?: string; locale: Locale };
 
 const storage = new AsyncLocalStorage<RequestSession>();
 

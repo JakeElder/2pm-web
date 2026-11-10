@@ -213,32 +213,23 @@ describe("session middleware", () => {
     expect(hitCounterIncrements).toBe(2);
   });
 
-  test("no cookie mints and sets the cookie", async () => {
+  test("no cookie does no database work and sets no cookie", async () => {
     const res = await app.request("/probe");
-    expect(await res.json()).toEqual({ sid: MINTED_ID });
-    const cookie = res.headers.get("set-cookie")!;
-    expect(cookie).toContain(`${Session.COOKIE}=${MINTED_ID}`);
-    expect(cookie).toContain("HttpOnly");
-    expect(cookie).toContain("SameSite=Lax");
-    expect(cookie).toContain("Secure");
-    expect(cookie).toContain("Path=/");
-    expect(cookie).toContain(`Max-Age=${Session.TTL_MS / 1000}`);
-    expect(inserted).toHaveLength(1);
-    expect(inserted[0].id).toBeUndefined();
-    expect(inserted[0].locale).toBe("en");
+    expect(await res.json()).toEqual({ sid: null });
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(inserted).toHaveLength(0);
   });
 
-  test("stores the detected browser locale when minting", async () => {
-    const res = await app.request("/probe", {
+  test("shares the detected locale without creating a session", async () => {
+    const res = await app.request("/session", {
       headers: { "accept-language": "th-TH,th;q=0.9" },
     });
     expect(res.status).toBe(200);
-    expect(inserted).toHaveLength(1);
-    expect(inserted[0].locale).toBe("th");
+    expect(await res.json()).toEqual({ locale: "th" });
+    expect(inserted).toHaveLength(0);
   });
 
-  test("a live known session round-trips with no Set-Cookie", async () => {
-    selectResult = [{ id: VALID_ID, expiresAt: new Date(Date.now() + 60_000) }];
+  test("a presented session round-trips without database work", async () => {
     const res = await app.request("/probe", {
       headers: { cookie: `${Session.COOKIE}=${VALID_ID}` },
     });
@@ -247,46 +238,30 @@ describe("session middleware", () => {
     expect(inserted).toHaveLength(0);
   });
 
-  test("an unknown well-formed id is adopted without re-setting the cookie", async () => {
+  test("an unknown well-formed id is propagated without being adopted", async () => {
     const res = await app.request("/probe", {
       headers: { cookie: `${Session.COOKIE}=${VALID_ID}` },
     });
     expect(await res.json()).toEqual({ sid: VALID_ID });
     expect(res.headers.get("set-cookie")).toBeNull();
-    expect(inserted).toEqual([
-      { id: VALID_ID, expiresAt: expect.any(Date), locale: "en" },
-    ]);
+    expect(inserted).toHaveLength(0);
   });
 
-  test("an expired known id mints a replacement and sets the cookie", async () => {
-    selectResult = [{ id: VALID_ID, expiresAt: new Date(Date.now() - 60_000) }];
+  test("middleware does not query or replace an expired session", async () => {
     const res = await app.request("/probe", {
       headers: { cookie: `${Session.COOKIE}=${VALID_ID}` },
     });
-    expect(await res.json()).toEqual({ sid: MINTED_ID });
-    expect(res.headers.get("set-cookie")).toContain(
-      `${Session.COOKIE}=${MINTED_ID}`,
-    );
-    // mint only - the expired row is left for GC, never resurrected
-    expect(inserted).toHaveLength(1);
-    expect(inserted[0].id).toBeUndefined();
+    expect(await res.json()).toEqual({ sid: VALID_ID });
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(inserted).toHaveLength(0);
   });
 
-  test("shares the resolved session with downstream handlers", async () => {
-    selectResult = [
-      { id: VALID_ID, expiresAt: new Date(Date.now() + 60_000), locale: "th" },
-    ];
+  test("shares the presented session with downstream handlers", async () => {
     const res = await app.request("/session", {
       headers: { cookie: `${Session.COOKIE}=${VALID_ID}` },
     });
-    expect(await res.json()).toEqual({ id: VALID_ID, locale: "th" });
-  });
-
-  test("shares the detected locale on a minted session", async () => {
-    const res = await app.request("/session", {
-      headers: { "accept-language": "th-TH,th;q=0.9" },
-    });
-    expect(await res.json()).toEqual({ id: MINTED_ID, locale: "th" });
+    expect(await res.json()).toEqual({ id: VALID_ID, locale: "en" });
+    expect(inserted).toHaveLength(0);
   });
 
   test("names the root span with the HTTP route and SERVER kind", async () => {
@@ -371,24 +346,22 @@ describe("session middleware", () => {
     });
   });
 
-  test("a session database failure returns a generic 500", async () => {
+  test("a session database failure does not affect page middleware", async () => {
     selectError = new Error("db down");
     const res = await app.request("/probe", {
       headers: { cookie: `${Session.COOKIE}=${VALID_ID}` },
     });
-    expect(res.status).toBe(500);
-    expect(await res.text()).toBe("internal error");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ sid: VALID_ID });
     expect(inserted).toHaveLength(0);
   });
 
-  test("a malformed cookie mints and sets the cookie", async () => {
+  test("a malformed cookie is ignored without database work", async () => {
     const res = await app.request("/probe", {
       headers: { cookie: `${Session.COOKIE}=garbage` },
     });
-    expect(await res.json()).toEqual({ sid: MINTED_ID });
-    expect(res.headers.get("set-cookie")).toContain(
-      `${Session.COOKIE}=${MINTED_ID}`,
-    );
-    expect(inserted).toHaveLength(1);
+    expect(await res.json()).toEqual({ sid: null });
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(inserted).toHaveLength(0);
   });
 });

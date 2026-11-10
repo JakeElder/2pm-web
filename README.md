@@ -89,18 +89,24 @@ runtime-config stream stay open, and the separate internal email-events
 listener remains available. Pages
 that depend on middleware or auth use `render: "dynamic"`
 because static assets bypass middleware. `_api` handlers receive a raw
-Request rather than the hono context, so they re-resolve sessions from the
+Request rather than the hono context, so they resolve sessions from the
 cookie when required. `/api/rx-claims` skips session work entirely and owns a
-`withServerBoundary` span.
+`withServerBoundary` span. The home page streams its shell with a disabled
+email collector as the Suspense fallback; email hydration runs inside the
+boundary and a snapshot failure leaves the collector usable in its idle state.
 
 ### Sessions
 
-Every visitor has a session row. Cookie resolution is a single decision
+Page middleware propagates a well-formed presented cookie and the detected
+locale without session database work. Email submission, verification, SSE,
+and the explicit locale mutation own durable session creation. Cookie resolution is a single decision
 table: absent/malformed -> mint; unknown uuid -> adopt; live -> reuse;
 expired -> mint. Expired ids are never resurrected, adopt races are safe,
 and a database outage never silently mints a replacement. Cookies are
-HttpOnly, SameSite=Lax, and Secure in production, written after `next()`
-because rendering can replace the Response. Probes and webhooks mint none.
+HttpOnly, SameSite=Lax, and Secure in production. Endpoints append a newly
+resolved cookie to the final response before returning its body or stream,
+including error responses after the session became durable. Probes and
+webhooks mint none.
 
 ### Localization
 
@@ -108,9 +114,10 @@ The home page supports English and Thai. First visits negotiate
 `Accept-Language`, including regional tags, with English as the fallback. New
 sessions persist the detected locale in `sessions.locale` for future localized
 email, but detection alone writes no locale cookie. The footer language link
-sends an explicit `?lang=en` or `?lang=th` selection; locale middleware stores
-that choice in both the session row and a first-party `2pm_locale` cookie, then
-redirects with 303 to the clean URL. The explicit cookie takes precedence over
+sends an explicit `?lang=en` or `?lang=th` selection; locale middleware
+ensures the durable session, stores that choice in its row and a first-party
+`2pm_locale` cookie, then redirects with 303 to the clean URL. Any new session
+cookie accompanies the redirect. The explicit cookie takes precedence over
 browser preferences on later requests.
 
 `src/lib/i18n/messages/{en,th}.json` holds the interface catalogs. The locale
@@ -146,8 +153,8 @@ evaluates without denying.
 Use `ARCJET_ENV=development` for local testing with a key.
 Set `ARCJET_PROXIES` to comma-separated trusted ingress IPs or CIDRs so the
 SDK resolves the client IP from the forwarding chain correctly. The chart
-trusts the cluster's `10.0.0.0/8` range. The existing session middleware still
-resolves sessions before either POST handler, as it did before Arcjet.
+trusts the cluster's `10.0.0.0/8` range. Both email POST handlers create or
+resolve their durable session after these protection checks.
 
 `Verification.requestCode` upserts the address, inserts one send, stores
 only a sha-256 of the code, and submits the rendered email with correlation

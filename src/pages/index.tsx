@@ -1,4 +1,7 @@
+import { Suspense } from "react";
+
 import { DotEq } from "../components/client/DotEq";
+import { EmailCollector as ClientEmailCollector } from "../components/client/EmailCollector";
 import { EmailCollector } from "../components/server/EmailCollector";
 import { GetInvolved } from "../components/server/GetInvolved";
 import { LocaleSwitcher } from "../components/server/LocaleSwitcher";
@@ -15,7 +18,7 @@ import { config } from "../lib/config";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
 
-/** Dynamic rendering preserves session middleware before this page. */
+/** Dynamic rendering streams the shell before email hydration resolves. */
 export const getConfig = () => ({ render: "dynamic" as const });
 
 export default function HomePage() {
@@ -30,12 +33,26 @@ export default function HomePage() {
       <Body>
         <RuntimeConfig />
         <Hero />
-        <EmailCollector
-          capApiEndpoint={
-            config.CAP_SECRET ? config.CAP_API_ENDPOINT : undefined
+        <Suspense
+          fallback={
+            <ClientEmailCollector
+              disabled
+              initialState={{
+                state: "idle",
+                address: "",
+                verificationState: "idle",
+              }}
+              copy={messages[locale]}
+            />
           }
-          copy={messages[locale]}
-        />
+        >
+          <EmailCollector
+            capApiEndpoint={
+              config.CAP_SECRET ? config.CAP_API_ENDPOINT : undefined
+            }
+            copy={messages[locale]}
+          />
+        </Suspense>
         <GetInvolved />
         <PrivacyPolicy />
       </Body>

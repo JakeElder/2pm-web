@@ -25,6 +25,7 @@ export const EmailCollector = ({
   initialState,
   capApiEndpoint,
   copy,
+  disabled = false,
 }: {
   initialState: {
     state: CollectorState;
@@ -33,6 +34,7 @@ export const EmailCollector = ({
   };
   capApiEndpoint?: string;
   copy: Messages;
+  disabled?: boolean;
 }) => {
   const [state, setState] = useState<CollectorState>(initialState.state);
   const [address, setAddress] = useState(initialState.address);
@@ -112,9 +114,12 @@ export const EmailCollector = ({
   }, [copy.deliveryFailed, resetEmail, setEmailError]);
 
   useEffect(() => {
+    if (disabled) {
+      return;
+    }
     subscribe();
     return () => events.current?.close();
-  }, [subscribe]);
+  }, [disabled, subscribe]);
 
   const onSubmit = async (values: EmailFormValues) => {
     setAddress(values.email);
@@ -203,6 +208,7 @@ export const EmailCollector = ({
       onRequestCode={() => onSubmit({ email: address })}
       onEmailErrorClose={() => clearEmailErrors()}
       onVerificationErrorClose={() => clearCodeErrors()}
+      disabled={disabled}
     />
   );
 };
