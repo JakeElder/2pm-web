@@ -11,6 +11,7 @@ type Snapshot = {
   address: string;
   state: string;
   verificationState: string;
+  resendInSeconds?: number;
 } | null;
 
 let subscriber: Notify | undefined;
@@ -74,6 +75,7 @@ describe("email stream startup", () => {
       address: "jake@example.com",
       state: "sending",
       verificationState: "idle",
+      resendInSeconds: 45,
     };
     const stream = createEmailEventStream(SESSION_ID, new AbortController().signal)!;
     const reader = stream.getReader();
@@ -98,6 +100,7 @@ describe("email stream startup", () => {
         state: "sending",
         verificationState: "idle",
         address: "jake@example.com",
+        resendInSeconds: 45,
       })}\n\n`,
       // the buffered replay carries only the transition rank
       `data: ${JSON.stringify({

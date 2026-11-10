@@ -34,6 +34,7 @@ export default defineConfig({
       // tightens the safety reconciliation so email e2e stays fast without
       // depending on pub/sub delivery
       EMAIL_EVENTS_RECONCILE_INTERVAL_MS: "1000",
+      EMAIL_RESEND_COOLDOWN_MS: "1000",
     },
   },
 });

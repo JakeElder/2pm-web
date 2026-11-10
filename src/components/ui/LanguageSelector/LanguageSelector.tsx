@@ -331,8 +331,8 @@ export const LanguageSelector = ({
                     ref={searchRef}
                     className={css["search"]}
                     type="search"
-                    placeholder="Search countries"
-                    aria-label="Search countries"
+                    placeholder="search countries"
+                    aria-label="search countries"
                     autoComplete="off"
                     spellCheck={false}
                   />

@@ -42,6 +42,7 @@ let snapshotRows: {
   id: string;
   address: string;
   state: string;
+  createdAt: Date;
   attempts: number;
   consumedAt: Date | null;
 }[];
@@ -228,6 +229,7 @@ describe("EmailDelivery.latestForSession", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sending",
+        createdAt: new Date(Date.now() - 120_000),
         attempts: 0,
         consumedAt: null,
       },
@@ -237,12 +239,14 @@ describe("EmailDelivery.latestForSession", () => {
       address: "jake@example.com",
       state: "sending",
       verificationState: "idle",
+      resendInSeconds: 0,
     });
     snapshotRows = [
       {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sent",
+        createdAt: new Date(Date.now() - 120_000),
         attempts: 1,
         consumedAt: null,
       },
@@ -256,6 +260,7 @@ describe("EmailDelivery.latestForSession", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sent",
+        createdAt: new Date(Date.now() - 120_000),
         attempts: VERIFICATION_MAX_ATTEMPTS,
         consumedAt: null,
       },
@@ -269,6 +274,7 @@ describe("EmailDelivery.latestForSession", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sent",
+        createdAt: new Date(Date.now() - 120_000),
         attempts: 1,
         consumedAt: new Date(),
       },
@@ -279,5 +285,27 @@ describe("EmailDelivery.latestForSession", () => {
     ).toBe("valid");
     snapshotRows = [];
     expect(await EmailDelivery.latestForSession(fakeDb, SESSION_ID)).toBeNull();
+  });
+
+  test("hydrates the resend cooldown and permits retry after failure", async () => {
+    snapshotRows = [
+      {
+        id: EMAIL_ID,
+        address: "jake@example.com",
+        state: "sent",
+        createdAt: new Date(),
+        attempts: 0,
+        consumedAt: null,
+      },
+    ];
+    expect(
+      (await EmailDelivery.latestForSession(fakeDb, SESSION_ID))
+        ?.resendInSeconds,
+    ).toBeGreaterThan(0);
+    snapshotRows = [{ ...snapshotRows[0], state: "failed" }];
+    expect(
+      (await EmailDelivery.latestForSession(fakeDb, SESSION_ID))
+        ?.resendInSeconds,
+    ).toBe(0);
   });
 });

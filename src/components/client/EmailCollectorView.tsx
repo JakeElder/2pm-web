@@ -7,6 +7,7 @@ import {
   LetterXCircle,
   Lock,
   MailRight,
+  Refresh,
   WarningDiamond,
 } from "pixelarticons/react";
 import type { ChangeEvent, FormEvent, FormEventHandler, Ref } from "react";
@@ -116,6 +117,7 @@ const EmailForm = ({
           className={css["input"]}
           type="email"
           autoComplete="email"
+          placeholder="email@address.here"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "email-error" : undefined}
           data-testid="email-address"
@@ -165,6 +167,7 @@ const VerificationForm = ({
   error,
   delivered,
   copy,
+  resendInSeconds,
   onSubmit,
   onRequestCode,
   onErrorClose,
@@ -175,6 +178,7 @@ const VerificationForm = ({
   error?: string;
   delivered: boolean;
   copy: Messages;
+  resendInSeconds?: number;
   onSubmit: (event?: FormEvent<HTMLFormElement>) => void;
   onRequestCode: () => Promise<void>;
   onErrorClose: () => void;
@@ -182,6 +186,11 @@ const VerificationForm = ({
   const disabled =
     state === "checking" || state === "valid" || state === "locked";
   const enterOtp = delivered && state === "idle";
+  const showStatus = state !== "idle" || enterOtp;
+  const showResend =
+    state !== "checking" &&
+    state !== "valid" &&
+    (resendInSeconds !== undefined || state === "locked");
 
   return (
     <form
@@ -228,7 +237,7 @@ const VerificationForm = ({
         >
           {copy.submit}
         </button>
-        {(state !== "idle" || enterOtp) && (
+        {showStatus && (
           <span
             className={[
               css["status"],
@@ -259,6 +268,24 @@ const VerificationForm = ({
             {enterOtp ? "enter otp" : state === "valid" ? copy.verified : state}
           </span>
         )}
+        {showStatus && showResend && (
+          <span className={css["resend-separator"]} aria-hidden="true">
+            |
+          </span>
+        )}
+        {showResend && (
+          <button
+            className={css["resend-button"]}
+            type="button"
+            data-testid="verification-new-code"
+            disabled={resendInSeconds !== undefined && resendInSeconds > 0}
+            onClick={() => void onRequestCode()}
+          >
+            <Refresh className={css["status-icon"]} aria-hidden="true" />
+            request another otp
+            {resendInSeconds ? ` in ${resendInSeconds}s` : ""}
+          </button>
+        )}
       </div>
       <ErrorBox
         id="verification-error"
@@ -266,16 +293,6 @@ const VerificationForm = ({
         testId="verification-error"
         onClose={onErrorClose}
       />
-      {state === "locked" && (
-        <button
-          className={css["button"]}
-          type="button"
-          data-testid="verification-new-code"
-          onClick={() => void onRequestCode()}
-        >
-          Request new code
-        </button>
-      )}
     </form>
   );
 };
@@ -289,6 +306,7 @@ export type EmailCollectorViewProps = {
   verificationError?: string;
   verificationState: ClientVerificationState;
   copy: Messages;
+  resendInSeconds?: number;
   onSubmit: FormEventHandler<HTMLFormElement>;
   onVerify: (event?: FormEvent<HTMLFormElement>) => void;
   onRequestCode: () => Promise<void>;
@@ -306,6 +324,7 @@ export const EmailCollectorView = ({
   verificationError,
   verificationState,
   copy,
+  resendInSeconds,
   onSubmit,
   onVerify,
   onRequestCode,
@@ -338,6 +357,7 @@ export const EmailCollectorView = ({
           error={verificationError}
           delivered={state === "delivered"}
           copy={copy}
+          resendInSeconds={resendInSeconds}
           onSubmit={onVerify}
           onRequestCode={onRequestCode}
           onErrorClose={onVerificationErrorClose}

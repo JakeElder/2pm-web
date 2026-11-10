@@ -24,6 +24,7 @@ type Snapshot = {
   state: EmailState | "idle";
   verificationState: VerificationState;
   address?: string;
+  resendInSeconds?: number;
 };
 
 type Subscription = { unlisten: () => Promise<void> };
@@ -107,13 +108,22 @@ class SessionEmailStream {
       return;
     }
     if (!snapshot) {
-      this.write({ state: "idle", verificationState: "idle" });
+      this.write({
+        state: "idle",
+        verificationState: "idle",
+        resendInSeconds: 0,
+      });
       this.close("idle");
       return;
     }
     this.tracked = snapshot.id;
     this.span.setAttribute("email.id", snapshot.id);
-    this.push(snapshot.state, snapshot.verificationState, snapshot.address);
+    this.push(
+      snapshot.state,
+      snapshot.verificationState,
+      snapshot.address,
+      snapshot.resendInSeconds,
+    );
     const pending = this.pending;
     this.pending = [];
     for (const notification of pending) {
@@ -161,6 +171,7 @@ class SessionEmailStream {
               snapshot.state,
               snapshot.verificationState,
               snapshot.address,
+              snapshot.resendInSeconds,
             );
           }
         },
@@ -196,13 +207,14 @@ class SessionEmailStream {
     state: EmailState,
     verificationState = this.verificationState,
     address?: string,
+    resendInSeconds?: number,
   ): void {
     if (this.closed || STATE_RANK[state] <= this.last) {
       return;
     }
     this.last = STATE_RANK[state];
     this.verificationState = verificationState;
-    this.write({ state, verificationState, address });
+    this.write({ state, verificationState, address, resendInSeconds });
     if (TERMINAL.has(state)) {
       this.close("terminal");
     }

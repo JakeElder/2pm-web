@@ -43,6 +43,9 @@ const meta: Meta<typeof EmailCollectorView> = {
       control: "select",
       options: ["idle", "checking", "incorrect", "valid", "locked"],
     },
+    resendInSeconds: {
+      control: { type: "number", min: 0, max: 60, step: 1 },
+    },
     copy: {
       control: "select",
       options: ["en", "th"],
@@ -75,6 +78,7 @@ export const Sent: Story = {
     state: "sent",
     address: "name@example.com",
     emailField: emailField("name@example.com"),
+    resendInSeconds: 60,
   },
 };
 
@@ -83,6 +87,16 @@ export const Delivered: Story = {
     state: "delivered",
     address: "name@example.com",
     emailField: emailField("name@example.com"),
+    resendInSeconds: 45,
+  },
+};
+
+export const ResendReady: Story = {
+  args: {
+    state: "delivered",
+    address: "name@example.com",
+    emailField: emailField("name@example.com"),
+    resendInSeconds: 0,
   },
 };
 
@@ -103,6 +117,7 @@ export const Incorrect: Story = {
     emailField: emailField("name@example.com"),
     codeField: codeField("123456"),
     verificationState: "incorrect",
+    resendInSeconds: 20,
   },
 };
 
@@ -123,6 +138,7 @@ export const Locked: Story = {
     emailField: emailField("name@example.com"),
     codeField: codeField("123456"),
     verificationState: "locked",
+    resendInSeconds: 0,
   },
 };
 

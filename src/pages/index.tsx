@@ -41,6 +41,7 @@ export default function HomePage() {
                 state: "idle",
                 address: "",
                 verificationState: "idle",
+                resendInSeconds: 0,
               }}
               copy={messages[locale]}
             />

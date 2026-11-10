@@ -31,6 +31,7 @@ export const EmailCollector = ({
     state: CollectorState;
     address: string;
     verificationState: ClientVerificationState;
+    resendInSeconds: number;
   };
   capApiEndpoint?: string;
   copy: Messages;
@@ -40,6 +41,12 @@ export const EmailCollector = ({
   const [address, setAddress] = useState(initialState.address);
   const [verificationState, setVerificationState] =
     useState<ClientVerificationState>(initialState.verificationState);
+  const [resendInSeconds, setResendInSeconds] = useState(
+    initialState.resendInSeconds,
+  );
+  const resendAvailableAt = useRef(
+    Date.now() + initialState.resendInSeconds * 1000,
+  );
   const events = useRef<EventSource | null>(null);
   const {
     control: emailControl,
@@ -72,6 +79,25 @@ export const EmailCollector = ({
     control: codeControl,
   });
 
+  const updateResendCooldown = useCallback((seconds: number) => {
+    const remaining = Math.max(0, Math.ceil(seconds));
+    resendAvailableAt.current = Date.now() + remaining * 1000;
+    setResendInSeconds(remaining);
+  }, []);
+  const resendPending = resendInSeconds > 0;
+
+  useEffect(() => {
+    if (!resendPending) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setResendInSeconds(
+        Math.max(0, Math.ceil((resendAvailableAt.current - Date.now()) / 1000)),
+      );
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendPending]);
+
   useEffect(() => {
     if (initialState.state === "failed") {
       setEmailError("root.server", {
@@ -90,6 +116,7 @@ export const EmailCollector = ({
         state: CollectorState;
         verificationState: VerificationState;
         address?: string;
+        resendInSeconds?: number;
       };
       setState(snapshot.state);
       if (snapshot.address) {
@@ -97,6 +124,9 @@ export const EmailCollector = ({
         resetEmail({ email: snapshot.address });
       }
       setVerificationState(snapshot.verificationState);
+      if (snapshot.resendInSeconds !== undefined) {
+        updateResendCooldown(snapshot.resendInSeconds);
+      }
       if (snapshot.state === "failed") {
         setEmailError("root.server", {
           type: "delivery",
@@ -111,7 +141,7 @@ export const EmailCollector = ({
         es.close();
       }
     };
-  }, [copy.deliveryFailed, resetEmail, setEmailError]);
+  }, [copy.deliveryFailed, resetEmail, setEmailError, updateResendCooldown]);
 
   useEffect(() => {
     if (disabled) {
@@ -122,6 +152,8 @@ export const EmailCollector = ({
   }, [disabled, subscribe]);
 
   const onSubmit = async (values: EmailFormValues) => {
+    const previousState = state;
+    const previousVerificationState = verificationState;
     setAddress(values.email);
     setState("sending");
     clearEmailErrors();
@@ -139,6 +171,16 @@ export const EmailCollector = ({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(submission),
       });
+      const retryAfter = res.headers.get("Retry-After");
+      if (res.status === 429 && retryAfter !== null) {
+        const seconds = Number(retryAfter);
+        updateResendCooldown(
+          Number.isFinite(seconds) && seconds > 0 ? seconds : 60,
+        );
+        setState(previousState);
+        setVerificationState(previousVerificationState);
+        return;
+      }
       if (res.status !== 202) {
         setEmailError("root.server", {
           type: String(res.status),
@@ -147,6 +189,10 @@ export const EmailCollector = ({
         setState("failed");
         return;
       }
+      const accepted = (await res.json().catch(() => null)) as {
+        resendInSeconds?: number;
+      } | null;
+      updateResendCooldown(accepted?.resendInSeconds ?? 60);
       // The mount-time stream may have closed on an idle or terminal
       // snapshot; resubscribe so this send's lifecycle still streams.
       subscribe();
@@ -203,6 +249,7 @@ export const EmailCollector = ({
       }
       verificationState={verificationState}
       copy={copy}
+      resendInSeconds={resendInSeconds}
       onSubmit={handleEmailSubmit(onSubmit)}
       onVerify={handleCodeSubmit(onVerify)}
       onRequestCode={() => onSubmit({ email: address })}

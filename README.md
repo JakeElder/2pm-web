@@ -156,9 +156,11 @@ SDK resolves the client IP from the forwarding chain correctly. The chart
 trusts the cluster's `10.0.0.0/8` range. Both email POST handlers create or
 resolve their durable session after these protection checks.
 
-`Verification.requestCode` upserts the address, inserts one send, stores
-only a sha-256 of the code, and submits the rendered email with correlation
-tag `2pm-web:verification:<emailId>`. The four-table model separates
+`Verification.requestCode` locks the session to serialize requests and
+enforces a 60-second cooldown between nonfailed sends. It then upserts the
+address, inserts one send, stores only a sha-256 of the code, and submits the
+rendered email after releasing the transaction with correlation tag
+`2pm-web:verification:<emailId>`. The four-table model separates
 sessions, address identity, sends, and verification mechanics. Send states
 are `submitted`, `sending`, `sent`, `delivered`, and `failed`, forward-only
 by rank. Producer acceptance sets `sent_to_producer_at`; the relay's `sent`
@@ -183,18 +185,20 @@ live code atomically consumes the verification and marks its address verified;
 other attempts increment `attempts`. The tenth failed attempt returns `locked`,
 and later guesses are rejected without another write. A correct code still
 succeeds on the final available attempt. Requesting a new code uses the normal
-Cap and Arcjet-protected submission path and starts a fresh attempt count. The
-SSE snapshot derives `incorrect` and `locked` from attempts and `valid` from
-consumption, so all survive refresh without client storage. `checking` exists
-only while the browser's verification request runs.
+Cap and Arcjet-protected submission path and starts a fresh attempt count.
+Premature resends return 429 with `Retry-After`; failed sends permit an
+immediate retry. Hydration derives the remaining cooldown from the latest
+send's `createdAt`, so reloads cannot bypass it. Snapshots restore `locked`
+and `valid`, while a nonterminal `incorrect` result returns to `idle` on
+reload. `checking` exists only while the browser's verification request runs.
 
 ### Address claims
 
-The index page's client component claims as soon as the Cap proof is solved
-(immediately when Cap is disabled) with no button gate, and renders the
-complete JSON in a `pre`; every page load consumes one claim. `POST
-`/api/rx-claims`is per-request rather than session-backed; it POSTs to Teller and
-returns the verified signed`{script, proof, addr, sig}` response.
+The index page claims only when the user selects `get btc rx`, after the Cap
+proof is solved (immediately when Cap is disabled). The address can be copied,
+shown as a QR, or expanded as complete JSON in a `pre`. `POST /api/rx-claims`
+is per-request rather than session-backed; it POSTs to Teller and returns the
+verified signed `{script, proof, addr, sig}` response.
 
 `Teller.claimSigned` keeps fetch -> verify -> sign in one place. External
 responses are TypeBox-decoded, the script derives from the address itself,
@@ -272,6 +276,7 @@ Optional, with defaults:
 | `APP_POOL_CONNECTION_TIMEOUT_MS` | `5000`                        |
 | `APP_POOL_IDLE_TIMEOUT_MS`       | `10000`                       |
 | `EMAIL_EVENTS_RECONCILE_INTERVAL_MS` | `20000`                   |
+| `EMAIL_RESEND_COOLDOWN_MS`        | `60000`                       |
 | `RUNTIME_CONFIG_BACKEND`        | `file`                        |
 | `RUNTIME_CONFIG_FILE`           | `./runtime.config.json`       |
 | `RUNTIME_CONFIG_VALKEY_DSN`     | empty                         |
