@@ -1,7 +1,7 @@
 "use client";
 
 import copyTextToClipboard from "copy-text-to-clipboard";
-import { Blocks, CheckDouble, Copy, Money } from "pixelarticons/react";
+import { Blocks, CheckDouble, Copy, Money, QrCode } from "pixelarticons/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,11 +13,19 @@ const BTC_ADDRESS =
 
 export const Donate = ({
   btcAddress,
+  requesting,
+  showQr,
   showClaim,
+  onRequest,
+  onToggleQr,
   onToggleClaim,
 }: {
   btcAddress?: string;
+  requesting: boolean;
+  showQr: boolean;
   showClaim: boolean;
+  onRequest: () => void;
+  onToggleQr: () => void;
   onToggleClaim: () => void;
 }) => {
   const { t } = useTranslation();
@@ -42,7 +50,7 @@ export const Donate = ({
 
   return (
     <GetInvolved.Section
-      className={showClaim ? css["claim-expanded"] : undefined}
+      className={showQr || showClaim ? css["claim-expanded"] : undefined}
     >
       <GetInvolved.Header>
         <GetInvolved.Heading>
@@ -52,9 +60,26 @@ export const Donate = ({
       </GetInvolved.Header>
       <GetInvolved.Body>
         <span className={css["btc-group"]}>
-          <code className={[css["chip"], css["btc-address"]].join(" ")}>
-            {btcAddress || BTC_ADDRESS.replace(/./g, "\u00a0")}
-          </code>
+          <span className={css["btc-primary"]}>
+            <code
+              className={[css["chip"], css["btc-address"]].join(" ")}
+              data-loading={!btcAddress || undefined}
+            >
+              {btcAddress || BTC_ADDRESS.replace(/./g, "0")}
+            </code>
+            {!btcAddress && (
+              <button
+                className={[css["chip"], css["btc-request"]].join(" ")}
+                type="button"
+                disabled={requesting}
+                onClick={onRequest}
+              >
+                {requesting
+                  ? t("get-involved.donate.status.getting-btc-rx")
+                  : t("get-involved.donate.action.get-btc-rx")}
+              </button>
+            )}
+          </span>
           <span className={css["btc-actions"]}>
             <button
               className={css["btc-action"]}
@@ -71,6 +96,20 @@ export const Donate = ({
               {copied
                 ? t("get-involved.donate.status.copied")
                 : t("get-involved.donate.action.copy")}
+            </button>
+            <GetInvolved.Separator />
+            <button
+              className={[css["btc-action"], showQr && css["active"]]
+                .filter(Boolean)
+                .join(" ")}
+              type="button"
+              disabled={!btcAddress}
+              aria-expanded={showQr}
+              aria-controls="btc-qr"
+              onClick={onToggleQr}
+            >
+              <QrCode aria-hidden="true" />{" "}
+              {t("get-involved.donate.action.qr")}
             </button>
             <GetInvolved.Separator />
             <button

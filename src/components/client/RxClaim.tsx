@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { GetInvolved } from "../ui/GetInvolved";
+import { BtcQr } from "./BtcQr";
 import { solveCap } from "./cap";
 import { RxClaimView } from "./RxClaimView";
 
@@ -16,37 +17,50 @@ const claimAddress = (claim: unknown) => {
 
 export const RxClaim = ({ capApiEndpoint }: { capApiEndpoint?: string }) => {
   const [claim, setClaim] = useState<unknown>();
+  const [showQr, setShowQr] = useState(false);
   const [showClaim, setShowClaim] = useState(false);
-  const requested = useRef(false);
+  const [requesting, setRequesting] = useState(false);
+  const btcAddress = claimAddress(claim);
   const { t } = useTranslation();
 
-  useEffect(() => {
-    if (requested.current) {
+  const requestClaim = async () => {
+    if (requesting) {
       return;
     }
-    requested.current = true;
-    void (async () => {
-      try {
-        const capToken = await solveCap(capApiEndpoint);
-        const res = await fetch("/api/rx-claims", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(capToken ? { capToken } : {}),
-        });
-        setClaim(res.ok ? await res.json() : { error: await res.text() });
-      } catch {
-        setClaim({ error: t("home.error.claim-failed") });
-      }
-    })();
-  }, [capApiEndpoint]);
+    setRequesting(true);
+    try {
+      const capToken = await solveCap(capApiEndpoint);
+      const res = await fetch("/api/rx-claims", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(capToken ? { capToken } : {}),
+      });
+      setClaim(res.ok ? await res.json() : { error: await res.text() });
+    } catch {
+      setClaim({ error: t("home.error.claim-failed") });
+    } finally {
+      setRequesting(false);
+    }
+  };
 
   return (
     <>
       <GetInvolved.Donate
-        btcAddress={claimAddress(claim)}
+        btcAddress={btcAddress}
+        requesting={requesting}
+        showQr={showQr}
         showClaim={showClaim}
-        onToggleClaim={() => setShowClaim((visible) => !visible)}
+        onRequest={() => void requestClaim()}
+        onToggleQr={() => {
+          setShowQr((visible) => !visible);
+          setShowClaim(false);
+        }}
+        onToggleClaim={() => {
+          setShowClaim((visible) => !visible);
+          setShowQr(false);
+        }}
       />
+      {showQr && btcAddress && <BtcQr address={btcAddress} />}
       {showClaim && <RxClaimView claim={claim} />}
     </>
   );
