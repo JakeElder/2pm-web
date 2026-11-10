@@ -33,6 +33,10 @@ export const GetInvolved = ({
 
   useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
+  useEffect(() => {
+    document.title = t("get-involved.title.counter", { counter });
+  }, [counter]);
+
   const copySiteUrl = () => {
     const copied = copyTextToClipboard(SITE_URL);
     setUrlCopied(copied);
