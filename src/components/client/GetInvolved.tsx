@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import { useCounter } from "../../lib/use-counter";
 import { GetInvolved as GetInvolvedView } from "../ui/GetInvolved";
+import { formatCounter } from "../ui/GetInvolved/GetInvolvedSection";
 import { RxClaim } from "./RxClaim";
 
 const SITE_URL = "https://2pm.io";
@@ -34,7 +35,9 @@ export const GetInvolved = ({
   useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
   useEffect(() => {
-    document.title = t("get-involved.title.counter", { counter });
+    document.title = t("get-involved.title.counter", {
+      counter: formatCounter(counter),
+    });
   }, [counter]);
 
   const copySiteUrl = () => {
