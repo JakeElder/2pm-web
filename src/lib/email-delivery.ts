@@ -144,9 +144,7 @@ export class EmailDelivery {
           ? "valid"
           : row.attempts >= VERIFICATION_MAX_ATTEMPTS
             ? "locked"
-            : row.attempts > 0
-              ? "incorrect"
-              : "idle",
+            : "idle",
       };
     } catch (err) {
       throw databaseError("email-delivery.latest-for-session", err);
