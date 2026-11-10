@@ -28,6 +28,7 @@ export const EmailCollector = async (props: EmailCollectorProps) => {
       state: "idle",
       address: "",
       verificationState: "idle",
+      resendInSeconds: 0,
     };
 
   return <ClientEmailCollector {...props} initialState={initialState} />;

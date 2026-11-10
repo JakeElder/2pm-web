@@ -22,6 +22,7 @@ let snapshotRows: {
   id: string;
   address: string;
   state: string;
+  createdAt: Date;
   attempts: number;
   consumedAt: Date | null;
 }[];
@@ -322,7 +323,7 @@ describe("GET /api/email-events", () => {
     expect(res.headers.get("content-type")).toBe("text/event-stream");
     const reader = res.body!.getReader();
     expect(new TextDecoder().decode((await reader.read()).value)).toBe(
-      'data: {"state":"idle","verificationState":"idle"}\n\n',
+      'data: {"state":"idle","verificationState":"idle","resendInSeconds":0}\n\n',
     );
     expect((await reader.read()).done).toBe(true);
   });
@@ -333,6 +334,7 @@ describe("GET /api/email-events", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "delivered",
+        createdAt: new Date(0),
         attempts: 1,
         consumedAt: null,
       },
@@ -343,7 +345,7 @@ describe("GET /api/email-events", () => {
     const dec = new TextDecoder();
     const chunk = await reader.read();
     expect(dec.decode(chunk.value)).toBe(
-      'data: {"state":"delivered","verificationState":"idle","address":"jake@example.com"}\n\n',
+      'data: {"state":"delivered","verificationState":"idle","address":"jake@example.com","resendInSeconds":0}\n\n',
     );
     expect((await reader.read()).done).toBe(true);
     const span = memory
@@ -365,6 +367,7 @@ describe("GET /api/email-events", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sending",
+        createdAt: new Date(0),
         attempts: 1,
         consumedAt: null,
       },
@@ -374,7 +377,7 @@ describe("GET /api/email-events", () => {
     const dec = new TextDecoder();
     const first = await reader.read();
     expect(dec.decode(first.value)).toBe(
-      'data: {"state":"sending","verificationState":"idle","address":"jake@example.com"}\n\n',
+      'data: {"state":"sending","verificationState":"idle","address":"jake@example.com","resendInSeconds":0}\n\n',
     );
     const note = (emailId: string, sessionId = SESSION_ID) =>
       JSON.stringify({
@@ -413,6 +416,7 @@ describe("GET /api/email-events", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sending",
+        createdAt: new Date(0),
         attempts: 0,
         consumedAt: null,
       },
@@ -431,7 +435,7 @@ describe("GET /api/email-events", () => {
     releaseListen();
 
     expect(dec.decode((await reader.read()).value)).toBe(
-      'data: {"state":"sending","verificationState":"idle","address":"jake@example.com"}\n\n',
+      'data: {"state":"sending","verificationState":"idle","address":"jake@example.com","resendInSeconds":0}\n\n',
     );
     expect(dec.decode((await reader.read()).value)).toBe(
       'data: {"state":"delivered","verificationState":"idle"}\n\n',
@@ -445,6 +449,7 @@ describe("GET /api/email-events", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sent",
+        createdAt: new Date(0),
         attempts: 1,
         consumedAt: null,
       },
@@ -453,14 +458,14 @@ describe("GET /api/email-events", () => {
     const reader = res.body!.getReader();
     const dec = new TextDecoder();
     expect(dec.decode((await reader.read()).value)).toBe(
-      'data: {"state":"sent","verificationState":"idle","address":"jake@example.com"}\n\n',
+      'data: {"state":"sent","verificationState":"idle","address":"jake@example.com","resendInSeconds":0}\n\n',
     );
 
     snapshotRows = [{ ...snapshotRows[0], state: "delivered" }];
     await Bun.sleep(400);
 
     expect(dec.decode((await reader.read()).value)).toBe(
-      'data: {"state":"delivered","verificationState":"idle","address":"jake@example.com"}\n\n',
+      'data: {"state":"delivered","verificationState":"idle","address":"jake@example.com","resendInSeconds":0}\n\n',
     );
     expect((await reader.read()).done).toBe(true);
   }, 10_000);
@@ -471,6 +476,7 @@ describe("GET /api/email-events", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sending",
+        createdAt: new Date(0),
         attempts: 0,
         consumedAt: null,
       },
@@ -493,6 +499,7 @@ describe("GET /api/email-events", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sending",
+        createdAt: new Date(0),
         attempts: 0,
         consumedAt: null,
       },
@@ -548,6 +555,7 @@ describe("GET /api/email-events", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sending",
+        createdAt: new Date(0),
         attempts: 0,
         consumedAt: null,
       },
@@ -575,6 +583,7 @@ describe("GET /api/email-events", () => {
         id: EMAIL_ID,
         address: "jake@example.com",
         state: "sent",
+        createdAt: new Date(0),
         attempts: 1,
         consumedAt: null,
       },
@@ -598,7 +607,7 @@ describe("GET /api/email-events", () => {
     const dec = new TextDecoder();
     const chunk = await reader.read();
     expect(dec.decode(chunk.value)).toBe(
-      'data: {"state":"idle","verificationState":"idle"}\n\n',
+      'data: {"state":"idle","verificationState":"idle","resendInSeconds":0}\n\n',
     );
     expect((await reader.read()).done).toBe(true);
   });

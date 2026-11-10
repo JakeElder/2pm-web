@@ -30,6 +30,7 @@ export default defineConfig({
       CAP_SECRET: "",
       VALKEY_DSN: "valkey://127.0.0.1:6379/0",
       EMAIL_EVENTS_RECONCILE_INTERVAL_MS: "1000",
+      EMAIL_RESEND_COOLDOWN_MS: "1000",
     },
   },
 });

@@ -8,6 +8,7 @@ import type { Db } from "../src/lib/db";
 import {
   emailAddresses,
   emails,
+  sessions,
   verificationEmails,
 } from "../src/lib/db/schema";
 import { AppError, ErrorCode } from "../src/lib/errors";
@@ -28,7 +29,8 @@ const SUBJECTS: Record<"en" | "th", string> = {
 let executed: SQL[];
 let executeResults: ({ rows: Record<string, unknown>[] } | Error)[];
 let stateSets: Record<string, unknown>[];
-let deliveryRows: { state: string; sessionId: string }[];
+let latestSendRows: { createdAt: Date; state: string }[];
+let sessionLocks: number;
 let verificationSets: Record<string, unknown>[];
 let verifiedSets: Record<string, unknown>[];
 let verificationRows: {
@@ -63,7 +65,8 @@ mock.module("../src/lib/templates", () => ({
   },
 }));
 
-const { Verification } = await import("../src/lib/verification");
+const { ResendCooldownError, Verification } =
+  await import("../src/lib/verification");
 
 const executeStatement = (statement: SQL) => {
   executed.push(statement);
@@ -76,25 +79,38 @@ const executeStatement = (statement: SQL) => {
 const fakeTx = {
   select: () => ({
     from: (table: unknown) =>
-      table === emails
+      table === sessions
         ? {
-            innerJoin: () => ({
-              where: () => ({ for: () => Promise.resolve(deliveryRows) }),
+            where: () => ({
+              for: () => {
+                sessionLocks += 1;
+                return Promise.resolve([{ id: SESSION_ID }]);
+              },
             }),
           }
-        : {
-            innerJoin: () => ({
+        : table === emails
+          ? {
               innerJoin: () => ({
                 where: () => ({
                   orderBy: () => ({
-                    limit: () => ({
-                      for: () => Promise.resolve(verificationRows),
+                    limit: () => Promise.resolve(latestSendRows),
+                  }),
+                }),
+              }),
+            }
+          : {
+              innerJoin: () => ({
+                innerJoin: () => ({
+                  where: () => ({
+                    orderBy: () => ({
+                      limit: () => ({
+                        for: () => Promise.resolve(verificationRows),
+                      }),
                     }),
                   }),
                 }),
               }),
-            }),
-          },
+            },
   }),
   update: (table: unknown) => ({
     set: (s: Record<string, unknown>) => ({
@@ -129,7 +145,8 @@ beforeEach(() => {
   executed = [];
   executeResults = [{ rows: [{ email_id: EMAIL_ID }] }];
   stateSets = [];
-  deliveryRows = [{ state: "submitted", sessionId: SESSION_ID }];
+  latestSendRows = [];
+  sessionLocks = 0;
   verificationSets = [];
   verifiedSets = [];
   verificationRows = [];
@@ -148,6 +165,7 @@ describe("Verification.requestCode", () => {
     const result = await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
     expect(result).toEqual({ emailId: EMAIL_ID });
     expect(stateSets).toHaveLength(0);
+    expect(sessionLocks).toBe(1);
     expect(executed).toHaveLength(2);
 
     const query = new PgDialect().sqlToQuery(executed[0]);
@@ -171,6 +189,27 @@ describe("Verification.requestCode", () => {
     const record = new PgDialect().sqlToQuery(executed[1]);
     expect(record.sql).not.toContain("pg_notify");
     expect(record.params).toContain("sent");
+  });
+
+  test("rejects a resend during the cooldown before inserting or sending", async () => {
+    latestSendRows = [{ createdAt: new Date(), state: "sent" }];
+    const err = await Verification.requestCode(
+      fakeDb,
+      SESSION_ID,
+      ADDRESS,
+    ).catch((e) => e);
+    expect(err).toBeInstanceOf(ResendCooldownError);
+    expect(err.retryAfterSeconds).toBeGreaterThan(0);
+    expect(sessionLocks).toBe(1);
+    expect(executed).toHaveLength(0);
+    expect(sends).toHaveLength(0);
+  });
+
+  test("permits an immediate retry after a delivery failure", async () => {
+    latestSendRows = [{ createdAt: new Date(), state: "failed" }];
+    await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
+    expect(sends).toHaveLength(1);
+    expect(executed).toHaveLength(2);
   });
 
   test("sends the rendered template to the producer with bearer auth", async () => {

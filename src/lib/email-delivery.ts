@@ -1,5 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 
+import { config } from "./config";
 import type { Db } from "./db";
 import {
   emailAddresses,
@@ -19,6 +20,18 @@ import { logFailure } from "./failure";
 import { VERIFICATION_MAX_ATTEMPTS, type VerificationState } from "./schemas";
 
 export class EmailDelivery {
+  static resendInSeconds(createdAt: Date, state: EmailState): number {
+    if (state === "failed") {
+      return 0;
+    }
+    return Math.max(
+      0,
+      Math.ceil(
+        (createdAt.getTime() + config.EMAIL_RESEND_COOLDOWN_MS - Date.now()) /
+          1000,
+      ),
+    );
+  }
   static async recordEvent(
     db: Db,
     id: string,
@@ -109,6 +122,7 @@ export class EmailDelivery {
     address: string;
     state: EmailState;
     verificationState: VerificationState;
+    resendInSeconds: number;
   } | null> {
     try {
       const [row] = await db
@@ -116,6 +130,7 @@ export class EmailDelivery {
           id: emails.id,
           address: emailAddresses.address,
           state: emails.state,
+          createdAt: emails.createdAt,
           attempts: verificationEmails.attempts,
           consumedAt: verificationEmails.consumedAt,
         })
@@ -140,6 +155,10 @@ export class EmailDelivery {
         id: row.id,
         address: row.address,
         state: row.state,
+        resendInSeconds: EmailDelivery.resendInSeconds(
+          row.createdAt,
+          row.state,
+        ),
         verificationState: row.consumedAt
           ? "valid"
           : row.attempts >= VERIFICATION_MAX_ATTEMPTS

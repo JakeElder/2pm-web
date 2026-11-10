@@ -22,6 +22,12 @@ let sessionError: unknown;
 let ensureCalls: number;
 let localeCalls: number;
 
+class ResendCooldownError extends Error {
+  constructor(readonly retryAfterSeconds: number) {
+    super("cooldown");
+  }
+}
+
 const { Logger, logs } = makeLogger();
 
 mock.module("../src/lib/config", () => ({ config: configWith() }));
@@ -68,6 +74,7 @@ mock.module("../src/lib/session", () => ({
   },
 }));
 mock.module("../src/lib/verification", () => ({
+  ResendCooldownError,
   Verification: class {
     static async requestCode(
       _db: unknown,
@@ -138,6 +145,7 @@ describe("POST /email-addresses", () => {
   test("accepts a valid email with 202", async () => {
     const res = await post(validSubmission());
     expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ resendInSeconds: 60 });
     expect(res.headers.get("set-cookie")).toContain(
       "2pm_session_id=test-session",
     );
@@ -152,6 +160,17 @@ describe("POST /email-addresses", () => {
     expect(logs).toEqual([
       expectLog("email.submission.accepted", { emailId: "test-email" }),
     ]);
+  });
+
+  test("returns the remaining cooldown with Retry-After", async () => {
+    impl = () => Promise.reject(new ResendCooldownError(17));
+    const res = await post(validSubmission());
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("17");
+    expect(await res.text()).toBe("resend cooldown active");
+    expect(logs).not.toContainEqual(
+      expectLog("email.submission.accepted", { emailId: "test-email" }),
+    );
   });
 
   test("ensures the session locally and reuses the request locale", async () => {

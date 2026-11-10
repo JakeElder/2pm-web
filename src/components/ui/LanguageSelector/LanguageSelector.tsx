@@ -337,8 +337,8 @@ export const LanguageSelector = ({
                     ref={searchRef}
                     className={css["search"]}
                     type="search"
-                    placeholder={t("language-selector.search.label")}
-                    aria-label={t("language-selector.search.label")}
+                    placeholder={t("language-selector.search.label-current")}
+                    aria-label={t("language-selector.search.label-current")}
                     autoComplete="off"
                     spellCheck={false}
                   />

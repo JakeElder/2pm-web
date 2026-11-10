@@ -1,6 +1,7 @@
 import { Value } from "@sinclair/typebox/value";
 
 import { CapProtection } from "../../lib/cap-protection";
+import { config } from "../../lib/config";
 import { appDb } from "../../lib/db";
 import { EmailProtection } from "../../lib/email-protection";
 import { withServerBoundary } from "../../lib/failure";
@@ -11,7 +12,7 @@ import {
   withSessionCookie,
 } from "../../lib/session-endpoint";
 import { getRequestSession } from "../../lib/session-request";
-import { Verification } from "../../lib/verification";
+import { ResendCooldownError, Verification } from "../../lib/verification";
 
 export const POST = async (req: Request) => {
   const body: unknown = await req.json().catch(() => null);
@@ -46,15 +47,32 @@ export const POST = async (req: Request) => {
       );
       setCookie = session.setCookie;
       const { id: sessionId, locale } = session;
-      const { emailId } = await Verification.requestCode(
-        appDb,
-        sessionId,
-        body.email,
-        locale,
-      );
-      span.setAttribute("email.id", emailId);
-      Logger.event("email.submission.accepted", { emailId });
-      return new Response(null, { status: 202 });
+      try {
+        const { emailId } = await Verification.requestCode(
+          appDb,
+          sessionId,
+          body.email,
+          locale,
+        );
+        span.setAttribute("email.id", emailId);
+        Logger.event("email.submission.accepted", { emailId });
+        return Response.json(
+          {
+            resendInSeconds: Math.ceil(config.EMAIL_RESEND_COOLDOWN_MS / 1000),
+          },
+          { status: 202 },
+        );
+      } catch (error) {
+        if (error instanceof ResendCooldownError) {
+          return new Response("resend cooldown active", {
+            status: 429,
+            headers: {
+              "Retry-After": String(error.retryAfterSeconds),
+            },
+          });
+        }
+        throw error;
+      }
     },
   );
   return withSessionCookie(response, setCookie);

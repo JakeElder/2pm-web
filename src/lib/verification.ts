@@ -3,12 +3,24 @@ import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { Db } from "./db";
-import { emailAddresses, emails, verificationEmails } from "./db/schema";
+import {
+  emailAddresses,
+  emails,
+  sessions,
+  verificationEmails,
+} from "./db/schema";
 import { Email } from "./email";
 import { EmailDelivery } from "./email-delivery";
 import { AppError, databaseError, ErrorCode } from "./errors";
 import { defaultLocale, type Locale } from "./i18n/messages";
 import { VERIFICATION_MAX_ATTEMPTS, type VerificationResult } from "./schemas";
+
+export class ResendCooldownError extends Error {
+  constructor(readonly retryAfterSeconds: number) {
+    super("OTP resend cooldown active");
+    this.name = "ResendCooldownError";
+  }
+}
 
 export class Verification {
   static readonly CODE_TTL_MS = 10 * 60 * 1000;
@@ -25,22 +37,47 @@ export class Verification {
   ): Promise<{ emailId: string }> {
     const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
     const expiresAt = new Date(Date.now() + Verification.CODE_TTL_MS);
-    const { rows } = await db.execute<{ email_id: string }>(sql`
-      WITH address AS (
-        INSERT INTO email_addresses (session_id, address)
-        VALUES (${sessionId}, ${address})
-        ON CONFLICT (session_id, address) DO UPDATE SET address = ${address}
-        RETURNING id
-      ), send AS (
-        INSERT INTO emails (address_id, kind)
-        SELECT id, ${"verification"} FROM address
-        RETURNING id
-      )
-      INSERT INTO verification_emails (email_id, code_hash, expires_at)
-      SELECT id, ${Verification.hashCode(code)}, ${expiresAt} FROM send
-      RETURNING email_id
-    `);
-    const emailId = rows[0]?.email_id;
+    const emailId = await db.transaction(async (tx) => {
+      await tx
+        .select({ id: sessions.id })
+        .from(sessions)
+        .where(eq(sessions.id, sessionId))
+        .for("update");
+      const [latest] = await tx
+        .select({ createdAt: emails.createdAt, state: emails.state })
+        .from(emails)
+        .innerJoin(emailAddresses, eq(emails.addressId, emailAddresses.id))
+        .where(
+          and(
+            eq(emailAddresses.sessionId, sessionId),
+            eq(emails.kind, "verification"),
+          ),
+        )
+        .orderBy(desc(emails.createdAt), desc(emails.id))
+        .limit(1);
+      const retryAfterSeconds = latest
+        ? EmailDelivery.resendInSeconds(latest.createdAt, latest.state)
+        : 0;
+      if (retryAfterSeconds > 0) {
+        throw new ResendCooldownError(retryAfterSeconds);
+      }
+      const { rows } = await tx.execute<{ email_id: string }>(sql`
+        WITH address AS (
+          INSERT INTO email_addresses (session_id, address)
+          VALUES (${sessionId}, ${address})
+          ON CONFLICT (session_id, address) DO UPDATE SET address = ${address}
+          RETURNING id
+        ), send AS (
+          INSERT INTO emails (address_id, kind)
+          SELECT id, ${"verification"} FROM address
+          RETURNING id
+        )
+        INSERT INTO verification_emails (email_id, code_hash, expires_at)
+        SELECT id, ${Verification.hashCode(code)}, ${expiresAt} FROM send
+        RETURNING email_id
+      `);
+      return rows[0]?.email_id;
+    });
 
     try {
       await Email.sendVerificationCode(
