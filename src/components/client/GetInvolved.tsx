@@ -31,6 +31,10 @@ export const GetInvolved = ({
 
   useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
+  useEffect(() => {
+    document.title = `2pm | ${counter} people think big tech sucks`;
+  }, [counter]);
+
   const copySiteUrl = () => {
     const copied = copyTextToClipboard(SITE_URL);
     setUrlCopied(copied);
