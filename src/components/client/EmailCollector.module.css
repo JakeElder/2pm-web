@@ -177,6 +177,11 @@
   font-size: 16px;
 }
 
+.otp [data-input-otp] {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
 .otp-error .slot {
   border-color: var(--red);
 }

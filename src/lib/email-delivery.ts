@@ -114,7 +114,7 @@ export class EmailDelivery {
 
   /**
    * Reads the latest send with its address for SSE hydration.
-   * Consumption means valid; otherwise attempts mean incorrect.
+   * Consumption means valid; attempts at the limit mean locked.
    */
   static async latestForSession(
     db: Db,
@@ -160,9 +160,7 @@ export class EmailDelivery {
           ? "valid"
           : row.attempts >= VERIFICATION_MAX_ATTEMPTS
             ? "locked"
-            : row.attempts > 0
-              ? "incorrect"
-              : "idle",
+            : "idle",
       };
     } catch (err) {
       throw databaseError("email-delivery.latest-for-session", err);

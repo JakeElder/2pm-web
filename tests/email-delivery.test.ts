@@ -250,7 +250,7 @@ describe("EmailDelivery.latestForSession", () => {
     expect(
       (await EmailDelivery.latestForSession(fakeDb, SESSION_ID))
         ?.verificationState,
-    ).toBe("incorrect");
+    ).toBe("idle");
     snapshotRows = [
       {
         id: EMAIL_ID,

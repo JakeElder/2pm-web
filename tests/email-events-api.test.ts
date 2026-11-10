@@ -349,7 +349,7 @@ describe("GET /api/email-events", () => {
     const dec = new TextDecoder();
     const chunk = await reader.read();
     expect(dec.decode(chunk.value)).toBe(
-      'data: {"state":"delivered","verificationState":"incorrect","address":"jake@example.com"}\n\n',
+      'data: {"state":"delivered","verificationState":"idle","address":"jake@example.com"}\n\n',
     );
     expect((await reader.read()).done).toBe(true);
     const span = memory
@@ -381,7 +381,7 @@ describe("GET /api/email-events", () => {
     // the snapshot chunk arriving proves listen+snapshot completed
     const first = await reader.read();
     expect(dec.decode(first.value)).toBe(
-      'data: {"state":"sending","verificationState":"incorrect","address":"jake@example.com"}\n\n',
+      'data: {"state":"sending","verificationState":"idle","address":"jake@example.com"}\n\n',
     );
     const note = (emailId: string, sessionId = SESSION_ID) =>
       JSON.stringify({
@@ -394,7 +394,7 @@ describe("GET /api/email-events", () => {
     notify(note(EMAIL_ID));
     const second = await reader.read();
     expect(dec.decode(second.value)).toBe(
-      'data: {"state":"sent","verificationState":"incorrect"}\n\n',
+      'data: {"state":"sent","verificationState":"idle"}\n\n',
     );
     notify(
       JSON.stringify({
@@ -405,7 +405,7 @@ describe("GET /api/email-events", () => {
     );
     const third = await reader.read();
     expect(dec.decode(third.value)).toBe(
-      'data: {"state":"delivered","verificationState":"incorrect"}\n\n',
+      'data: {"state":"delivered","verificationState":"idle"}\n\n',
     );
     expect((await reader.read()).done).toBe(true);
   });
@@ -460,7 +460,7 @@ describe("GET /api/email-events", () => {
     const reader = res.body!.getReader();
     const dec = new TextDecoder();
     expect(dec.decode((await reader.read()).value)).toBe(
-      'data: {"state":"sent","verificationState":"incorrect","address":"jake@example.com"}\n\n',
+      'data: {"state":"sent","verificationState":"idle","address":"jake@example.com"}\n\n',
     );
 
     snapshotRows = [{ ...snapshotRows[0], state: "delivered" }];
@@ -468,7 +468,7 @@ describe("GET /api/email-events", () => {
     await Bun.sleep(400);
 
     expect(dec.decode((await reader.read()).value)).toBe(
-      'data: {"state":"delivered","verificationState":"incorrect","address":"jake@example.com"}\n\n',
+      'data: {"state":"delivered","verificationState":"idle","address":"jake@example.com"}\n\n',
     );
     expect((await reader.read()).done).toBe(true);
   }, 10_000);

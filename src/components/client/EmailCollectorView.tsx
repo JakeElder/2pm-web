@@ -10,7 +10,6 @@ import {
   WarningDiamond,
 } from "pixelarticons/react";
 import type { ChangeEvent, FormEvent, FormEventHandler, Ref } from "react";
-import { useRef } from "react";
 
 import type { EmailState } from "../../lib/db/schema";
 import type { Messages } from "../../lib/i18n/messages";
@@ -183,11 +182,9 @@ const VerificationForm = ({
   const disabled =
     state === "checking" || state === "valid" || state === "locked";
   const enterOtp = delivered && state === "idle";
-  const formRef = useRef<HTMLFormElement>(null);
 
   return (
     <form
-      ref={formRef}
       className={css["verification-form"]}
       data-disabled={disabled || undefined}
       noValidate
@@ -207,8 +204,6 @@ const VerificationForm = ({
           aria-describedby={error ? "verification-error" : undefined}
           maxLength={6}
           pattern={REGEXP_ONLY_DIGITS}
-          pushPasswordManagerStrategy="none"
-          onComplete={() => formRef.current?.requestSubmit()}
           render={({ slots }) => (
             <>
               {slots.map((slot, index) => (

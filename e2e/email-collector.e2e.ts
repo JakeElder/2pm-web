@@ -164,10 +164,11 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
     await expect(page.getByTestId("verification-error")).toBeVisible();
     await page
       .getByTestId("verification-error")
-      .getByRole("button", { name: "ok close" })
+      .getByRole("button", { name: "close" })
       .click();
     const incorrect = code === "000000" ? "000001" : "000000";
     await codeInput.fill(incorrect);
+    await codeSubmit.click();
     await expect(verificationStatus).toHaveText("checking");
     await expect(codeInput).toBeDisabled();
     await expect(codeSubmit).toBeDisabled();
@@ -178,7 +179,8 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
     await page.unroute("**/email-addresses/verify");
 
     await page.reload();
-    await expect(verificationStatus).toHaveText("incorrect");
+    await expect(collector).toHaveAttribute("data-verification-state", "idle");
+    await expect(verificationStatus).toHaveText("enter otp");
     await expect(codeInput).toBeEnabled();
 
     for (let attempt = 1; attempt < VERIFICATION_MAX_ATTEMPTS; attempt++) {
@@ -188,6 +190,7 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
           response.request().method() === "POST",
       );
       await codeInput.fill(incorrect);
+      await codeSubmit.click();
       expect((await verificationResponse).status()).toBe(200);
       await expect(verificationStatus).toHaveText(
         attempt === VERIFICATION_MAX_ATTEMPTS - 1 ? "locked" : "incorrect",
@@ -221,6 +224,7 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
     await expect(codeInput).toBeEnabled();
 
     await codeInput.fill(recoveredCode);
+    await codeSubmit.click();
     await expect(page.getByTestId("email-status")).toHaveText("verified ✓");
     await expect(codeInput).toHaveCount(0);
     await expect(codeSubmit).toHaveCount(0);

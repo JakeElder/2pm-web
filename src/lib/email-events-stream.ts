@@ -267,7 +267,7 @@ const MAX_SESSION_STREAMS = 3;
 
 /**
  * Creates a session-scoped SSE stream for the latest verification send.
- * Snapshots restore delivery, verification, and address state after a reload.
+ * Snapshots restore delivery, terminal verification, and address state.
  */
 export const createEmailEventStream = (
   sessionId: string,

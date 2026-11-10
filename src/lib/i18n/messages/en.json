@@ -1,11 +1,11 @@
 {
-  "submit": "Submit",
+  "submit": "submit",
   "sent": "sent",
   "delivered": "delivered",
   "verified": "verified",
   "invalidEmail": "Enter a valid email address.",
-  "invalidCode": "Enter the 6-digit code.",
-  "sendFailed": "Your code could not be sent. Try again.",
-  "deliveryFailed": "Your code could not be delivered. Request a new code.",
-  "verificationFailed": "Your code could not be verified. Try again."
+  "invalidCode": "enter the 6-digit otp.",
+  "sendFailed": "your code could not be sent. try again.",
+  "deliveryFailed": "your code could not be delivered. request a new code.",
+  "verificationFailed": "your code could not be verified. try again."
 }
