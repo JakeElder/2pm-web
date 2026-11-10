@@ -19,7 +19,7 @@ env:
   - name: APP_POOL_MAX
     value: "10"
   - name: EMAIL_EVENTS_RECONCILE_INTERVAL_MS
-    value: "60000"
+    value: "20000"
   - name: TELLER_URL
     value: "http://teller-svc.teller.svc.cluster.local"
   - name: STREAM_URL

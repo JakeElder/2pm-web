@@ -32,7 +32,7 @@ export const SPEC = {
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
   EMAIL_EVENTS_PORT: { validator: port({ default: 8081 }) },
   EMAIL_EVENTS_RECONCILE_INTERVAL_MS: {
-    validator: num({ default: 60_000 }),
+    validator: num({ default: 20_000 }),
   },
   LOG_LEVEL: { validator: str({ default: "info" }) },
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
