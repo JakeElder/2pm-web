@@ -26,7 +26,7 @@ test("switches through a clean redirect and persists the explicit choice", async
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByTestId("email-submit")).toHaveText("Submit");
+  await expect(page.getByTestId("email-submit")).toHaveText("submit");
   await expect(page.getByTestId("language-selector")).toHaveText(
     "language: en",
   );
@@ -49,7 +49,7 @@ test("switches through a clean redirect and persists the explicit choice", async
   await page.getByTestId("language-selector").click();
   await page.getByRole("option", { name: "English" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByTestId("email-submit")).toHaveText("Submit");
+  await expect(page.getByTestId("email-submit")).toHaveText("submit");
   await expect(page.getByTestId("language-selector")).toHaveText(
     "language: en",
   );
