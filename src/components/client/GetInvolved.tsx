@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useCounter } from "../../lib/use-counter";
 import { GetInvolved as GetInvolvedView } from "../ui/GetInvolved";
+import { formatCounter } from "../ui/GetInvolved/GetInvolvedSection";
 import { RxClaim } from "./RxClaim";
 
 const SITE_URL = "https://2pm.io";
@@ -32,7 +33,7 @@ export const GetInvolved = ({
   useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
   useEffect(() => {
-    document.title = `2pm | ${counter} people think big tech sucks`;
+    document.title = `2pm | ${formatCounter(counter)} people think big tech sucks`;
   }, [counter]);
 
   const copySiteUrl = () => {
