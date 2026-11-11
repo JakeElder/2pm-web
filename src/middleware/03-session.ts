@@ -25,7 +25,6 @@ const OPEN_PATHS = new Set([
   "/api/email-events",
   "/api/runtime-config",
   "/api/rx-claims",
-  "/api/stream",
 ]);
 
 const ROUTES = new Set([

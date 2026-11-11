@@ -65,7 +65,7 @@ export const GetInvolved = ({
             {t("get-involved.get-in-touch.link-text")}
           </GetInvolvedView.Link>
           <GetInvolvedView.Separator />
-          {t("get-involved.get-in-touch.p2-prefix")}
+          {t("get-involved.get-in-touch.p2-prefix-current")}
           <em>{t("get-involved.get-in-touch.p2-emphasis")}</em>
           {t("get-involved.get-in-touch.p2-suffix")}
         </GetInvolvedView.Body>
