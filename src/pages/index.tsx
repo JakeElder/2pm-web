@@ -28,7 +28,7 @@ export default function HomePage() {
     <Layout>
       <Header>
         <SvgLogo />
-        <DotEq />
+        <DotEq streamUrl={config.STREAM_URL} />
       </Header>
       <Body>
         <RuntimeConfig />

@@ -17,11 +17,7 @@ const privateAddress = (host: string): boolean => {
 
 const configuredHosts = (): Set<string> => {
   const hosts = new Set<string>();
-  for (const url of [
-    config.MAIL_PRODUCER_URL,
-    config.TELLER_URL,
-    config.STREAM_URL,
-  ]) {
+  for (const url of [config.MAIL_PRODUCER_URL, config.TELLER_URL]) {
     hosts.add(new URL(url).hostname.toLowerCase());
   }
   for (const host of config.OTEL_BAGGAGE_EGRESS_HOSTS.split(",")) {

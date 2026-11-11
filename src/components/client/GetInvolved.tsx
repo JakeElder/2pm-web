@@ -60,7 +60,7 @@ export const GetInvolved = ({
           </GetInvolvedView.Link>
           <GetInvolvedView.Separator />
           whoever sends the best picture of donald trump and mark zuckerberg
-          holding hands in pretty dresses gets an <em>@2pm.io</em> email address
+          throwing toys out of their prams get an <em>@2pm.io</em> email address
         </GetInvolvedView.Body>
       </GetInvolvedView.Section>
       <GetInvolvedView.Section>
