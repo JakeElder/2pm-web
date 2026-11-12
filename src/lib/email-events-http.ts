@@ -3,15 +3,15 @@ import { validate as isUuid } from "uuid";
 
 import { config } from "./config";
 import { appDb } from "./db";
-import { EmailDelivery } from "./email-delivery";
+import { enqueueEmailEvent } from "./email-delivery-batch";
 import { withServerBoundary } from "./failure";
 import { Logger } from "./log";
 import { EmailEvent } from "./schemas";
 import { tokenEquals } from "./su";
 
 /**
- * Authenticates and applies one delivery event. Applied and stale events return
- * 204; a well-formed unknown id returns 404 to expose relay misrouting.
+ * Authenticates and enqueues one delivery event for batch application.
+ * Returns 204 immediately; transitions are applied in batches every 250ms.
  */
 export const receiveEmailEvent = async (req: Request) =>
   withServerBoundary("POST /api/email-events", req, async () => {
@@ -34,19 +34,7 @@ export const receiveEmailEvent = async (req: Request) =>
       return new Response("bad request", { status: 400 });
     }
     const state = body.event === "sent" ? "delivered" : "failed";
-    const result = await EmailDelivery.recordEvent(appDb, id, state, at);
-    if (result === "unknown") {
-      Logger.event("email.delivery.rejected", {
-        tag: body.tag,
-        reason: "unknown_tag",
-      });
-      return new Response("unknown tag", { status: 404 });
-    }
-    Logger.event("email.delivery.received", {
-      tag: body.tag,
-      state: body.event,
-      result,
-    });
+    enqueueEmailEvent(appDb, id, state, at, body.tag, body.event);
     return new Response(null, { status: 204 });
   });
 

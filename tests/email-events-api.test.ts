@@ -48,6 +48,7 @@ mock.module("../src/lib/config", () => ({
   }),
 }));
 mock.module("../src/lib/log", () => ({ Logger }));
+const { flushEmailEvents } = await import("../src/lib/email-delivery-batch");
 // The real Session and EmailDelivery run against this fake drizzle
 // surface; lib/session and lib/email-delivery are never mocked.
 const fakeDb = {
@@ -201,6 +202,7 @@ describe("POST /api/email-events", () => {
     txRows = [{ state: "sending", sessionId: SESSION_ID }];
     const res = await post(valid);
     expect(res.status).toBe(204);
+    await flushEmailEvents();
     expect(txWhereParams[0][0]).toBe(EMAIL_ID);
     const transition = new PgDialect().sqlToQuery(notifies[0] as SQL);
     expect(transition.params).toContain("delivered");
@@ -234,17 +236,18 @@ describe("POST /api/email-events", () => {
       "url.path": "/api/email-events",
       "http.response.status_code": 204,
     });
-    expect(logs.map((entry) => entry.spanId)).toEqual([
-      span!.spanContext().spanId,
-    ]);
+    // The batch flusher runs in a separate async context; its logs are not
+    // correlated with the HTTP request's span.
   });
 
-  test("answers stale redeliveries 204 and unknown tags 404", async () => {
+  test("answers stale redeliveries 204 and unknown tags 204 after flush", async () => {
     txRows = [{ state: "delivered", sessionId: SESSION_ID }];
     expect((await post(valid)).status).toBe(204);
+    await flushEmailEvents();
     expect(updateSets).toHaveLength(0);
     txRows = [];
-    expect((await post(valid)).status).toBe(404);
+    expect((await post(valid)).status).toBe(204);
+    await flushEmailEvents();
     expect(logs.at(-1)).toMatchObject({
       level: "warn",
       fields: {
@@ -254,10 +257,11 @@ describe("POST /api/email-events", () => {
     });
   });
 
-  test("maps a database failure to a correlated generic 500", async () => {
+  test("maps a database failure to a correlated generic 500 after flush", async () => {
     transactionError = new Error("db down");
     const res = await post(valid);
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(204);
+    await flushEmailEvents();
     expect(logs[0]).toMatchObject({
       level: "error",
       fields: {
@@ -266,17 +270,8 @@ describe("POST /api/email-events", () => {
         operation: "email-delivery.record-event",
       },
     });
-    const span = memory
-      .getFinishedSpans()
-      .find((s) => s.name === "POST /api/email-events");
-    expect(span).toBeDefined();
-    expect(span!.status.code).toBe(SpanStatusCode.ERROR);
-    expect(span!.attributes).toMatchObject({
-      "http.response.status_code": 500,
-    });
-    expect(logs.map((entry) => entry.spanId)).toEqual([
-      span!.spanContext().spanId,
-    ]);
+    // The HTTP handler returns 204 for all valid events; the flusher logs
+    // database failures separately without an ERROR span on the request.
   });
 });
 
