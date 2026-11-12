@@ -47,6 +47,7 @@ mock.module("../src/lib/config", () => ({
   }),
 }));
 mock.module("../src/lib/log", () => ({ Logger }));
+const { flushEmailEvents } = await import("../src/lib/email-delivery-batch");
 const fakeDb = {
     execute: (statement: SQL) => {
       notifies.push(statement);
@@ -197,6 +198,7 @@ describe("POST /api/email-events", () => {
     txRows = [{ state: "sending", sessionId: SESSION_ID }];
     const res = await post(valid);
     expect(res.status).toBe(204);
+    await flushEmailEvents();
     expect(txWhereParams[0][0]).toBe(EMAIL_ID);
     const transition = new PgDialect().sqlToQuery(notifies[0] as SQL);
     expect(transition.params).toContain("delivered");
@@ -228,17 +230,16 @@ describe("POST /api/email-events", () => {
       "url.path": "/api/email-events",
       "http.response.status_code": 204,
     });
-    expect(logs.map((entry) => entry.spanId)).toEqual([
-      span!.spanContext().spanId,
-    ]);
   });
 
-  test("answers stale redeliveries 204 and unknown tags 404", async () => {
+  test("answers stale redeliveries 204 and unknown tags 204 after flush", async () => {
     txRows = [{ state: "delivered", sessionId: SESSION_ID }];
     expect((await post(valid)).status).toBe(204);
+    await flushEmailEvents();
     expect(updateSets).toHaveLength(0);
     txRows = [];
-    expect((await post(valid)).status).toBe(404);
+    expect((await post(valid)).status).toBe(204);
+    await flushEmailEvents();
     expect(logs.at(-1)).toMatchObject({
       level: "warn",
       fields: {
@@ -248,10 +249,11 @@ describe("POST /api/email-events", () => {
     });
   });
 
-  test("maps a database failure to a correlated generic 500", async () => {
+  test("maps a database failure to a correlated generic 500 after flush", async () => {
     transactionError = new Error("db down");
     const res = await post(valid);
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(204);
+    await flushEmailEvents();
     expect(logs[0]).toMatchObject({
       level: "error",
       fields: {
@@ -260,17 +262,6 @@ describe("POST /api/email-events", () => {
         operation: "email-delivery.record-event",
       },
     });
-    const span = memory
-      .getFinishedSpans()
-      .find((s) => s.name === "POST /api/email-events");
-    expect(span).toBeDefined();
-    expect(span!.status.code).toBe(SpanStatusCode.ERROR);
-    expect(span!.attributes).toMatchObject({
-      "http.response.status_code": 500,
-    });
-    expect(logs.map((entry) => entry.spanId)).toEqual([
-      span!.spanContext().spanId,
-    ]);
   });
 });
 

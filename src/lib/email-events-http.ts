@@ -3,7 +3,7 @@ import { validate as isUuid } from "uuid";
 
 import { config } from "./config";
 import { appDb } from "./db";
-import { EmailDelivery } from "./email-delivery";
+import { enqueueEmailEvent } from "./email-delivery-batch";
 import { withServerBoundary } from "./failure";
 import { Logger } from "./log";
 import { EmailEvent } from "./schemas";
@@ -29,19 +29,7 @@ export const receiveEmailEvent = async (req: Request) =>
       return new Response("bad request", { status: 400 });
     }
     const state = body.event === "sent" ? "delivered" : "failed";
-    const result = await EmailDelivery.recordEvent(appDb, id, state, at);
-    if (result === "unknown") {
-      Logger.event("email.delivery.rejected", {
-        tag: body.tag,
-        reason: "unknown_tag",
-      });
-      return new Response("unknown tag", { status: 404 });
-    }
-    Logger.event("email.delivery.received", {
-      tag: body.tag,
-      state: body.event,
-      result,
-    });
+    enqueueEmailEvent(appDb, id, state, at, body.tag, body.event);
     return new Response(null, { status: 204 });
   });
 
