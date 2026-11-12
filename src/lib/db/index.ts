@@ -34,11 +34,22 @@ const createPool = (
   return pool;
 };
 
+const globalForDb = globalThis as typeof globalThis & {
+  __2pmWebAppPool?: InstanceType<typeof Pool>;
+};
+
+const getPool = (): InstanceType<typeof Pool> => {
+  if (!globalForDb.__2pmWebAppPool) {
+    globalForDb.__2pmWebAppPool = createPool(
+      "application",
+      config.APP_POOL_MAX,
+      config.APP_POOL_CONNECTION_TIMEOUT_MS,
+      config.APP_POOL_IDLE_TIMEOUT_MS,
+    );
+  }
+  return globalForDb.__2pmWebAppPool;
+};
+
 export const appDb = drizzle({
-  client: createPool(
-    "application",
-    config.APP_POOL_MAX,
-    config.APP_POOL_CONNECTION_TIMEOUT_MS,
-    config.APP_POOL_IDLE_TIMEOUT_MS,
-  ),
+  client: getPool(),
 });
