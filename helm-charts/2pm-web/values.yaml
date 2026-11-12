@@ -101,6 +101,7 @@ valkey:
 
 stage:
   host: stage.2pm.io
+  wildcardHost: "*.stage.2pm.io"
   clusterIssuer: letsencrypt-prod-dns01
   gateway:
     name: traefik
