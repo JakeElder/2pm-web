@@ -31,6 +31,7 @@ ARG ASSET_BASE_URL
 ARG BUILD_SOURCEMAPS=false
 COPY src ./src
 COPY public ./public
+ENV NODE_ENV=production
 RUN BUILD_SOURCEMAPS=$BUILD_SOURCEMAPS bun run build
 
 FROM oven/bun:1.4.3-slim

@@ -65,12 +65,10 @@ export class EmailDelivery {
               THEN ${at} ELSE sent_to_producer_at END,
             delivered_at = CASE WHEN ${state} = 'delivered'
               THEN ${at} ELSE delivered_at END
-          WHERE emails.id = ${id} AND ${currentRank} < ${STATE_RANK[state]}
-          RETURNING (
-            SELECT email_addresses.session_id
-            FROM email_addresses
-            WHERE email_addresses.id = emails.address_id
-          ) AS session_id
+          FROM email_addresses ea
+          WHERE ea.id = emails.address_id
+            AND emails.id = ${id} AND ${currentRank} < ${STATE_RANK[state]}
+          RETURNING ea.session_id AS session_id
         ), stale_acceptance AS (
           UPDATE emails
           SET sent_to_producer_at = ${at}
@@ -88,7 +86,7 @@ export class EmailDelivery {
           WHEN EXISTS (SELECT 1 FROM existing) THEN 'stale'
           ELSE 'unknown'
         END AS outcome,
-        (SELECT session_id FROM transition) AS session_id
+        (SELECT session_id FROM transition) AS "sessionId"
       `);
     } catch (err) {
       throw databaseError("email-delivery.record-event", err);
