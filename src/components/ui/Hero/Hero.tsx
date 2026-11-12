@@ -19,7 +19,7 @@ export const Hero = () => {
         </span>
       </h1>
       <p className={css["lede"]}>
-        <strong>{t("hero.lede.title")}</strong> {t("hero.lede.body")}
+        <strong>{t("hero.lede.title")}</strong> {t("hero.lede.body-current")}
       </p>
       <p className={css["description"]}>&raquo; {t("hero.sign-up-updates")}</p>
     </section>

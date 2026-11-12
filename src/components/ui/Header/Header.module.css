@@ -12,6 +12,9 @@
   padding: 24px 40px;
 }
 
+.root > svg {
+  flex-shrink: 0;
+}
 @media (max-width: 640px) {
   .root {
     padding: 20px 18px;

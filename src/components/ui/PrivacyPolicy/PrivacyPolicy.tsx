@@ -32,6 +32,10 @@ export const PrivacyPolicy = () => {
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
           <span>{t("privacy-policy.rant-current")}</span>
         </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>{t("privacy-policy.free-palestine")}</span>
+        </li>
       </ul>
     </StatementSection>
   );

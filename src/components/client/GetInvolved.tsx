@@ -65,7 +65,21 @@ export const GetInvolved = ({
             {t("get-involved.get-in-touch.link-text")}
           </GetInvolvedView.Link>
           <GetInvolvedView.Separator />
-          {t("get-involved.get-in-touch.p2-prefix-current")}
+          {t("get-involved.get-in-touch.p2-tyrants-lead")}{" "}
+          <a
+            href="https://apnews.com/article/trump-inauguration-tech-billionaires-zuckerberg-musk-wealth-0896bfc3f50d941d62cebc3074267ecd"
+            target="_blank"
+          >
+            {t("get-involved.get-in-touch.p2-tyrants-link")}
+          </a>{" "}
+          {t("get-involved.get-in-touch.p2-bunkers-lead")}{" "}
+          <a
+            href="https://www.bbc.com/news/articles/cly17834524o"
+            target="_blank"
+          >
+            {t("get-involved.get-in-touch.p2-bunkers-link")}
+          </a>{" "}
+          {t("get-involved.get-in-touch.p2-gets")}
           <em>{t("get-involved.get-in-touch.p2-emphasis")}</em>
           {t("get-involved.get-in-touch.p2-suffix")}
         </GetInvolvedView.Body>
@@ -111,7 +125,7 @@ export const GetInvolved = ({
           {t("get-involved.build.p1-prefix")}
           <em>{t("get-involved.build.p1-alpha")}</em> /{" "}
           <em>{t("get-involved.build.p1-poc-current")}</em>
-          {t("get-involved.build.p1-platforms")}
+          {t("get-involved.build.p1-platforms-current")}
           <GetInvolvedView.Link
             target="_blank"
             href="https://github.com/JakeElder/2pm"
@@ -122,7 +136,7 @@ export const GetInvolved = ({
           <em>{t("get-involved.build.p2-star")}</em> /{" "}
           <em>{t("get-involved.build.p2-follow")}</em> /{" "}
           <em>{t("get-involved.build.p2-fork")}</em>
-          {t("get-involved.build.p2-tail")}
+          {t("get-involved.build.p2-tail-current")}
         </GetInvolvedView.Body>
       </GetInvolvedView.Section>
       <RxClaim capApiEndpoint={capApiEndpoint} />
