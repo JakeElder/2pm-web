@@ -9,6 +9,7 @@ import {
   emailEventKey,
   listenEmailEvent,
 } from "./email-events-bus";
+import { Logger } from "./log";
 import { logFailure } from "./failure";
 import { tracer, withOperationSpan } from "./otel";
 import type { VerificationState } from "./schemas";
@@ -118,17 +119,31 @@ class SessionEmailStream {
     }
     this.tracked = snapshot.id;
     this.span.setAttribute("email.id", snapshot.id);
+    const before = this.last;
     this.push(
       snapshot.state,
       snapshot.verificationState,
       snapshot.address,
       snapshot.resendInSeconds,
     );
+    if (this.last !== before) {
+      Logger.event("email.stream.push", {
+        state: snapshot.state,
+        via: "hydrate",
+      });
+    }
     const pending = this.pending;
     this.pending = [];
     for (const notification of pending) {
       if (notification.emailId === this.tracked) {
+        const before = this.last;
         this.push(notification.state);
+        if (this.last !== before) {
+          Logger.event("email.stream.push", {
+            state: notification.state,
+            via: "pending",
+          });
+        }
       }
     }
     if (!this.closed) {
@@ -167,12 +182,19 @@ class SessionEmailStream {
               snapshot?.id === tracked ? "success" : "not_current",
           });
           if (snapshot?.id === tracked) {
+            const before = this.last;
             this.push(
               snapshot.state,
               snapshot.verificationState,
               snapshot.address,
               snapshot.resendInSeconds,
             );
+            if (this.last !== before) {
+              Logger.event("email.stream.push", {
+                state: snapshot.state,
+                via: "reconcile",
+              });
+            }
           }
         },
         this.spanContext,
@@ -234,6 +256,7 @@ class SessionEmailStream {
         state: EmailState;
       };
       if (notification.sessionKey !== this.sessionKey) {
+        Logger.event("email.stream.notify.foreign", {});
         return;
       }
       if (this.tracked === null) {
@@ -241,8 +264,25 @@ class SessionEmailStream {
           emailId: notification.emailId,
           state: notification.state,
         });
-      } else if (notification.emailId === this.tracked) {
-        this.push(notification.state);
+        return;
+      }
+      if (notification.emailId !== this.tracked) {
+        Logger.event("email.stream.notify.skipped", {
+          state: notification.state,
+        });
+        return;
+      }
+      const before = this.last;
+      this.push(notification.state);
+      if (this.last !== before) {
+        Logger.event("email.stream.push", {
+          state: notification.state,
+          via: "notify",
+        });
+      } else {
+        Logger.event("email.stream.push.suppressed", {
+          state: notification.state,
+        });
       }
     } catch {}
   };

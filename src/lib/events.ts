@@ -147,6 +147,30 @@ export const EVENTS = {
     message: "email events bus failed",
     payload: {} as { err: string },
   },
+  /** A stream forwarded a state to its client; via is notify|reconcile|hydrate|pending. */
+  "email.stream.push": {
+    level: "info",
+    message: "email stream push",
+    payload: {} as { state: string; via: string },
+  },
+  /** A matching-session notification arrived for an already-forward state. */
+  "email.stream.push.suppressed": {
+    level: "info",
+    message: "email stream push suppressed",
+    payload: {} as { state: string },
+  },
+  /** A session-keyed notification reached a stream with a different key. */
+  "email.stream.notify.foreign": {
+    level: "warn",
+    message: "email stream notify foreign",
+    payload: {} as Record<string, never>,
+  },
+  /** A session notification referenced a send this stream is not tracking. */
+  "email.stream.notify.skipped": {
+    level: "info",
+    message: "email stream notify skipped",
+    payload: {} as { state: string },
+  },
   /** A claim was served; proofDigests mirrors teller's own issued event. */
   "rx.claim.issued": {
     level: "info",
