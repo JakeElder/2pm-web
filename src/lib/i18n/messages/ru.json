@@ -7,5 +7,6 @@
   "invalidCode": "Введите 6-значный код.",
   "sendFailed": "Не удалось отправить код. Повторите попытку.",
   "deliveryFailed": "Не удалось доставить код. Запросите новый код.",
-  "verificationFailed": "Не удалось подтвердить код. Повторите попытку."
+  "verificationFailed": "Не удалось подтвердить код. Повторите попытку.",
+  "serverOverloaded": "server overloaded. please try again"
 }

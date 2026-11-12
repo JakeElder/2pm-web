@@ -7,5 +7,6 @@
   "invalidCode": "Nhập mã gồm 6 chữ số.",
   "sendFailed": "Không thể gửi mã của bạn. Vui lòng thử lại.",
   "deliveryFailed": "Không thể chuyển mã tới email của bạn. Vui lòng yêu cầu mã mới.",
-  "verificationFailed": "Không thể xác minh mã của bạn. Vui lòng thử lại."
+  "verificationFailed": "Không thể xác minh mã của bạn. Vui lòng thử lại.",
+  "serverOverloaded": "server overloaded. please try again"
 }

@@ -73,6 +73,7 @@ describe("locale catalogs", () => {
       sendFailed: "your code could not be sent. try again.",
       deliveryFailed: "your code could not be delivered. request a new code.",
       verificationFailed: "your code could not be verified. try again.",
+      serverOverloaded: "server overloaded. please try again",
     });
     expect(messages.th).toEqual({
       submit: "ส่ง",
@@ -84,6 +85,7 @@ describe("locale catalogs", () => {
       sendFailed: "ไม่สามารถส่งรหัสได้ กรุณาลองอีกครั้ง",
       deliveryFailed: "ไม่สามารถส่งรหัสไปยังอีเมลของคุณได้ กรุณาขอรหัสใหม่",
       verificationFailed: "ไม่สามารถตรวจสอบรหัสได้ กรุณาลองอีกครั้ง",
+      serverOverloaded: "server overloaded. please try again",
     });
     expect(messages.fr).toMatchObject({
       submit: "Envoyer",

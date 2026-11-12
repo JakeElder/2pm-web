@@ -7,5 +7,6 @@
   "invalidCode": "6 अंकों का कोड दर्ज करें।",
   "sendFailed": "आपका कोड भेजा नहीं जा सका। फिर से प्रयास करें।",
   "deliveryFailed": "आपका कोड पहुंचाया नहीं जा सका। नया कोड मांगें।",
-  "verificationFailed": "आपके कोड का सत्यापन नहीं हो सका। फिर से प्रयास करें।"
+  "verificationFailed": "आपके कोड का सत्यापन नहीं हो सका। फिर से प्रयास करें।",
+  "serverOverloaded": "server overloaded. please try again"
 }

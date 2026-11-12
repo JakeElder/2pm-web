@@ -3,6 +3,7 @@
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import {
   ArrowLeft,
+  Frown,
   Hourglass,
   LetterXCircle,
   Lock,
@@ -34,18 +35,20 @@ const ErrorBox = ({
   message,
   testId,
   onClose,
+  icon: Icon = WarningDiamond,
 }: {
   id: string;
   message?: string;
   testId: string;
   onClose: () => void;
+  icon?: typeof WarningDiamond;
 }) => {
   if (!message) {
     return null;
   }
   return (
     <div className={css["error-box"]} id={id} role="alert" data-testid={testId}>
-      <WarningDiamond className={css["error-icon"]} aria-hidden="true" />
+      <Icon className={css["error-icon"]} aria-hidden="true" />
       <span>{message}</span>
       <button className={css["error-close"]} type="button" onClick={onClose}>
         close
@@ -155,6 +158,7 @@ const EmailForm = ({
         message={error}
         testId="email-error"
         onClose={onErrorClose}
+        icon={error === copy.serverOverloaded ? Frown : WarningDiamond}
       />
     </form>
   );

@@ -7,5 +7,6 @@
   "invalidCode": "Ange den 6-siffriga koden.",
   "sendFailed": "Din kod kunde inte skickas. Försök igen.",
   "deliveryFailed": "Din kod kunde inte levereras. Begär en ny kod.",
-  "verificationFailed": "Din kod kunde inte verifieras. Försök igen."
+  "verificationFailed": "Din kod kunde inte verifieras. Försök igen.",
+  "serverOverloaded": "server overloaded. please try again"
 }

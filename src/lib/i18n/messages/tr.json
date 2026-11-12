@@ -7,5 +7,6 @@
   "invalidCode": "6 haneli kodu girin.",
   "sendFailed": "Kodunuz gönderilemedi. Tekrar deneyin.",
   "deliveryFailed": "Kodunuz teslim edilemedi. Yeni bir kod isteyin.",
-  "verificationFailed": "Kodunuz doğrulanamadı. Tekrar deneyin."
+  "verificationFailed": "Kodunuz doğrulanamadı. Tekrar deneyin.",
+  "serverOverloaded": "server overloaded. please try again"
 }

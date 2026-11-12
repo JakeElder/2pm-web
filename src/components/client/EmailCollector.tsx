@@ -182,9 +182,12 @@ export const EmailCollector = ({
         return;
       }
       if (res.status !== 202) {
+        const overloaded = res.status >= 500;
         setEmailError("root.server", {
           type: String(res.status),
-          message: (await res.text()).trim() || copy.sendFailed,
+          message: overloaded
+            ? copy.serverOverloaded
+            : (await res.text()).trim() || copy.sendFailed,
         });
         setState("failed");
         return;

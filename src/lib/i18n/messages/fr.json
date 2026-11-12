@@ -7,5 +7,6 @@
   "invalidCode": "Saisissez le code à 6 chiffres.",
   "sendFailed": "Votre code n'a pas pu être envoyé. Réessayez.",
   "deliveryFailed": "Votre code n'a pas pu être distribué. Demandez un nouveau code.",
-  "verificationFailed": "Votre code n'a pas pu être vérifié. Réessayez."
+  "verificationFailed": "Votre code n'a pas pu être vérifié. Réessayez.",
+  "serverOverloaded": "server overloaded. please try again"
 }

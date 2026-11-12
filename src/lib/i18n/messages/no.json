@@ -7,5 +7,6 @@
   "invalidCode": "Skriv inn den 6-sifrede koden.",
   "sendFailed": "Koden din kunne ikke sendes. Prøv igjen.",
   "deliveryFailed": "Koden din kunne ikke leveres. Be om en ny kode.",
-  "verificationFailed": "Koden din kunne ikke bekreftes. Prøv igjen."
+  "verificationFailed": "Koden din kunne ikke bekreftes. Prøv igjen.",
+  "serverOverloaded": "server overloaded. please try again"
 }

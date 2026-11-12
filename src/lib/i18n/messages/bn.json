@@ -7,5 +7,6 @@
   "invalidCode": "৬ সংখ্যার কোডটি লিখুন।",
   "sendFailed": "আপনার কোড পাঠানো যায়নি। আবার চেষ্টা করুন।",
   "deliveryFailed": "আপনার কোড পৌঁছানো যায়নি। একটি নতুন কোড চান।",
-  "verificationFailed": "আপনার কোড যাচাই করা যায়নি। আবার চেষ্টা করুন।"
+  "verificationFailed": "আপনার কোড যাচাই করা যায়নি। আবার চেষ্টা করুন।",
+  "serverOverloaded": "server overloaded. please try again"
 }

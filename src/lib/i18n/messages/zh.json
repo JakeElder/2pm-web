@@ -7,5 +7,6 @@
   "invalidCode": "请输入 6 位验证码。",
   "sendFailed": "验证码发送失败，请重试。",
   "deliveryFailed": "验证码无法送达，请获取新验证码。",
-  "verificationFailed": "验证码验证失败，请重试。"
+  "verificationFailed": "验证码验证失败，请重试。",
+  "serverOverloaded": "server overloaded. please try again"
 }

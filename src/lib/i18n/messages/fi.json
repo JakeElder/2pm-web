@@ -7,5 +7,6 @@
   "invalidCode": "Anna 6-numeroinen koodi.",
   "sendFailed": "Koodiasi ei voitu lähettää. Yritä uudelleen.",
   "deliveryFailed": "Koodiasi ei voitu toimittaa. Pyydä uusi koodi.",
-  "verificationFailed": "Koodiasi ei voitu vahvistaa. Yritä uudelleen."
+  "verificationFailed": "Koodiasi ei voitu vahvistaa. Yritä uudelleen.",
+  "serverOverloaded": "server overloaded. please try again"
 }

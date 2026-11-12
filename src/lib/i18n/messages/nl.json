@@ -7,5 +7,6 @@
   "invalidCode": "Voer de 6-cijferige code in.",
   "sendFailed": "Je code kon niet worden verzonden. Probeer het opnieuw.",
   "deliveryFailed": "Je code kon niet worden afgeleverd. Vraag een nieuwe code aan.",
-  "verificationFailed": "Je code kon niet worden geverifieerd. Probeer het opnieuw."
+  "verificationFailed": "Je code kon niet worden geverifieerd. Probeer het opnieuw.",
+  "serverOverloaded": "server overloaded. please try again"
 }

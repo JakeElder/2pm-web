@@ -7,5 +7,6 @@
   "invalidCode": "enter the 6-digit otp.",
   "sendFailed": "your code could not be sent. try again.",
   "deliveryFailed": "your code could not be delivered. request a new code.",
-  "verificationFailed": "your code could not be verified. try again."
+  "verificationFailed": "your code could not be verified. try again.",
+  "serverOverloaded": "server overloaded. please try again"
 }

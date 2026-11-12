@@ -7,5 +7,6 @@
   "invalidCode": "Masukkan kod 6 digit.",
   "sendFailed": "Kod anda tidak dapat dihantar. Cuba lagi.",
   "deliveryFailed": "Kod anda tidak dapat disampaikan. Minta kod baharu.",
-  "verificationFailed": "Kod anda tidak dapat disahkan. Cuba lagi."
+  "verificationFailed": "Kod anda tidak dapat disahkan. Cuba lagi.",
+  "serverOverloaded": "server overloaded. please try again"
 }

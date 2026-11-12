@@ -7,5 +7,6 @@
   "invalidCode": "أدخل الرمز المكوّن من 6 أرقام.",
   "sendFailed": "تعذر إرسال الرمز. حاول مرة أخرى.",
   "deliveryFailed": "تعذر تسليم الرمز. اطلب رمزًا جديدًا.",
-  "verificationFailed": "تعذر التحقق من الرمز. حاول مرة أخرى."
+  "verificationFailed": "تعذر التحقق من الرمز. حاول مرة أخرى.",
+  "serverOverloaded": "server overloaded. please try again"
 }

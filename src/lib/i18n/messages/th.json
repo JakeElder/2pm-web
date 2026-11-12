@@ -7,5 +7,6 @@
   "invalidCode": "กรุณากรอกรหัส 6 หลัก",
   "sendFailed": "ไม่สามารถส่งรหัสได้ กรุณาลองอีกครั้ง",
   "deliveryFailed": "ไม่สามารถส่งรหัสไปยังอีเมลของคุณได้ กรุณาขอรหัสใหม่",
-  "verificationFailed": "ไม่สามารถตรวจสอบรหัสได้ กรุณาลองอีกครั้ง"
+  "verificationFailed": "ไม่สามารถตรวจสอบรหัสได้ กรุณาลองอีกครั้ง",
+  "serverOverloaded": "server overloaded. please try again"
 }
