@@ -23,6 +23,7 @@ import { annotatePoolConnection } from "./lib/db-telemetry";
 import { isE2EBaggageKey } from "./lib/e2e-baggage";
 import { buildEnvReport } from "./lib/env";
 import { startEventLoopMetrics } from "./lib/event-loop-metrics";
+import { kv, kvEnabled, kvStart } from "./lib/kv";
 import { Logger } from "./lib/log";
 import { wrapFetch } from "./lib/otel";
 import { runtimeConfig } from "./lib/runtime-config";
@@ -132,7 +133,7 @@ process.on("unhandledRejection", (err) =>
 );
 process.once("SIGTERM", () => {
   const timeout = setTimeout(() => process.exit(1), 3_000);
-  void runtimeConfig.close().finally(() => {
+  void Promise.all([runtimeConfig.close(), kv.close()]).finally(() => {
     clearTimeout(timeout);
     process.exit(0);
   });
@@ -145,6 +146,12 @@ Logger.event("runtime.config.initialized", {
 watchRuntimeConfigChanges(runtimeConfig, ({ diff }) => {
   Logger.event("runtime.config.changed", { diff });
 });
+
+// Live infra-kv state must never gate serving: retries and the ready gate
+// degrade the feature, not the app.
+if (kvEnabled()) {
+  void kvStart();
+}
 
 // The boot line, carrying the masked env summary (an invalid env never gets
 // this far: lib/config renders the table and exits at import).

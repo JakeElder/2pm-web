@@ -1,7 +1,7 @@
 import type {
   RuntimeConfigClient,
   RuntimeConfigKeyDefinitions,
-} from "@infra/runtime-config";
+} from "@infra/kv/runtime-config";
 import { structuredPatch } from "diff";
 
 const serialize = (value: unknown): string =>

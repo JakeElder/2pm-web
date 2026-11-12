@@ -1,0 +1,7 @@
+.count {
+  color: var(--2pm-muted, #8a8a8a);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  white-space: nowrap;
+}

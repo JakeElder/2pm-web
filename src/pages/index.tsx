@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DotEq } from "../components/client/DotEq";
 import { EmailCollector as ClientEmailCollector } from "../components/client/EmailCollector";
 import { LocaleSelector } from "../components/client/LocaleSelector";
+import { StreamConnectionsCount } from "../components/client/StreamConnectionsCount";
 import { EmailCollector } from "../components/server/EmailCollector";
 import { GetInvolved } from "../components/server/GetInvolved";
 import { RuntimeConfig } from "../components/server/RuntimeConfig";
@@ -17,6 +18,7 @@ import { SvgLogo } from "../components/ui/SvgLogo";
 import { config } from "../lib/config";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
+import { kvSnapshot } from "../lib/kv";
 
 /** Dynamic rendering streams the shell before email hydration resolves. */
 export const getConfig = () => ({ render: "dynamic" as const });
@@ -29,6 +31,7 @@ export default function HomePage() {
       <Header>
         <SvgLogo />
         <DotEq streamUrl={config.STREAM_URL} />
+        <StreamConnectionsCount initialValue={kvSnapshot("connections")} />
       </Header>
       <Body>
         <RuntimeConfig />

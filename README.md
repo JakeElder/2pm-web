@@ -71,7 +71,7 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale   |
 | `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                         |
 | `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                              |
-| `GET /api/stream`              | Proxy the relay's encoded audio stream                                            |
+| `GET /api/stream-connections`    | Public live stream connection count over SSE, 503 when unset                  |
 | `GET /claim`                   | SU-only verified and signed address claim                                         |
 | `GET /healthz`                 | Probe-only health response                                                        |
 
@@ -80,6 +80,12 @@ HTTPRoute. Its post-commit Valkey publication drives the public SSE stream.
 
 Responses are terse text or empty bodies. Client-safe failure messages come
 from the error registry; internal details stay in telemetry.
+
+Each SSE route is one concern: its own frame contract, cadence, access
+posture, and failure isolation. Streams are not multiplexed onto a shared
+endpoint - visitors are on h2 so the extra connections cost nothing, and
+mixing values of different sensitivity onto one stream couples their
+lifecycle and authorization for no gain.
 
 The numbered hono middleware chain is `00-log -> 01-su -> 02-gate ->
 02-maintenance -> 03-session -> 04-locale`. The gate is intentionally open pre-launch;
@@ -229,7 +235,7 @@ cannot drift apart. `src/lib/config.ts` performs fail-fast validation.
 Required in every environment:
 
 - `PG_DSN`
-- `VALKEY_DSN`
+- `APP_VALKEY_DSN`
 - `COOKIE_SECURE`
 - `TELLER_URL`
 - `STREAM_URL`
@@ -281,6 +287,7 @@ Optional, with defaults:
 | `RUNTIME_CONFIG_FILE`           | `./runtime.config.json`       |
 | `RUNTIME_CONFIG_VALKEY_DSN`     | empty                         |
 | `RUNTIME_CONFIG_NAMESPACE`      | `2pm-web`                     |
+| `INFRA_KV_DSN`                  | empty, state hidden           |
 
 Application, session, and mail queries share `appDb`. Pool acquisition spans
 carry `db.pool` and `db.operation`; `x_2pm.pool.*` gauges report total, idle,
@@ -292,7 +299,7 @@ editing it updates the app without Valkey. Production uses the read-only
 `2pm-web` Valkey identity. Startup fails if initial hydration fails; later
 backend failures retain the last known good values.
 
-`VALKEY_DSN` is the app-owned Valkey connection used for the hit counter
+`APP_VALKEY_DSN` is the app-owned Valkey connection used for the hit counter
 (key `2pm-web:hit-count`, batched `INCRBY`) and email status pub/sub
 (channel `2pm-web:email-status`). It targets the chart's in-cluster service;
 local development needs a local Valkey (for example
@@ -307,8 +314,19 @@ Server components use `runtimeConfig.get()` for the complete typed snapshot or
 client components using the same
 keyed or full-snapshot `useRuntimeConfig` API. `/api/runtime-config` watches every
 registered key and sends complete snapshots; its exemption from maintenance
-responses lets clients observe recovery. See `@infra/runtime-config` for the
+responses lets clients observe recovery. See `@infra/kv/runtime-config` for the
 storage, notification, and React contracts.
+
+Live state rides the same infra-kv instance outside the config registry,
+through the base `@infra/kv` client: `lib/kv` declares one typed keys
+registry per readable namespace (no defaults; absent is valid) and the
+package owns the dual reader/subscriber connections, validation, and
+resynchronization. The ACL user scopes which keys 2pm-web may read; new
+keys grow `lib/kv` and their own SSE route. Today that is
+`infra-kv:stream-relay:connections`, written by infra-stream-relay:
+`/api/stream-connections` streams `{"value":N}` frames via the shared
+`kv-sse-stream` helper, and the header `StreamConnectionsCount` renders the
+live count, hidden while the DSN is unset or the first read is outstanding.
 
 Invalid env renders a masked table and exits before the server starts.
 `bun run check-env` prints the same report on demand, and every boot logs

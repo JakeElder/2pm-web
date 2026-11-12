@@ -1,7 +1,7 @@
 import {
   createMemoryAdapter,
   createRuntimeConfig,
-} from "@infra/runtime-config";
+} from "@infra/kv/runtime-config";
 import { SpanKind } from "@opentelemetry/api";
 import { afterAll, describe, expect, mock, test } from "bun:test";
 

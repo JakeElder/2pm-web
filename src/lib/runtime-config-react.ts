@@ -1,6 +1,6 @@
 "use client";
 
-import { createReactRuntimeConfig } from "@infra/runtime-config/react";
+import { createReactRuntimeConfig } from "@infra/kv/runtime-config/react";
 
 import { runtimeConfigKeys } from "./runtime-config-keys";
 

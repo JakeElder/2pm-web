@@ -17,15 +17,14 @@ const globalForValkey = globalThis as typeof globalThis & {
 };
 
 const valkey = (): Valkey =>
-  (globalForValkey.__2pmWebCounterValkey ??=
-    new Valkey(config.VALKEY_DSN, {
-      lazyConnect: true,
-      connectTimeout: 1_000,
-      commandTimeout: 2_000,
-      maxRetriesPerRequest: 2,
-    }).on("error", (err: Error) => {
-      Logger.event("valkey.client.failed", { err: String(err) });
-    }));
+  (globalForValkey.__2pmWebCounterValkey ??= new Valkey(config.APP_VALKEY_DSN, {
+    lazyConnect: true,
+    connectTimeout: 1_000,
+    commandTimeout: 2_000,
+    maxRetriesPerRequest: 2,
+  }).on("error", (err: Error) => {
+    Logger.event("valkey.client.failed", { err: String(err) });
+  }));
 
 export class Counter {
   private static pending = 0;

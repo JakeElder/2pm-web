@@ -91,7 +91,7 @@ function createChannel(channel: string) {
   };
   const tryOpen = async () => {
     closing = false;
-    const next = new Valkey(config.VALKEY_DSN, CLIENT_OPTIONS);
+    const next = new Valkey(config.APP_VALKEY_DSN, CLIENT_OPTIONS);
     client = next;
     next.on("message", handler);
     next.on("error", onClientError);
@@ -194,7 +194,7 @@ export const listenEmailEvent = async (
 
 const getPublisher = (): Valkey => {
   if (!publisher) {
-    publisher = new Valkey(config.VALKEY_DSN, {
+    publisher = new Valkey(config.APP_VALKEY_DSN, {
       ...CLIENT_OPTIONS,
       commandTimeout: 1_000,
     });

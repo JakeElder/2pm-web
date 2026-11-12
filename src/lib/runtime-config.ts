@@ -1,7 +1,7 @@
 import {
   createRuntimeConfigFromEnv,
   type RuntimeConfigClient,
-} from "@infra/runtime-config";
+} from "@infra/kv/runtime-config";
 
 import { config } from "./config";
 import { Logger } from "./log";
