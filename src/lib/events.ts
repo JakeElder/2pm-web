@@ -120,6 +120,26 @@ export const EVENTS = {
     message: "email events bus failed",
     payload: {} as { err: string },
   },
+  "email.stream.push": {
+    level: "info",
+    message: "email stream push",
+    payload: {} as { state: string; via: string },
+  },
+  "email.stream.push.suppressed": {
+    level: "info",
+    message: "email stream push suppressed",
+    payload: {} as { state: string },
+  },
+  "email.stream.notify.foreign": {
+    level: "warn",
+    message: "email stream notify foreign",
+    payload: {} as Record<string, never>,
+  },
+  "email.stream.notify.skipped": {
+    level: "info",
+    message: "email stream notify skipped",
+    payload: {} as { state: string },
+  },
   "rx.claim.issued": {
     level: "info",
     message: "claim issued",
