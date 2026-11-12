@@ -4,16 +4,6 @@
   transform: translateY(2px);
 }
 
-.player {
-  display: flex;
-  align-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
 .column {
   display: flex;
   flex-direction: column-reverse;

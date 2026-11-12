@@ -3,6 +3,8 @@ import FFT from "fft.js";
 export const ANALYSER_FFT_SIZE = 1024;
 export const ANALYSER_HOP_SIZE = 512;
 
+const LEVEL_FLOOR = 0.001;
+
 const SMOOTHING_PER_HOP = 0.31640625;
 
 export class SpectrumAnalyser {
@@ -51,3 +53,43 @@ export class SpectrumAnalyser {
     return this.bins;
   }
 }
+
+export const spectrumTargets = (
+  spectrum: ArrayLike<number>,
+  columns: number,
+  targets = Array<number>(columns).fill(0),
+) => {
+  targets.fill(0);
+  const usableBins = Math.floor(
+    Math.pow(spectrum.length, (columns - 1) / columns),
+  );
+
+  for (let column = 0; column < columns; column++) {
+    const from = Math.floor(Math.pow(usableBins, column / columns));
+    const to = Math.max(
+      Math.floor(Math.pow(usableBins, (column + 1) / columns)),
+      from + 1,
+    );
+    let peak = 0;
+    for (let index = from; index < to; index++) {
+      const value = spectrum[index];
+      if (typeof value === "number") {
+        peak = Math.max(peak, value);
+      }
+    }
+    targets[column] = Math.min(1, Math.max(0, (peak - 96) / 160));
+  }
+  return targets;
+};
+
+export const spectrumLevels = (
+  spectrum: ArrayLike<number>,
+  current: number[],
+  columns: number,
+) => {
+  const targets = spectrumTargets(spectrum, columns);
+  return targets.map((target, column) => {
+    const level = Math.max(target, (current[column] ?? 0) * 0.88);
+    return level < LEVEL_FLOOR ? 0 : level;
+  });
+};

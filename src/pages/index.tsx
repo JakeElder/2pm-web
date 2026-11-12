@@ -30,8 +30,11 @@ export default function HomePage() {
       <Layout>
         <Header>
           <SvgLogo />
+          <StreamConnectionsCount
+            initialValue={kvSnapshot("connections")}
+            streamUrl={config.STREAM_URL}
+          />
           <DotEq streamUrl={config.STREAM_URL} />
-        <StreamConnectionsCount initialValue={kvSnapshot("connections")} />
         </Header>
         <Body>
           <RuntimeConfig />
