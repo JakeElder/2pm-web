@@ -16,8 +16,8 @@ export const Hero = () => {
         </span>
       </h1>
       <p className={css["lede"]}>
-        <strong>wtaf is going on with big tech.</strong> they can't even steal
-        ideas well any more. we can build better
+        <strong>wtaf is going on with big tech.</strong> it looks they're going
+        through some stuff. we can build better
       </p>
       <p className={css["description"]}>&raquo; sign up to receive updates</p>
     </section>

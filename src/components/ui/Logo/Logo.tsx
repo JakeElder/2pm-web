@@ -1,14 +1,16 @@
-import css from "./Logo.module.css";
+import type { SVGProps } from "react";
 
-/*
- * Logo
- */
+const LOGO_PATH =
+  "M272-138L332-220C385-294 430-361 430-439C430-550 353-624 230-624C141-624 66-592 19-553L19-399C59-431 125-474 188-474C237-474 265-448 265-407C265-355 235-317 180-244L0-4L0 0L449 0L449-138ZM746-191C879-191 969-266 969-402C969-539 879-614 746-614L477-614L477 0L636 0L636-191ZM813-402C813-356 787-325 729-325L636-325L636-479L729-479C787-479 813-449 813-402ZM1312-132L1469-352L1469 0L1627 0L1627-614L1479-614L1310-364L1142-614L993-614L993 0L1150 0L1150-352L1308-132Z";
 
-export const Logo = ({ small = false }: { small?: boolean }) => {
-  return (
-    <span className={css["root"]} data-small={small || undefined}>
-      <span className={css["bracket"]}>[</span> 2pm{" "}
-      <span className={css["bracket"]}>]</span>
-    </span>
-  );
-};
+export const Logo = (props: SVGProps<SVGSVGElement>) => (
+  <svg
+    viewBox="0 -624 1627 624"
+    fill="currentColor"
+    role="img"
+    aria-label="2PM"
+    {...props}
+  >
+    <path d={LOGO_PATH} />
+  </svg>
+);

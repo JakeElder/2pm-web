@@ -59,8 +59,21 @@ export const GetInvolved = ({
             jake@2pm.io
           </GetInvolvedView.Link>
           <GetInvolvedView.Separator />
-          whoever sends the best picture of donald trump and mark zuckerberg
-          throwing toys out of their prams get an <em>@2pm.io</em> email address
+          whoever sends the best picture of{" "}
+          <a
+            href="https://apnews.com/article/trump-inauguration-tech-billionaires-zuckerberg-musk-wealth-0896bfc3f50d941d62cebc3074267ecd"
+            target="_blank"
+          >
+            tech tyrants
+          </a>{" "}
+          eating tinned beans in their{" "}
+          <a
+            href="https://www.bbc.com/news/articles/cly17834524o"
+            target="_blank"
+          >
+            underground bunkers
+          </a>{" "}
+          gets an <em>@2pm.io</em> email address
         </GetInvolvedView.Body>
       </GetInvolvedView.Section>
       <GetInvolvedView.Section>
@@ -96,7 +109,7 @@ export const GetInvolved = ({
         </GetInvolvedView.Header>
         <GetInvolvedView.Body>
           an <em>alpha</em> / <em>proof of concept</em> marketplace and media
-          platform I built are on{" "}
+          platform are on this{" "}
           <GetInvolvedView.Link
             target="_blank"
             href="https://github.com/JakeElder/2pm"
@@ -104,7 +117,7 @@ export const GetInvolved = ({
             Github
           </GetInvolvedView.Link>{" "}
           for now. It's early but <em>star</em> / <em>follow</em> /{" "}
-          <em>fork</em> away. we'll figure it out probably
+          <em>fork</em> away. we'll figure it out
         </GetInvolvedView.Body>
       </GetInvolvedView.Section>
       <RxClaim capApiEndpoint={capApiEndpoint} />

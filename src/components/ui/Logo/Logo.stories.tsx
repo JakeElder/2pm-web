@@ -9,11 +9,14 @@ const meta: Meta<typeof Logo> = {
 
 type Story = StoryObj<typeof Logo>;
 
-export const Default: Story = {};
-
-export const Small: Story = {
+export const Default: Story = {
   args: {
-    small: true,
+    style: {
+      display: "block",
+      width: "auto",
+      height: "16px",
+      color: "var(--subtext0)",
+    },
   },
 };
 

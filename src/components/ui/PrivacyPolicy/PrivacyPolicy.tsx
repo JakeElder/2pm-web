@@ -48,6 +48,10 @@ export const PrivacyPolicy = () => {
             bla bla bla. let's get our data away from private equity psychopaths
           </span>
         </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>free Palestine.</span>
+        </li>
       </ul>
     </StatementSection>
   );

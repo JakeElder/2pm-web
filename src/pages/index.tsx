@@ -12,9 +12,9 @@ import { Footer } from "../components/ui/Footer";
 import { Header } from "../components/ui/Header";
 import { Hero } from "../components/ui/Hero";
 import { Layout } from "../components/ui/Layout";
+import { Logo } from "../components/ui/Logo";
 import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
 // import { StatementSection } from "../components/ui/StatementSection";
-import { SvgLogo } from "../components/ui/SvgLogo";
 import { config } from "../lib/config";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
@@ -29,7 +29,14 @@ export default function HomePage() {
   return (
     <Layout>
       <Header>
-        <SvgLogo />
+        <Logo
+          style={{
+            display: "block",
+            width: "auto",
+            height: "16px",
+            color: "var(--subtext0)",
+          }}
+        />
         <StreamConnectionsCount
           initialValue={kvSnapshot("connections")}
           streamUrl={config.STREAM_URL}
@@ -64,7 +71,14 @@ export default function HomePage() {
         <PrivacyPolicy />
       </Body>
       <Footer>
-        <SvgLogo small />
+        <Logo
+          style={{
+            display: "block",
+            width: "auto",
+            height: "10px",
+            color: "var(--subtext0)",
+          }}
+        />
         <LocaleSelector locale={locale} />
       </Footer>
     </Layout>

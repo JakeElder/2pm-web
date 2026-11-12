@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { LanguageSelector } from "../LanguageSelector";
-import { SvgLogo } from "../SvgLogo";
+import { Logo } from "../Logo";
 import { Footer } from "./Footer";
 
 const meta: Meta<typeof Footer> = {
@@ -20,7 +20,14 @@ export const Default: Story = {
 export const WithLanguageSelector: Story = {
   render: () => (
     <Footer>
-      <SvgLogo small />
+      <Logo
+        style={{
+          display: "block",
+          width: "auto",
+          height: "10px",
+          color: "var(--subtext0)",
+        }}
+      />
       <LanguageSelector />
     </Footer>
   ),
