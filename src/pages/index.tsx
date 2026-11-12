@@ -6,6 +6,7 @@ import { I18nProvider } from "../components/I18nProvider";
 import { EmailCollector } from "../components/server/EmailCollector";
 import { GetInvolved } from "../components/server/GetInvolved";
 import { LocaleSelector } from "../components/client/LocaleSelector";
+import { StreamConnectionsCount } from "../components/client/StreamConnectionsCount";
 import { RuntimeConfig } from "../components/server/RuntimeConfig";
 import { Body } from "../components/ui/Body";
 import { Footer } from "../components/ui/Footer";
@@ -17,6 +18,7 @@ import { SvgLogo } from "../components/ui/SvgLogo";
 import { config } from "../lib/config";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
+import { kvSnapshot } from "../lib/kv";
 
 export const getConfig = () => ({ render: "dynamic" as const });
 
@@ -29,6 +31,7 @@ export default function HomePage() {
         <Header>
           <SvgLogo />
           <DotEq streamUrl={config.STREAM_URL} />
+        <StreamConnectionsCount initialValue={kvSnapshot("connections")} />
         </Header>
         <Body>
           <RuntimeConfig />

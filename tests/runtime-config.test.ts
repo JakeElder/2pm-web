@@ -1,7 +1,7 @@
 import {
   createMemoryAdapter,
   createRuntimeConfig,
-} from "@infra/runtime-config";
+} from "@infra/kv/runtime-config";
 import { describe, expect, test } from "bun:test";
 
 import { watchRuntimeConfigChanges } from "../src/lib/runtime-config-changes";

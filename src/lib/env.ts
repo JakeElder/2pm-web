@@ -24,6 +24,7 @@ export const SPEC = {
     validator: str({ choices: ["DRY_RUN", "LIVE"], default: "LIVE" }),
   },
   ARCJET_PROXIES: { validator: str({ default: "" }) },
+  APP_VALKEY_DSN: { validator: str(), mask: maskDsn },
   CAP_API_ENDPOINT: { validator: str({ default: "" }) },
   CAP_SECRET: { validator: str({ default: "" }), mask: maskToken },
   CAP_SITEVERIFY_URL: { validator: str({ default: "" }) },
@@ -35,6 +36,7 @@ export const SPEC = {
     validator: num({ default: 20_000 }),
   },
   EMAIL_RESEND_COOLDOWN_MS: { validator: num({ default: 60_000 }) },
+  INFRA_KV_DSN: { validator: str({ default: "" }), mask: maskDsn },
   LOG_LEVEL: { validator: str({ default: "info" }) },
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: { validator: str(), mask: maskToken },
   MAIL_PRODUCER_URL: { validator: str() },
@@ -64,7 +66,6 @@ export const SPEC = {
   STREAM_URL: { validator: str() },
   SU_AUTH_TOKEN: { validator: str(), mask: maskToken },
   TELLER_URL: { validator: str() },
-  VALKEY_DSN: { validator: str(), mask: maskDsn },
   WAKU_ALLOWED_HOSTS: { validator: str({ default: "" }) },
 } satisfies Record<
   string,

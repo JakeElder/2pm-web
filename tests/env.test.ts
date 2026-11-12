@@ -5,7 +5,8 @@ import { buildEnvReport, renderEnvReport } from "../src/lib/env";
 const VALID = {
   PG_DSN: "postgres://test:test@10.10.0.30:5432/2pm_web?sslmode=disable",
   RUNTIME_CONFIG_VALKEY_DSN: "valkey://test:test@10.10.0.160:6379/0",
-  VALKEY_DSN:
+  INFRA_KV_DSN: "valkey://infra-kv-2pm-web-reader:test:test@10.10.0.160:6379/0",
+  APP_VALKEY_DSN:
     "valkey://test:test@x-2pm-web-valkey-svc.2pm-web.svc.cluster.local:6379/0",
   COOKIE_SECURE: "true",
   TELLER_URL: "http://teller-svc.teller.svc.cluster.local",
@@ -45,7 +46,10 @@ describe("buildEnvReport", () => {
     expect(rows.RUNTIME_CONFIG_VALKEY_DSN.display).toBe(
       "valkey://test:****@10.10.0.160:6379/0",
     );
-    expect(rows.VALKEY_DSN.display).toBe(
+    expect(rows.INFRA_KV_DSN.display).toBe(
+      "valkey://infra-kv-2pm-web-reader:****@10.10.0.160:6379/0",
+    );
+    expect(rows.APP_VALKEY_DSN.display).toBe(
       "valkey://test:****@x-2pm-web-valkey-svc.2pm-web.svc.cluster.local:6379/0",
     );
     expect(rows.ARCJET_KEY.display).toBe("[set, 10 chars]");
@@ -77,7 +81,7 @@ describe("buildEnvReport", () => {
     expect(report.errors.length).toBeGreaterThan(0);
     const pg = report.rows.find((r) => r.key === "PG_DSN")!;
     expect(pg.source).toBe("missing");
-    const valkey = report.rows.find((r) => r.key === "VALKEY_DSN")!;
+    const valkey = report.rows.find((r) => r.key === "APP_VALKEY_DSN")!;
     expect(valkey.source).toBe("missing");
   });
 
@@ -143,7 +147,7 @@ describe("buildEnvReport", () => {
       /\/\/([^@]+)@/,
     )![1];
     expect(out).not.toContain(valkeyCredentials);
-    const appValkeyCredentials = VALID.VALKEY_DSN.match(/\/\/([^@]+)@/)![1];
+    const appValkeyCredentials = VALID.APP_VALKEY_DSN.match(/\/\/([^@]+)@/)![1];
     expect(out).not.toContain(appValkeyCredentials);
     expect(out).not.toContain("ZGV2LWtleQ==");
     expect(out).not.toContain("test-cap-secret");

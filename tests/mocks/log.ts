@@ -1,6 +1,10 @@
 import { trace } from "@opentelemetry/api";
 
-import { type EventName, type EventPayload,EVENTS } from "../../src/lib/events";
+import {
+  type EventName,
+  type EventPayload,
+  EVENTS,
+} from "../../src/lib/events";
 
 export type MockLogEntry = {
   name: EventName;
