@@ -3,6 +3,7 @@
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import {
   ArrowLeft,
+  Frown,
   Hourglass,
   LetterXCircle,
   Lock,
@@ -55,11 +56,13 @@ const ErrorBox = ({
   errorKey,
   testId,
   onClose,
+  icon: Icon = WarningDiamond,
 }: {
   id: string;
   errorKey?: string;
   testId: string;
   onClose: () => void;
+  icon?: typeof WarningDiamond;
 }) => {
   const { t } = useTranslation();
   if (!errorKey) {
@@ -67,7 +70,7 @@ const ErrorBox = ({
   }
   return (
     <div className={css["error-box"]} id={id} role="alert" data-testid={testId}>
-      <WarningDiamond className={css["error-icon"]} aria-hidden="true" />
+      <Icon className={css["error-icon"]} aria-hidden="true" />
       <span>{t(errorKey)}</span>
       <button className={css["error-close"]} type="button" onClick={onClose}>
         {t("language-selector.action.close")}
@@ -96,13 +99,16 @@ const EmailForm = ({
   disabled?: boolean;
 }) => {
   const { t } = useTranslation();
+  const overloaded = Number(serverError?.type) >= 500;
   const errorKey = invalid
     ? "email-form.error.invalid-email"
     : serverError?.type === "delivery"
       ? "email-form.error.delivery-failed"
-      : serverError
-        ? "email-form.error.send-failed"
-        : undefined;
+      : overloaded
+        ? "email-form.error.server-overloaded"
+        : serverError
+          ? "email-form.error.send-failed"
+          : undefined;
   const sending = state === "submitted" || state === "sending";
   const formDisabled =
     disabled || sending || state === "sent" || state === "delivered";
@@ -170,6 +176,7 @@ const EmailForm = ({
         errorKey={errorKey}
         testId="email-error"
         onClose={onErrorClose}
+        icon={overloaded ? Frown : WarningDiamond}
       />
     </form>
   );
