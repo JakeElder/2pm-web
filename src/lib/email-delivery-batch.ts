@@ -35,7 +35,7 @@ export const enqueueEmailEvent = (
 };
 
 export const flushEmailEvents = async (): Promise<void> => {
-  if (queue.length === 0) return;
+  if (queue.length === 0) {return;}
   const batch = queue.splice(0, queue.length);
   for (const event of batch) {
     try {
