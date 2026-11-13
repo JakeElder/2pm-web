@@ -8,21 +8,17 @@ import { useTranslation } from "react-i18next";
 import { sharedStreamSession } from "../../../lib/stream-session";
 import { useKv } from "../../../lib/use-kv";
 import { DotEq } from "../../client/DotEq";
+import { channelStreamUrl, useStreamChannel } from "../../client/StreamChannel";
 import css from "./MakeItLoud.module.css";
 
 const PITCH = 6;
 const DOT_RADIUS = 1.5;
 const COLUMN_COUNT = 14;
 
-export const MakeItLoud = ({
-  initialValue,
-  streamUrl,
-}: {
-  initialValue?: number;
-  streamUrl: string;
-}) => {
+export const MakeItLoud = ({ initialValue }: { initialValue?: number }) => {
   const { t } = useTranslation();
   const connections = useKv("/api/stream-connections", initialValue);
+  const { baseUrl, channel, streamUrl, selectChannel } = useStreamChannel();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -176,12 +172,17 @@ export const MakeItLoud = ({
     session.setVolume(0);
   };
 
-  const startPlayback = () => {
-    const session = sharedStreamSession(streamUrl);
-    if (volume === 0) {
-      session.setVolume(1);
+  const startPlayback = (url = streamUrl) => {
+    const session = sharedStreamSession(url);
+    if (url !== streamUrl || volume === 0) {
+      session.setVolume(volume || 1);
     }
     void session.play().catch(() => {});
+  };
+
+  const selectStream = (next: "jungle" | "classical") => {
+    selectChannel(next);
+    startPlayback(channelStreamUrl(baseUrl, next));
   };
 
   const togglePlayback = () => {
@@ -327,12 +328,22 @@ export const MakeItLoud = ({
           <div className={css["stream-links"]}>
             <button
               type="button"
-              className={playing ? css["active"] : undefined}
-              onClick={startPlayback}
+              className={
+                playing && channel === "jungle" ? css["active"] : undefined
+              }
+              onClick={() => selectStream("jungle")}
             >
               {t("make-it-loud.action.jungle")}
             </button>
-            <button type="button">{t("make-it-loud.action.classical")}</button>
+            <button
+              type="button"
+              className={
+                playing && channel === "classical" ? css["active"] : undefined
+              }
+              onClick={() => selectStream("classical")}
+            >
+              {t("make-it-loud.action.classical")}
+            </button>
             <button type="button" onClick={pausePlayback}>
               {t("make-it-loud.action.later")}
             </button>

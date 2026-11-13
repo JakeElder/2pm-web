@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { DotCanvas } from "../../client/DotCanvas";
+import { StreamChannelProvider } from "../../client/StreamChannel";
 import { MakeItLoud } from "./MakeItLoud";
 
 const InContextScene = () => (
   <div style={{ position: "relative", minHeight: "100vh" }}>
     <DotCanvas />
     <div style={{ height: 160 }} />
-    <MakeItLoud streamUrl="/api/stream" />
+    <MakeItLoud />
     <footer
       style={{
         boxSizing: "border-box",
@@ -27,7 +28,13 @@ const InContextScene = () => (
 const meta: Meta<typeof MakeItLoud> = {
   title: "Components/MakeItLoud",
   component: MakeItLoud,
-  args: { streamUrl: "/api/stream" },
+  decorators: [
+    (Story) => (
+      <StreamChannelProvider baseUrl="/api/stream/">
+        <Story />
+      </StreamChannelProvider>
+    ),
+  ],
 };
 
 type Story = StoryObj<typeof MakeItLoud>;
