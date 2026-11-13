@@ -1,30 +1,11 @@
-import { Valkey } from "iovalkey";
-
 import { config } from "./config";
 import { databaseError } from "./errors";
 import { Logger } from "./log";
 import { withOperationSpan } from "./otel";
+import { appValkey } from "./valkey";
 
 const HIT_COUNT_KEY = "2pm-web:hit-count";
 const FLUSH_INTERVAL_MS = 50;
-
-/**
- * Vite reloads app modules but not preloads; retain the command client on
- * globalThis so module reloads do not churn connections.
- */
-const globalForValkey = globalThis as typeof globalThis & {
-  __2pmWebCounterValkey?: Valkey;
-};
-
-const valkey = (): Valkey =>
-  (globalForValkey.__2pmWebCounterValkey ??= new Valkey(config.APP_VALKEY_DSN, {
-    lazyConnect: true,
-    connectTimeout: 1_000,
-    commandTimeout: 2_000,
-    maxRetriesPerRequest: 2,
-  }).on("error", (err: Error) => {
-    Logger.event("valkey.client.failed", { err: String(err) });
-  }));
 
 export class Counter {
   private static pending = 0;
@@ -33,7 +14,7 @@ export class Counter {
   /** GET is nil before the first increment; the hit count starts at zero. */
   static async get(): Promise<number> {
     try {
-      const value = await valkey().get(HIT_COUNT_KEY);
+      const value = await appValkey().get(HIT_COUNT_KEY);
       return value === null ? 0 : Number(value);
     } catch (err) {
       throw databaseError("counter.get", err);
@@ -70,7 +51,7 @@ export class Counter {
 
   private static async performIncrement(batch: number): Promise<void> {
     try {
-      await valkey().incrby(HIT_COUNT_KEY, batch);
+      await appValkey().incrby(HIT_COUNT_KEY, batch);
     } catch (err) {
       throw databaseError("counter.flush", err);
     }

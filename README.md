@@ -68,10 +68,11 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | `POST /email-addresses`        | Verify Cap and Arcjet, create a send, and return 202 once the producer accepts it |
 | `POST /email-addresses/verify` | Check the session's latest six-digit code with an atomic attempt limit            |
 | `POST /api/rx-claims`          | Verify Cap and Arcjet, then return a fresh verified, signed Teller claim          |
+| `POST /api/hearts`             | Idempotently give or take the session's footer heart behind Arcjet                |
 | `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale   |
 | `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                         |
 | `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                              |
-| `GET /api/stream-connections`    | Public live stream connection count over SSE, 503 when unset                  |
+| `GET /api/stream-connections`  | Public live stream connection count over SSE, 503 when unset                      |
 | `GET /claim`                   | SU-only verified and signed address claim                                         |
 | `GET /healthz`                 | Probe-only health response                                                        |
 
@@ -100,12 +101,16 @@ cookie when required. `/api/rx-claims` skips session work entirely and owns a
 `withServerBoundary` span. The home page streams its shell with a disabled
 email collector as the Suspense fallback; email hydration runs inside the
 boundary and a snapshot failure leaves the collector usable in its idle state.
+The footer heart streams the same way: a disabled fallback renders first,
+the session snapshot resolves inside the boundary, and a snapshot failure
+leaves the heart clickable against the authoritative total on click.
 
 ### Sessions
 
 Page middleware propagates a well-formed presented cookie and the detected
 locale without session database work. Email submission, verification, SSE,
-and the explicit locale mutation own durable session creation. Cookie resolution is a single decision
+the explicit locale mutation, and the footer heart own durable session
+creation. Cookie resolution is a single decision
 table: absent/malformed -> mint; unknown uuid -> adopt; live -> reuse;
 expired -> mint. Expired ids are never resurrected, adopt races are safe,
 and a database outage never silently mints a replacement. Cookies are
@@ -263,31 +268,31 @@ settings. A deployment with a non-empty secret must provide all three settings.
 
 Optional, with defaults:
 
-| Key                             | Default                       |
-| ------------------------------- | ----------------------------- |
-| `CAP_SECRET`                    | empty, protection disabled    |
-| `ARCJET_KEY`                    | empty, protection disabled    |
-| `ARCJET_ENV`                    | `production`                  |
-| `ARCJET_MODE`                   | `LIVE`                        |
-| `ARCJET_PROXIES`                | empty                         |
-| `ABUSE_PROTECTION_LOG_LEVEL`    | `none`                        |
-| `LOG_LEVEL`                     | `info`                        |
-| `PORT`                          | `3000`                        |
-| `WAKU_ALLOWED_HOSTS`            | empty                         |
-| `OTEL_ENABLED`                  | `false`                       |
-| `OTEL_SERVICE_NAME`             | `2pm-web`                     |
-| `OTEL_RESOURCE_ATTRIBUTES`      | empty                         |
-| `OTEL_BAGGAGE_EGRESS_HOSTS`     | empty                         |
-| `APP_POOL_MAX`                   | `5`                           |
-| `APP_POOL_CONNECTION_TIMEOUT_MS` | `5000`                        |
-| `APP_POOL_IDLE_TIMEOUT_MS`       | `10000`                       |
-| `EMAIL_EVENTS_RECONCILE_INTERVAL_MS` | `20000`                   |
-| `EMAIL_RESEND_COOLDOWN_MS`        | `60000`                       |
-| `RUNTIME_CONFIG_BACKEND`        | `file`                        |
-| `RUNTIME_CONFIG_FILE`           | `./runtime.config.json`       |
-| `RUNTIME_CONFIG_VALKEY_DSN`     | empty                         |
-| `RUNTIME_CONFIG_NAMESPACE`      | `2pm-web`                     |
-| `INFRA_KV_DSN`                  | empty, state hidden           |
+| Key                                  | Default                    |
+| ------------------------------------ | -------------------------- |
+| `CAP_SECRET`                         | empty, protection disabled |
+| `ARCJET_KEY`                         | empty, protection disabled |
+| `ARCJET_ENV`                         | `production`               |
+| `ARCJET_MODE`                        | `LIVE`                     |
+| `ARCJET_PROXIES`                     | empty                      |
+| `ABUSE_PROTECTION_LOG_LEVEL`         | `none`                     |
+| `LOG_LEVEL`                          | `info`                     |
+| `PORT`                               | `3000`                     |
+| `WAKU_ALLOWED_HOSTS`                 | empty                      |
+| `OTEL_ENABLED`                       | `false`                    |
+| `OTEL_SERVICE_NAME`                  | `2pm-web`                  |
+| `OTEL_RESOURCE_ATTRIBUTES`           | empty                      |
+| `OTEL_BAGGAGE_EGRESS_HOSTS`          | empty                      |
+| `APP_POOL_MAX`                       | `5`                        |
+| `APP_POOL_CONNECTION_TIMEOUT_MS`     | `5000`                     |
+| `APP_POOL_IDLE_TIMEOUT_MS`           | `10000`                    |
+| `EMAIL_EVENTS_RECONCILE_INTERVAL_MS` | `20000`                    |
+| `EMAIL_RESEND_COOLDOWN_MS`           | `60000`                    |
+| `RUNTIME_CONFIG_BACKEND`             | `file`                     |
+| `RUNTIME_CONFIG_FILE`                | `./runtime.config.json`    |
+| `RUNTIME_CONFIG_VALKEY_DSN`          | empty                      |
+| `RUNTIME_CONFIG_NAMESPACE`           | `2pm-web`                  |
+| `INFRA_KV_DSN`                       | empty, state hidden        |
 
 Application, session, and mail queries share `appDb`. Pool acquisition spans
 carry `db.pool` and `db.operation`; `x_2pm.pool.*` gauges report total, idle,

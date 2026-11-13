@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   index,
   integer,
   pgTable,
@@ -17,15 +18,17 @@ export const appState = pgTable("app_state", {
   value: bigint("value", { mode: "number" }).notNull().default(0),
 });
 
-// Every visitor gets a row from the session middleware on first
-// contact. The id is db-minted uuidv7 (requires pg18) so pk inserts
-// stay append-mostly on the btree.
+// Durable sessions are minted or adopted by session-requiring endpoints;
+// page middleware only propagates the presented cookie. The id is db-minted
+// uuidv7 (requires pg18) so pk inserts stay append-mostly on the btree.
 export const sessions = pgTable("sessions", {
   id: uuid("id")
     .primaryKey()
     .default(sql`uuidv7()`),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   locale: text("locale").$type<Locale>().notNull().default("en"),
+  // Toggled only by Hearts.set; the app_state "hearts" total tracks it.
+  heartGiven: boolean("heart_given").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

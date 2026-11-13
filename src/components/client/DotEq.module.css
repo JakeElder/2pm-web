@@ -16,5 +16,5 @@
 }
 
 .dot[data-active="true"] {
-  background: var(--overlay0);
+  background: var(--sapphire);
 }

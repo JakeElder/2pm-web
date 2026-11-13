@@ -2,10 +2,12 @@ import { Suspense } from "react";
 
 import { DotEq } from "../components/client/DotEq";
 import { EmailCollector as ClientEmailCollector } from "../components/client/EmailCollector";
+import { HeartCounter as ClientHeartCounter } from "../components/client/HeartCounter";
 import { LocaleSelector } from "../components/client/LocaleSelector";
 import { StreamConnectionsCount } from "../components/client/StreamConnectionsCount";
 import { EmailCollector } from "../components/server/EmailCollector";
 import { GetInvolved } from "../components/server/GetInvolved";
+import { HeartCounter } from "../components/server/HeartCounter";
 import { RuntimeConfig } from "../components/server/RuntimeConfig";
 import { Body } from "../components/ui/Body";
 import { Footer } from "../components/ui/Footer";
@@ -79,6 +81,9 @@ export default function HomePage() {
             color: "var(--subtext0)",
           }}
         />
+        <Suspense fallback={<ClientHeartCounter hearted={false} disabled />}>
+          <HeartCounter />
+        </Suspense>
         <LocaleSelector locale={locale} />
       </Footer>
     </Layout>

@@ -89,7 +89,8 @@ storybook:
 
 # 2pm-web-specific Valkey: hit counter and email status pub/sub. Single
 # replica on a local-path PVC; losing the node loses persisted keys (the
-# counter rebuilds, PostgreSQL stays authoritative for email state).
+# counter rebuilds, PostgreSQL stays authoritative for email and heart
+# state).
 valkey:
   image:
     repository: valkey/valkey

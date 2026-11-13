@@ -9,7 +9,7 @@ export default function RootElement({ children }: { children: ReactNode }) {
     <ErrorBoundary>
       <html lang="en">
         <head>
-          <title>2pm</title>
+          <title>2PM</title>
           <meta charSet="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

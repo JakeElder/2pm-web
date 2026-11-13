@@ -1,8 +1,9 @@
 import type { AppErrorContext } from "./errors";
 
 export type AbuseProtectionOperation =
-  "api.rx-claims" | "email-addresses.request-code";
-export type CapOperation = AbuseProtectionOperation;
+  "api.rx-claims" | "email-addresses.request-code" | "hearts.click";
+// Cap guards only challenge-worthy operations; hearts stays Arcjet-only.
+export type CapOperation = "api.rx-claims" | "email-addresses.request-code";
 export type AbuseProtectionErrorStage =
   "fingerprint" | "local_rule" | "remote_decision";
 export type AbuseProtectionErrorReason =
@@ -75,6 +76,12 @@ export const EVENTS = {
       reason:
         "cap_invalid" | "arcjet_bot" | "arcjet_email" | "arcjet_rate_limited";
     },
+  },
+  /** Arcjet denied a heart click before any state was written. */
+  "hearts.click.rejected": {
+    level: "info",
+    message: "heart click rejected",
+    payload: {} as { reason: "arcjet_rate_limited" },
   },
   /** Routine provider diagnostics, enabled independently of LOG_LEVEL. */
   "abuse.protection.evaluated": {

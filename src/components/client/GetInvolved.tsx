@@ -33,7 +33,7 @@ export const GetInvolved = ({
   useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
   useEffect(() => {
-    document.title = `2pm | ${formatCounter(counter)} people think big tech sucks`;
+    document.title = `2PM | ${formatCounter(counter)} people think big tech sucks`;
   }, [counter]);
 
   const copySiteUrl = () => {

@@ -21,6 +21,9 @@ export const VerifyEmail = Type.Object({
   code: Type.String({ pattern: "^[0-9]{6}$" }),
 });
 
+/** Heart intent: true gives this session's heart, false takes it back. */
+export const HeartRequest = Type.Object({ give: Type.Boolean() });
+
 /** Maximum failed guesses against one issued code. */
 export const VERIFICATION_MAX_ATTEMPTS = 10;
 

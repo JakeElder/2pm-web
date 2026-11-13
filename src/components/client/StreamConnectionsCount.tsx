@@ -48,7 +48,8 @@ export const StreamConnectionsCount = ({
     <div className={css.block}>
       {connections === undefined ? null : (
         <span className={css.count}>
-          {connections.toLocaleString()} {connections === 1 ? "person" : "people"} connected
+          {connections.toLocaleString("en-US")}{" "}
+          {connections === 1 ? "person" : "people"} connected
         </span>
       )}
       <div className={css.controls}>
