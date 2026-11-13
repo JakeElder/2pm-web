@@ -1,0 +1,344 @@
+"use client";
+
+import { Loading, Pause, Play } from "pixelarticons/react";
+import type { KeyboardEvent, PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import { sharedStreamSession } from "../../../lib/stream-session";
+import { useKv } from "../../../lib/use-kv";
+import { DotEq } from "../../client/DotEq";
+import css from "./MakeItLoud.module.css";
+
+const PITCH = 6;
+const DOT_RADIUS = 1.5;
+const COLUMN_COUNT = 14;
+
+export const MakeItLoud = ({
+  initialValue,
+  streamUrl,
+}: {
+  initialValue?: number;
+  streamUrl: string;
+}) => {
+  const connections = useKv("/api/stream-connections", initialValue);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [volume, setVolume] = useState(0);
+
+  useEffect(() => {
+    const session = sharedStreamSession(streamUrl);
+    return session.onState((state) => {
+      setPlaying(state.playing);
+      setStarting(state.starting);
+      setVolume(state.volume);
+    });
+  }, [streamUrl]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const band = canvas?.parentElement;
+    if (!canvas || !band) {
+      return;
+    }
+
+    const draw = () => {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (width === 0 || height === 0) {
+        return;
+      }
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelWidth = Math.round(width * ratio);
+      const pixelHeight = Math.round(height * ratio);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      const context = canvas.getContext("2d");
+      if (!context) {
+        return;
+      }
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, width, height);
+      const computed = getComputedStyle(band);
+      const rows = Math.floor((height - 2 * DOT_RADIUS) / PITCH);
+      const topRow = (height - rows * PITCH) / 2;
+      const leftCol = DOT_RADIUS;
+      const dot = (x: number, y: number) => {
+        context.moveTo(x + DOT_RADIUS, y);
+        context.arc(x, y, DOT_RADIUS, 0, Math.PI * 2);
+      };
+
+      context.globalAlpha = 0.4;
+      context.fillStyle = computed.getPropertyValue("--mantle").trim();
+      context.beginPath();
+      for (let y = topRow; y < height; y += PITCH) {
+        for (let x = leftCol; x < width; x += PITCH) {
+          dot(x, y);
+        }
+      }
+      context.fill();
+
+      context.globalAlpha = 0.9;
+      context.fillStyle = computed.getPropertyValue("--overlay0").trim();
+      context.beginPath();
+      for (let x = leftCol; x < width; x += PITCH) {
+        dot(x, DOT_RADIUS);
+      }
+      context.fill();
+
+      const volume = band.querySelector<HTMLElement>("[data-dot-volume]");
+      if (volume) {
+        const bandRect = band.getBoundingClientRect();
+        const volumeRect = volume.getBoundingClientRect();
+        const sliderLeft =
+          Math.ceil((volumeRect.left - bandRect.left - leftCol) / PITCH) *
+            PITCH +
+          leftCol;
+        const sliderRight = sliderLeft + 15 * PITCH;
+        const centerY = volumeRect.top - bandRect.top + volumeRect.height / 2;
+        const firstRow =
+          topRow + Math.round((centerY - topRow - 6) / PITCH) * PITCH;
+        const sliderRows = [0, 1, 2].map((row) => firstRow + row * PITCH);
+        const level = Math.min(
+          COLUMN_COUNT,
+          Math.max(0, Math.round(Number(volume.dataset.level ?? "0"))),
+        );
+
+        context.globalAlpha = 0.65;
+        context.fillStyle = computed.getPropertyValue("--mantle").trim();
+        context.beginPath();
+        for (let column = level; column < COLUMN_COUNT; column++) {
+          for (const y of sliderRows) {
+            dot(sliderLeft + (column + 1) * PITCH, y);
+          }
+        }
+        context.fill();
+
+        context.globalAlpha = 0.9;
+        context.fillStyle = computed.getPropertyValue("--overlay0").trim();
+        context.beginPath();
+        for (const y of sliderRows) {
+          dot(sliderLeft, y);
+          dot(sliderRight, y);
+        }
+        context.fill();
+
+        context.globalAlpha = 0.6;
+        const groups: [string, number, number][] = [
+          ["--blue", 0, 10],
+          ["--yellow", 10, 12],
+          ["--red", 12, 14],
+        ];
+        for (const [color, from, to] of groups) {
+          context.fillStyle = computed.getPropertyValue(color).trim();
+          context.beginPath();
+          for (let column = from; column < Math.min(level, to); column++) {
+            for (const y of sliderRows) {
+              dot(sliderLeft + (column + 1) * PITCH, y);
+            }
+          }
+          context.fill();
+        }
+      }
+      context.globalAlpha = 1;
+    };
+
+    const resizeObserver = new ResizeObserver(draw);
+    resizeObserver.observe(canvas);
+    const observer = new MutationObserver(draw);
+    observer.observe(band, {
+      attributes: true,
+      attributeFilter: ["data-level", "class"],
+      subtree: true,
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+      subtree: true,
+    });
+    const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
+    darkMode.addEventListener("change", draw);
+    draw();
+    return () => {
+      darkMode.removeEventListener("change", draw);
+      resizeObserver.disconnect();
+      observer.disconnect();
+    };
+  }, []);
+
+  const pausePlayback = () => {
+    const session = sharedStreamSession(streamUrl);
+    session.pause();
+    session.setVolume(0);
+  };
+
+  const startPlayback = () => {
+    const session = sharedStreamSession(streamUrl);
+    if (volume === 0) {
+      session.setVolume(1);
+    }
+    void session.play().catch(() => {});
+  };
+
+  const togglePlayback = () => {
+    if (playing) {
+      pausePlayback();
+    } else {
+      startPlayback();
+    }
+  };
+
+  const applyVolume = (column: number) => {
+    const session = sharedStreamSession(streamUrl);
+    session.setVolume(column / COLUMN_COUNT);
+    void session.play().catch(() => {});
+  };
+
+  const level = Math.round(volume * COLUMN_COUNT);
+  const dragRef = useRef(false);
+
+  const columnFromX = (
+    element: HTMLElement,
+    clientX: number,
+    allowZero: boolean,
+  ) => {
+    const rect = element.getBoundingClientRect();
+    if (allowZero && clientX <= rect.left + 3) {
+      return 0;
+    }
+    if (clientX >= rect.right) {
+      return COLUMN_COUNT;
+    }
+    const fraction = (clientX - rect.left) / rect.width;
+    return (
+      Math.min(
+        COLUMN_COUNT - 1,
+        Math.max(0, Math.round(fraction * COLUMN_COUNT - 0.5)),
+      ) + 1
+    );
+  };
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    dragRef.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    applyVolume(columnFromX(event.currentTarget, event.clientX, false));
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) {
+      return;
+    }
+    applyVolume(columnFromX(event.currentTarget, event.clientX, true));
+  };
+
+  const endDrag = () => {
+    dragRef.current = false;
+  };
+
+  const setVolumeFromKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    let column: number | undefined;
+    if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+      column = Math.min(COLUMN_COUNT, level + 1);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+      column = Math.max(0, level - 1);
+    } else if (event.key === "Home") {
+      column = 0;
+    } else if (event.key === "End") {
+      column = COLUMN_COUNT;
+    }
+    if (column === undefined) {
+      return;
+    }
+    event.preventDefault();
+    applyVolume(column);
+  };
+
+  return (
+    <section className={css["root"]}>
+      <div className={css["band"]} data-dot-region="make-it-loud">
+        <canvas ref={canvasRef} className={css["dots"]} aria-hidden="true" />
+        <div className={css["header"]}>
+          <h2 className={css["title"]}>
+            <span className={css["slashes"]}>//</span> make it loud
+          </h2>
+          {connections === undefined ? null : (
+            <>
+              <span className={css["separator"]} aria-hidden="true">
+                {"\u2022"}
+              </span>
+              <span className={css["connections"]}>
+                <span className={css["count"]}>
+                  {connections.toLocaleString("en-US")}
+                </span>{" "}
+                {connections === 1 ? "person" : "people"} connected
+              </span>
+            </>
+          )}
+        </div>
+        <div className={css["band-inner"]}>
+          <button
+            className={css["toggle"]}
+            type="button"
+            disabled={starting}
+            aria-busy={starting}
+            aria-pressed={playing}
+            aria-label={
+              starting
+                ? "Stream is starting"
+                : playing
+                  ? "Pause stream"
+                  : "Play stream"
+            }
+            onClick={togglePlayback}
+          >
+            {starting ? (
+              <Loading aria-hidden="true" className={css["loading"]} />
+            ) : playing ? (
+              <Pause aria-hidden="true" />
+            ) : (
+              <Play aria-hidden="true" />
+            )}
+          </button>
+          {/* 15 pitches wide: 14 slider columns between two boundary columns */}
+          <div
+            className={css["volume"]}
+            data-dot-volume
+            data-level={level}
+            role="slider"
+            tabIndex={0}
+            aria-label="Stream volume"
+            aria-valuemin={0}
+            aria-valuemax={COLUMN_COUNT}
+            aria-valuenow={level}
+            aria-valuetext={`${level} of ${COLUMN_COUNT}`}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onLostPointerCapture={endDrag}
+            onKeyDown={setVolumeFromKey}
+          />
+          <div className={css["stream-links"]}>
+            <button
+              type="button"
+              className={playing ? css["active"] : undefined}
+              onClick={startPlayback}
+            >
+              play jungle
+            </button>
+            <button type="button">play classical</button>
+            <button type="button" onClick={pausePlayback}>
+              play later
+            </button>
+          </div>
+        </div>
+        <div className={css["eq"]}>
+          <DotEq streamUrl={streamUrl} rows={11} />
+        </div>
+      </div>
+    </section>
+  );
+};

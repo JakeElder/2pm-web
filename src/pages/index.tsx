@@ -4,7 +4,6 @@ import { DotEq } from "../components/client/DotEq";
 import { EmailCollector as ClientEmailCollector } from "../components/client/EmailCollector";
 import { HeartCounter as ClientHeartCounter } from "../components/client/HeartCounter";
 import { LocaleSelector } from "../components/client/LocaleSelector";
-import { StreamConnectionsCount } from "../components/client/StreamConnectionsCount";
 import { EmailCollector } from "../components/server/EmailCollector";
 import { GetInvolved } from "../components/server/GetInvolved";
 import { HeartCounter } from "../components/server/HeartCounter";
@@ -15,6 +14,7 @@ import { Header } from "../components/ui/Header";
 import { Hero } from "../components/ui/Hero";
 import { Layout } from "../components/ui/Layout";
 import { Logo } from "../components/ui/Logo";
+import { MakeItLoud } from "../components/ui/MakeItLoud";
 import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
 // import { StatementSection } from "../components/ui/StatementSection";
 import { config } from "../lib/config";
@@ -38,10 +38,6 @@ export default function HomePage() {
             height: "16px",
             color: "var(--subtext0)",
           }}
-        />
-        <StreamConnectionsCount
-          initialValue={kvSnapshot("connections")}
-          streamUrl={config.STREAM_URL}
         />
         <DotEq streamUrl={config.STREAM_URL} />
       </Header>
@@ -72,6 +68,10 @@ export default function HomePage() {
         <GetInvolved />
         <PrivacyPolicy />
       </Body>
+      <MakeItLoud
+        initialValue={kvSnapshot("connections")}
+        streamUrl={config.STREAM_URL}
+      />
       <Footer>
         <Logo
           style={{

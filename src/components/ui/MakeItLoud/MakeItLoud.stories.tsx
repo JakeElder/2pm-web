@@ -1,0 +1,42 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+
+import { DotCanvas } from "../../client/DotCanvas";
+import { MakeItLoud } from "./MakeItLoud";
+
+// The page canvas supplies the surrounding header/footer regions.
+const InContextScene = () => (
+  <div style={{ position: "relative", minHeight: "100vh" }}>
+    <DotCanvas />
+    <div style={{ height: 160 }} />
+    <MakeItLoud streamUrl="/api/stream" />
+    <footer
+      style={{
+        boxSizing: "border-box",
+        display: "flex",
+        alignItems: "center",
+        maxWidth: 1180,
+        margin: "0 auto",
+        padding: "24px 40px",
+        minHeight: 64,
+      }}
+    >
+      footer
+    </footer>
+  </div>
+);
+
+const meta: Meta<typeof MakeItLoud> = {
+  title: "Components/MakeItLoud",
+  component: MakeItLoud,
+  args: { streamUrl: "/api/stream" },
+};
+
+type Story = StoryObj<typeof MakeItLoud>;
+
+export const Default: Story = {};
+
+export const InContext: Story = {
+  render: () => <InContextScene />,
+};
+
+export default meta;

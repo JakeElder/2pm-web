@@ -18,3 +18,7 @@
 .dot[data-active="true"] {
   background: var(--sapphire);
 }
+
+.root[data-playing="false"] .dot[data-active="true"] {
+  background: var(--surface2);
+}

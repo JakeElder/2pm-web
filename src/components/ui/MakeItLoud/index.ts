@@ -1,0 +1,1 @@
+export { MakeItLoud } from "./MakeItLoud";

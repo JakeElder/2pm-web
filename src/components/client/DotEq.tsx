@@ -27,6 +27,7 @@ export const DotGrid = ({
       className={css["root"]}
       ref={gridRef}
       style={{ gap }}
+      data-playing="true"
       aria-hidden="true"
     >
       {Array.from({ length: columns }, (_, column) => {
@@ -126,7 +127,16 @@ export const DotEq = ({
         );
       }
     });
-    return unsubscribeLevels;
+    const unsubscribeState = session.onState((state) => {
+      const root = gridRef.current;
+      if (root) {
+        root.dataset.playing = String(state.playing);
+      }
+    });
+    return () => {
+      unsubscribeLevels();
+      unsubscribeState();
+    };
   }, [columns, enabled, streamUrl]);
 
   return grid;

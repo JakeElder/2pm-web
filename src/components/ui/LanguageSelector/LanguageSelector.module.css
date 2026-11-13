@@ -19,8 +19,13 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--overlay0);
   cursor: pointer;
+}
+
+.trigger-icon {
+  width: 12px;
+  height: 12px;
 }
 
 .trigger-flag {
