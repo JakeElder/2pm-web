@@ -31,6 +31,7 @@ const ROUTES = new Set([
   "/",
   "/email-addresses",
   "/email-addresses/verify",
+  "/api/hearts",
   "/claim",
 ]);
 

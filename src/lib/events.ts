@@ -1,8 +1,8 @@
 import type { AppErrorContext } from "./errors";
 
 export type AbuseProtectionOperation =
-  "api.rx-claims" | "email-addresses.request-code";
-export type CapOperation = AbuseProtectionOperation;
+  "api.rx-claims" | "email-addresses.request-code" | "hearts.click";
+export type CapOperation = "api.rx-claims" | "email-addresses.request-code";
 export type AbuseProtectionErrorStage =
   "fingerprint" | "local_rule" | "remote_decision";
 export type AbuseProtectionErrorReason =
@@ -119,6 +119,11 @@ export const EVENTS = {
     level: "error",
     message: "email events bus failed",
     payload: {} as { err: string },
+  },
+  "hearts.click.rejected": {
+    level: "info",
+    message: "heart click rejected",
+    payload: {} as { reason: "arcjet_rate_limited" },
   },
   "email.stream.push": {
     level: "info",

@@ -35,7 +35,7 @@ export const GetInvolved = ({
   useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
   useEffect(() => {
-    document.title = t("get-involved.title.counter", {
+    document.title = t("get-involved.title.counter-current", {
       counter: formatCounter(counter),
     });
   }, [counter]);

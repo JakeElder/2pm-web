@@ -52,10 +52,10 @@ export const StreamConnectionsCount = ({
         <span className={css.count}>
           {connections === 1
             ? t("stream-connections.count.person-connected", {
-                connections: connections.toLocaleString(),
+                connections: connections.toLocaleString("en-US"),
               })
             : t("stream-connections.count.people-connected", {
-                connections: connections.toLocaleString(),
+                connections: connections.toLocaleString("en-US"),
               })}
         </span>
       )}

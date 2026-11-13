@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   index,
   integer,
   pgTable,
@@ -23,6 +24,7 @@ export const sessions = pgTable("sessions", {
     .default(sql`uuidv7()`),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   locale: text("locale").$type<Locale>().notNull().default("en"),
+  heartGiven: boolean("heart_given").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
