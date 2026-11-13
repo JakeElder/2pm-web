@@ -51,7 +51,6 @@ export const emailAddresses = pgTable(
       t.sessionId,
       t.address,
     ),
-    index("email_addresses_address_idx").on(t.address),
   ],
 );
 
