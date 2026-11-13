@@ -1,6 +1,6 @@
 import { CapProtection } from "../../../lib/cap-protection";
 import { config } from "../../../lib/config";
-import { RxClaimProtection } from "../../../lib/rx-claim-protection";
+import { RateLimitProtection } from "../../../lib/rate-limit-protection";
 import { handleRxClaimRequest } from "../../../lib/rx-claim-request";
 import { Teller } from "../../../lib/teller";
 
@@ -12,7 +12,7 @@ export const POST = async (req: Request) =>
       rootsPat: config.SCTK_VERIFY_GITHUB_PAT,
     },
     checkCap: CapProtection.check,
-    protect: RxClaimProtection.check,
+    protect: (req) => RateLimitProtection.check(req, "api.rx-claims"),
     claim: (source) =>
       Teller.claimSigned(
         source,

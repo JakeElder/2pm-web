@@ -2,8 +2,8 @@ import { Value } from "@sinclair/typebox/value";
 
 import { appDb } from "../../../lib/db";
 import { withServerBoundary } from "../../../lib/failure";
-import { HeartProtection } from "../../../lib/heart-protection";
 import { Hearts } from "../../../lib/hearts";
+import { RateLimitProtection } from "../../../lib/rate-limit-protection";
 import { HeartRequest } from "../../../lib/schemas";
 import {
   ensureRequestSession,
@@ -33,7 +33,7 @@ export const POST = async (req: Request): Promise<Response> => {
     "hearts.click",
     req,
     async (span) => {
-      const denied = await HeartProtection.checkClick(req);
+      const denied = await RateLimitProtection.check(req, "hearts.click");
       if (denied) {
         return denied;
       }

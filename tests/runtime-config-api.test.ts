@@ -37,15 +37,16 @@ describe("GET /api/runtime-config", () => {
     const initial = await reader.read();
     expect(initial.done).toBe(false);
     expect(decoder.decode(initial.value)).toBe(
-      'data: {"maintenance-mode":false}\n\n',
+      `data: ${JSON.stringify(client.get())}\n\n`,
     );
 
     adapter.set("maintenance-mode", "true");
     const changed = await reader.read();
     expect(changed.done).toBe(false);
     expect(decoder.decode(changed.value)).toBe(
-      'data: {"maintenance-mode":true}\n\n',
+      `data: ${JSON.stringify(client.get())}\n\n`,
     );
+    expect(client.get("maintenance-mode")).toBe(true);
 
     await reader.cancel();
     abort.abort();

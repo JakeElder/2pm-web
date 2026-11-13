@@ -3,9 +3,9 @@ import { Value } from "@sinclair/typebox/value";
 import { CapProtection } from "../../lib/cap-protection";
 import { config } from "../../lib/config";
 import { appDb } from "../../lib/db";
-import { EmailProtection } from "../../lib/email-protection";
 import { withServerBoundary } from "../../lib/failure";
 import { Logger } from "../../lib/log";
+import { RateLimitProtection } from "../../lib/rate-limit-protection";
 import { CreateEmail, CreateEmailRequest } from "../../lib/schemas";
 import {
   ensureRequestSession,
@@ -34,9 +34,9 @@ export const POST = async (req: Request) => {
       if (capResponse) {
         return capResponse;
       }
-      const protectedResponse = await EmailProtection.checkSubmission(
+      const protectedResponse = await RateLimitProtection.check(
         req,
-        body.email,
+        "email-addresses.request-code",
       );
       if (protectedResponse) {
         return protectedResponse;

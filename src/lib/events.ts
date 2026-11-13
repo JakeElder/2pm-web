@@ -3,35 +3,18 @@ import type { AppErrorContext } from "./errors";
 export type AbuseProtectionOperation =
   "api.rx-claims" | "email-addresses.request-code" | "hearts.click";
 export type CapOperation = "api.rx-claims" | "email-addresses.request-code";
-export type AbuseProtectionErrorStage =
-  "fingerprint" | "local_rule" | "remote_decision";
-export type AbuseProtectionErrorReason =
-  "client_ip_missing" | "provider_error" | "user_agent_missing";
 
 type AbuseProtectionEvaluation = {
   operation: AbuseProtectionOperation;
-  provider: "arcjet" | "cap";
+  provider: "cap" | "valkey";
   outcome: "allowed" | "dry_run";
-  decisionId?: string;
-  rules?: {
-    type: string;
-    state: "CACHED" | "DRY_RUN" | "NOT_RUN" | "RUN";
-    conclusion: "ALLOW" | "CHALLENGE" | "DENY" | "ERROR";
-  }[];
   rateLimit?: { max: number; remaining: number; reset: number };
-  ipProvenance?: string;
-  ipVerified?: boolean;
 };
 
 type AbuseProtectionFailure = FailurePayload & {
   operation: AbuseProtectionOperation;
-  provider: "arcjet" | "cap";
+  provider: "cap" | "valkey";
   outcome: "failed_closed" | "failed_open";
-  decisionId?: string;
-  errorStage?: AbuseProtectionErrorStage;
-  errorReason?: AbuseProtectionErrorReason;
-  ipProvenance?: string;
-  ipVerified?: boolean;
 };
 
 type EventDefinition = {
@@ -56,8 +39,7 @@ export const EVENTS = {
     level: "info",
     message: "email submission rejected",
     payload: {} as {
-      reason:
-        "cap_invalid" | "arcjet_bot" | "arcjet_email" | "arcjet_rate_limited";
+      reason: "cap_invalid" | "rate_limited";
     },
   },
   "abuse.protection.evaluated": {
@@ -123,7 +105,7 @@ export const EVENTS = {
   "hearts.click.rejected": {
     level: "info",
     message: "heart click rejected",
-    payload: {} as { reason: "arcjet_rate_limited" },
+    payload: {} as { reason: "rate_limited" },
   },
   "email.stream.push": {
     level: "info",
@@ -154,7 +136,7 @@ export const EVENTS = {
     level: "info",
     message: "claim rejected",
     payload: {} as {
-      reason: "cap_invalid" | "arcjet_denied" | "arcjet_rate_limited";
+      reason: "cap_invalid" | "rate_limited";
     },
   },
   "rx.claim.failed": {

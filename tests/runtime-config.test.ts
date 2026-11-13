@@ -25,11 +25,31 @@ describe("runtime config keys", () => {
     const adapter = createMemoryAdapter();
     const client = createRuntimeConfig({ adapter, keys: runtimeConfigKeys });
     await client.start();
-    expect(client.get()).toEqual({ "maintenance-mode": false });
+    expect(client.get()).toMatchObject({
+      "maintenance-mode": false,
+      "rate-limit.email-addresses.request-code": {
+        mode: "live",
+        points: 10,
+        durationSeconds: 600,
+        blockDurationSeconds: 0,
+      },
+      "rate-limit.api.rx-claims": {
+        mode: "live",
+        points: 10,
+        durationSeconds: 60,
+        blockDurationSeconds: 0,
+      },
+      "rate-limit.hearts.click": {
+        mode: "live",
+        points: 10,
+        durationSeconds: 60,
+        blockDurationSeconds: 0,
+      },
+    });
 
     adapter.set("maintenance-mode", "true");
     await eventually(() =>
-      expect(client.get()).toEqual({ "maintenance-mode": true }),
+      expect(client.get()).toMatchObject({ "maintenance-mode": true }),
     );
     await client.close();
   });
@@ -48,8 +68,8 @@ describe("runtime config keys", () => {
     adapter.set("maintenance-mode", "true");
     await eventually(() => expect(changes).toHaveLength(1));
     expect(changes[0]).toMatchObject({
-      previousValue: { "maintenance-mode": false },
-      value: { "maintenance-mode": true },
+      previousValue: expect.objectContaining({ "maintenance-mode": false }),
+      value: expect.objectContaining({ "maintenance-mode": true }),
     });
     expect(changes[0]!.diff).toContain('-  "maintenance-mode": false');
     expect(changes[0]!.diff).toContain('+  "maintenance-mode": true');

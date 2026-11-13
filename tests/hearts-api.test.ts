@@ -52,9 +52,9 @@ mock.module("../src/lib/hearts", () => ({
     }
   },
 }));
-mock.module("../src/lib/heart-protection", () => ({
-  HeartProtection: class {
-    static async checkClick(): Promise<Response | null> {
+mock.module("../src/lib/rate-limit-protection", () => ({
+  RateLimitProtection: class {
+    static async check(): Promise<Response | null> {
       protectionCalls += 1;
       return protectionImpl();
     }
@@ -158,7 +158,7 @@ describe("POST /api/hearts", () => {
     expect(ensureCalls).toBe(0);
   });
 
-  test("passes an arcjet denial through before session work", async () => {
+  test("passes a rate-limit denial through before session work", async () => {
     protectionImpl = () =>
       Promise.resolve(new Response("too many requests", { status: 429 }));
     const res = await post({ "sec-fetch-site": "same-origin" });

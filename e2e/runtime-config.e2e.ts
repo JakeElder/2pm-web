@@ -7,7 +7,21 @@ import { RUNTIME_CONFIG_FILE } from "./constants";
 
 const path = RUNTIME_CONFIG_FILE;
 const write = async (enabled: boolean) => {
-  await writeFile(path, JSON.stringify({ "maintenance-mode": enabled }));
+  const off = {
+    mode: "off",
+    points: 10,
+    durationSeconds: 600,
+    blockDurationSeconds: 0,
+  };
+  await writeFile(
+    path,
+    JSON.stringify({
+      "maintenance-mode": enabled,
+      "rate-limit.email-addresses.request-code": off,
+      "rate-limit.api.rx-claims": off,
+      "rate-limit.hearts.click": off,
+    }),
+  );
 };
 
 test("runtime config updates through the public stream", async ({ page }) => {
