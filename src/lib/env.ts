@@ -18,17 +18,6 @@ export const SPEC = {
   APP_POOL_CONNECTION_TIMEOUT_MS: { validator: num({ default: 5_000 }) },
   APP_POOL_IDLE_TIMEOUT_MS: { validator: num({ default: 10_000 }) },
   APP_POOL_MAX: { validator: num({ default: 5 }) },
-  ARCJET_ENV: {
-    validator: str({
-      choices: ["development", "production"],
-      default: "production",
-    }),
-  },
-  ARCJET_KEY: { validator: str({ default: "" }), mask: maskToken },
-  ARCJET_MODE: {
-    validator: str({ choices: ["DRY_RUN", "LIVE"], default: "LIVE" }),
-  },
-  ARCJET_PROXIES: { validator: str({ default: "" }) },
   APP_VALKEY_DSN: { validator: str(), mask: maskDsn },
   CAP_API_ENDPOINT: { validator: str({ default: "" }) },
   CAP_SECRET: { validator: str({ default: "" }), mask: maskToken },

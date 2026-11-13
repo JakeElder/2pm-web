@@ -160,7 +160,6 @@ Logger.info(
   {
     port: config.PORT,
     capEnabled: config.CAP_SECRET.length > 0,
-    arcEnabled: config.ARCJET_KEY.length > 0,
     env: Object.fromEntries(
       report.rows.map((r) => [r.key, { value: r.display, source: r.source }]),
     ),

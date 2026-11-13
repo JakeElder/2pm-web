@@ -12,7 +12,6 @@ const ENV = {
   MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test",
   EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test",
   CAP_SECRET: "",
-  ARCJET_KEY: "",
   SU_AUTH_TOKEN: "test",
   PGP_CLEARSIGN_PRIVATE_KEY_B64: "dGVzdA==",
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector",
@@ -67,8 +66,7 @@ test("startup logs the hydrated runtime config values", () => {
   expect(stdout).toContain("runtime config initialized");
   expect(stdout).toContain("maintenance-mode");
   expect(stdout).toContain("capEnabled: false");
-  expect(stdout).toContain("arcEnabled: false");
-  expect(stdout).toContain("ARCJET_KEY: [empty]");
+  expect(stdout).toContain("rate-limit.email-addresses.request-code");
   expect(stdout).toContain("CAP_SECRET: [empty]");
   expect(stdout).not.toContain("[set, 0 chars]");
   expect(stdout).not.toContain("event.name");
@@ -133,7 +131,7 @@ test("abuse evaluation logging is independent of the global log level", () => {
     });
     Logger.abuseProtectionFailed({
       operation: "email-addresses.request-code",
-      provider: "arcjet",
+      provider: "valkey",
       outcome: "failed_open",
       err: "decision_error",
     });

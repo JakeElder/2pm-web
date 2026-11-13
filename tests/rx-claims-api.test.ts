@@ -59,7 +59,7 @@ beforeEach(() => {
       return capResponse;
     },
     protect: async (req) => {
-      callOrder.push("arcjet");
+      callOrder.push("rateLimit");
       protectionCalls.push(req);
       return protectionResponse;
     },
@@ -75,7 +75,7 @@ beforeEach(() => {
 });
 
 describe("POST /api/rx-claims", () => {
-  test("returns a verified claim after Cap and Arcjet", async () => {
+  test("returns a verified claim after Cap and rate limiting", async () => {
     const res = await post({ capToken: "cap-token" });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(CLAIM);
@@ -83,7 +83,7 @@ describe("POST /api/rx-claims", () => {
     expect(capOperation).toBe("api.rx-claims");
     expect(protectionCalls).toHaveLength(1);
     expect(claimCalls).toEqual([SOURCE]);
-    expect(callOrder).toEqual(["cap", "arcjet", "claim"]);
+    expect(callOrder).toEqual(["cap", "rateLimit", "claim"]);
     expect(logs).toEqual([
       expectLog("rx.claim.issued", { proofDigests: CLAIM.proof.length }),
     ]);
@@ -122,7 +122,7 @@ describe("POST /api/rx-claims", () => {
     expect(claimCalls).toHaveLength(0);
   });
 
-  test("returns a Cap rejection before Arcjet or Teller", async () => {
+  test("returns a Cap rejection before rate limiting or Teller", async () => {
     capResponse = new Response("cap verification failed", { status: 400 });
     const res = await post({ capToken: "bad-token" });
     expect(res.status).toBe(400);
@@ -149,11 +149,11 @@ describe("POST /api/rx-claims", () => {
     expect(claimCalls).toHaveLength(0);
   });
 
-  test("returns Arcjet denials without consuming a claim", async () => {
+  test("returns rate-limit denials without consuming a claim", async () => {
     protectionResponse = new Response("too many requests", { status: 429 });
     const res = await post({});
     expect(res.status).toBe(429);
-    expect(callOrder).toEqual(["cap", "arcjet"]);
+    expect(callOrder).toEqual(["cap", "rateLimit"]);
     expect(claimCalls).toHaveLength(0);
   });
 

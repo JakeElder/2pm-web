@@ -20,7 +20,6 @@ const VALID = {
   CAP_SITEVERIFY_URL:
     "http://cap-standalone.cap.svc.cluster.local:3000/8f97254ef5/siteverify",
   CAP_SECRET: "test-cap-secret",
-  ARCJET_KEY: "ajkey_test",
   SU_AUTH_TOKEN: "c".repeat(32),
   PGP_CLEARSIGN_PRIVATE_KEY_B64: "ZGV2LWtleQ==",
   OTEL_EXPORTER_OTLP_ENDPOINT: "http://10.10.0.141:4318",
@@ -52,7 +51,6 @@ describe("buildEnvReport", () => {
     expect(rows.APP_VALKEY_DSN.display).toBe(
       "valkey://2pm-web:****@x-2pm-web-valkey-svc.2pm-web.svc.cluster.local:6379/0",
     );
-    expect(rows.ARCJET_KEY.display).toBe("[set, 10 chars]");
     expect(rows.RUNTIME_CONFIG_BACKEND.display).toBe("file");
     expect(rows.TELLER_URL.display).toBe(
       "http://teller-svc.teller.svc.cluster.local",
@@ -63,16 +61,6 @@ describe("buildEnvReport", () => {
       source: "default",
     });
     expect(rows.PG_DSN.source).toBe("env");
-  });
-
-  test("reports an explicitly empty token without calling it set", () => {
-    const rows = Object.fromEntries(
-      buildEnvReport({ ...VALID, ARCJET_KEY: "" }).rows.map((row) => [
-        row.key,
-        row,
-      ]),
-    );
-    expect(rows.ARCJET_KEY.display).toBe("[empty]");
   });
 
   test("never throws: missing vars are reported, not fatal", () => {
@@ -146,7 +134,6 @@ describe("buildEnvReport", () => {
     expect(out).not.toContain("valkey://2pm-web:hunter2");
     expect(out).not.toContain("ZGV2LWtleQ==");
     expect(out).not.toContain("test-cap-secret");
-    expect(out).not.toContain("ajkey_test");
     expect(out).toContain("postgres://2pm_web:****@10.10.0.30");
   });
 });

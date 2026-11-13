@@ -63,18 +63,18 @@ CSS Modules and Storybook stories. Server components belong in
 Waku serves pages from `src/pages` and raw `Request` handlers from
 `src/pages/_api`. Route paths strip the first `_api` segment:
 
-| Surface                        | Contract                                                                          |
-| ------------------------------ | --------------------------------------------------------------------------------- |
-| `POST /email-addresses`        | Verify Cap and Arcjet, create a send, and return 202 once the producer accepts it |
-| `POST /email-addresses/verify` | Check the session's latest six-digit code with an atomic attempt limit            |
-| `POST /api/rx-claims`          | Verify Cap and Arcjet, then return a fresh verified, signed Teller claim          |
-| `POST /api/hearts`             | Idempotently give or take the session's footer heart behind Arcjet                |
-| `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale   |
-| `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                         |
-| `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                              |
-| `GET /api/stream-connections`  | Public live stream connection count over SSE, 503 when unset                      |
-| `GET /claim`                   | SU-only verified and signed address claim                                         |
-| `GET /healthz`                 | Probe-only health response                                                        |
+| Surface                        | Contract                                                                               |
+| ------------------------------ | -------------------------------------------------------------------------------------- |
+| `POST /email-addresses`        | Verify Cap and per-IP rate limit, create a send, and return 202 on producer acceptance |
+| `POST /email-addresses/verify` | Check the session's latest six-digit code with an atomic attempt limit                 |
+| `POST /api/rx-claims`          | Verify Cap and per-IP rate limit, then return a fresh verified, signed Teller claim    |
+| `POST /api/hearts`             | Idempotently give or take the session's footer heart behind a per-IP rate limit        |
+| `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale        |
+| `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                              |
+| `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                                   |
+| `GET /api/stream-connections`  | Public live stream connection count over SSE, 503 when unset                           |
+| `GET /claim`                   | SU-only verified and signed address claim                                              |
+| `GET /healthz`                 | Probe-only health response                                                             |
 
 The webhook POST runs on a separate same-process listener with no public
 HTTPRoute. Its post-commit Valkey publication drives the public SSE stream.
@@ -153,19 +153,19 @@ malformed, invalid, expired, and replayed tokens return 400 and emit
 failures fail closed with `CAP_VERIFY_FAILED`, a client-safe 502, and
 `abuse.protection.failed`.
 
-Arcjet is enabled by a non-empty `ARCJET_KEY` and protects email submission and
-Rx claims, never page loads, code checks, or SSE. Signup protection runs after
-Cap and before verification writes or producer work: five submissions per ten
-minutes per IP, all detected bots denied, and disposable, invalid, or no-MX
-addresses rejected. Claims have bot detection and ten requests per minute per IP.
-Rate limits return 429, rejected addresses 400, and other denials 403. Arcjet
-errors fail open and emit `abuse.protection.failed`; `ARCJET_MODE=DRY_RUN`
-evaluates without denying.
-Use `ARCJET_ENV=development` for local testing with a key.
-Set `ARCJET_PROXIES` to comma-separated trusted ingress IPs or CIDRs so the
-SDK resolves the client IP from the forwarding chain correctly. The chart
-trusts the cluster's `10.0.0.0/8` range. Both email POST handlers create or
-resolve their durable session after these protection checks.
+Per-IP rate limiting uses fixed-window Valkey transactions (`INCRBY`,
+conditional `PEXPIRE`, and `PTTL`), so limits are shared across replicas
+without Lua scripting. Email submission allows ten requests
+per ten minutes; claims and heart clicks allow ten per minute. Each operation
+has a public runtime-config key with `mode`, `points`, `durationSeconds`, and
+`blockDurationSeconds`. Modes are `off`, `dry-run`, and `live`; changes apply
+without a restart. Local `runtime.config.json` disables all three limiters.
+Limits return 429 with `Retry-After`. The limiter keys on the left-most valid
+`X-Forwarded-For` address and fails open when it is absent or invalid, or when
+Valkey fails. Forwarded addresses are not verified, so these are abuse-grade
+throttles rather than secure quotas. Failures emit `abuse.protection.failed`.
+Protection never applies to page loads, code checks, or SSE. Both email POST
+handlers create or resolve their durable session after these checks.
 
 `Verification.requestCode` locks the session to serialize requests and
 enforces a 60-second cooldown between nonfailed sends. It then upserts the
@@ -196,7 +196,7 @@ live code atomically consumes the verification and marks its address verified;
 other attempts increment `attempts`. The tenth failed attempt returns `locked`,
 and later guesses are rejected without another write. A correct code still
 succeeds on the final available attempt. Requesting a new code uses the normal
-Cap and Arcjet-protected submission path and starts a fresh attempt count.
+Cap and rate-limited submission path and starts a fresh attempt count.
 Premature resends return 429 with `Retry-After`; failed sends permit an
 immediate retry. Hydration derives the remaining cooldown from the latest
 send's `createdAt`, so reloads cannot bypass it. Snapshots restore `locked`
@@ -271,10 +271,6 @@ Optional, with defaults:
 | Key                                  | Default                    |
 | ------------------------------------ | -------------------------- |
 | `CAP_SECRET`                         | empty, protection disabled |
-| `ARCJET_KEY`                         | empty, protection disabled |
-| `ARCJET_ENV`                         | `production`               |
-| `ARCJET_MODE`                        | `LIVE`                     |
-| `ARCJET_PROXIES`                     | empty                      |
 | `ABUSE_PROTECTION_LOG_LEVEL`         | `none`                     |
 | `LOG_LEVEL`                          | `info`                     |
 | `PORT`                               | `3000`                     |
@@ -305,8 +301,8 @@ editing it updates the app without Valkey. Production uses the read-only
 backend failures retain the last known good values.
 
 `APP_VALKEY_DSN` is the app-owned Valkey connection used for the hit counter
-(key `2pm-web:hit-count`, batched `INCRBY`) and email status pub/sub
-(channel `2pm-web:email-status`). It targets the chart's in-cluster service;
+(key `2pm-web:hit-count`, batched `INCRBY`), rate-limit counters, and email
+status pub/sub (channel `2pm-web:email-status`). It targets the chart's in-cluster service;
 local development needs a local Valkey (for example
 `docker run -p 6379:6379 valkey/valkey`). The single-replica Valkey runs on a
 PVC bound to one node: losing that node loses persisted keys, so the hit
@@ -314,8 +310,9 @@ counter approximates from zero and email state remains authoritative in
 PostgreSQL (streams recover through the safety reconciliation).
 
 Server components use `runtimeConfig.get()` for the complete typed snapshot or
-`get(key)` for one value. The public registry currently contains
-`maintenance-mode`. Public values flow through `RuntimeConfigProvider` to
+`get(key)` for one value. The public registry contains `maintenance-mode` and
+`rate-limit.email-addresses.request-code`, `rate-limit.api.rx-claims`, and
+`rate-limit.hearts.click`. Public values flow through `RuntimeConfigProvider` to
 client components using the same
 keyed or full-snapshot `useRuntimeConfig` API. `/api/runtime-config` watches every
 registered key and sends complete snapshots; its exemption from maintenance
@@ -341,13 +338,12 @@ defaults. `OTEL_RESOURCE_ATTRIBUTES` is consumed by the otel SDK, not app
 code; it appears here so its value and provenance are visible.
 
 Only secret-bearing values belong in the `web-env` Secret, including
-`CAP_SECRET`, `ARCJET_KEY`, and credentialed URLs. Plain config lives in chart
-values. The deployment uses one `secretKeyRef` per required key instead of
-`envFrom`, making the env contract and any missing key visible in the manifest.
-`CAP_SECRET` and `ARCJET_KEY` are optional pod secrets. A non-empty value
-enables the corresponding protection; an absent or empty value disables it.
-Cap endpoint settings remain mandatory when its secret is present. Infra may
-still require and store both credentials in `web-env`; the Deployment's
+`CAP_SECRET` and credentialed URLs. Plain config lives in chart values. The
+deployment uses one `secretKeyRef` per required key instead of `envFrom`,
+making the env contract and any missing key visible in the manifest.
+`CAP_SECRET` is an optional pod secret; an absent or empty value disables Cap,
+while endpoint settings remain mandatory when its secret is present. Infra may
+still require and store the credential in `web-env`; the Deployment's
 individual secret references, not Secret membership, determine enablement.
 
 ## Logging and events
@@ -360,14 +356,11 @@ preloaded SDK can patch it before first use.
 Operational lines use `Logger.debug/info/warn/error`; request lines are
 debug-level, skip `/healthz`, and never include headers.
 `ABUSE_PROTECTION_LOG_LEVEL=debug` independently enables
-`abuse.protection.evaluated` for allowed and dry-run Cap/Arcjet evaluations,
-even when `LOG_LEVEL=info`. The default `none` suppresses only these routine
-records. Failures always remain visible: Arcjet fail-open is a warning and Cap
-fail-closed is an error. Arcjet diagnostics include its decision id, normalized
-rule outcomes, rate-limit details, and IP provenance, never the IP itself.
-Failures also carry a normalized stage (`fingerprint`, `local_rule`, or
-`remote_decision`) and reason such as `client_ip_missing`, so fail-open causes
-are visible without logging raw provider errors.
+`abuse.protection.evaluated` for allowed and dry-run Cap and rate-limit
+evaluations, even when `LOG_LEVEL=info`. The default `none` suppresses only
+these routine records. Failures always remain visible: rate-limit fail-open is
+a warning and Cap fail-closed is an error. Rate-limit diagnostics include the
+operation, policy, remaining points, and reset delay, never the client IP.
 
 Named occurrences use the registry instead:
 
@@ -465,20 +458,19 @@ entries onto every span and log record as attributes, so synthetic runs can
 be filtered in OpenObserve by `e2e.suite` and `e2e.run_id`. Baggage egress
 follows `lib/baggage-egress.ts`: only the configured producer, Teller, and
 stream hosts, loopback/private networks, and `OTEL_BAGGAGE_EGRESS_HOSTS`
-keep the baggage header; every other destination (Cap, GitHub, Arcjet)
+keep the baggage header; every other destination (Cap and GitHub)
 keeps `traceparent` only.
 
 OpenObserve renders dotted fields with underscores. A successful email
 submission has the span shape `POST /email-addresses` ->
 `email-addresses.request-code` -> `cap.verify` -> `http.post` for `siteverify`,
-plus `arcjet.protect` -> database and producer spans. Cap verification is an
-INTERNAL span around its HTTP CLIENT call; Arcjet protection is a CLIENT span.
-Both record duration and outcomes without secrets. Arcjet spans carry the
-decision id, conclusion, IP provenance, and normalized failure details; their
-error events are emitted inside the Arcjet span. Arcjet fail-open leaves span
-status `UNSET` while preserving its error attributes and warning event; Cap
-fail-closed sets `ERROR`. `POST /api/rx-claims` is the SERVER parent for
-`api.rx-claims`, which sequences Cap, Arcjet, and `rx.claim.issue`. Outgoing
+plus `rate_limit.consume` -> database and producer spans. Cap verification is
+an INTERNAL span around its HTTP CLIENT call; the rate-limit consume is a
+CLIENT span on the app Valkey. Rate-limit spans record policy,
+result, and fail-open outcome without client IPs. Their failure events are
+emitted inside the limiter span; fail-open leaves span status `UNSET`, while
+Cap fail-closed sets `ERROR`. `POST /api/rx-claims` is the SERVER parent for
+`api.rx-claims`, which sequences Cap, rate limiting, and `rx.claim.issue`. Outgoing
 Teller and roots CLIENT spans sit under the final stage. Cap does not consume
 the injected trace context; the client span is the visibility boundary. Cap
 browser metrics and pod logs remain separate from application events and

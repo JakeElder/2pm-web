@@ -21,7 +21,6 @@
     "check-env": "bun src/check-env.ts"
   },
   "dependencies": {
-    "@arcjet/node": "^1.14.1",
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^6.0.0",
     "@infra/email-templates": "0.5.3",

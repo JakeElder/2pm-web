@@ -13,7 +13,7 @@ let checkCalls: { sessionId: string; code: string }[];
 let sessionLocale: "en" | "th";
 let checkResult: VerificationResult;
 let capCalls: unknown[];
-let submissionProtectionCalls: { req: Request; email: string }[];
+let submissionProtectionCalls: { req: Request; operation: string }[];
 let impl: () => Promise<void>;
 let capImpl: (token: unknown) => Promise<boolean>;
 let submissionProtectionImpl: () => Promise<Response | null>;
@@ -38,13 +38,13 @@ mock.module("../src/lib/cap", () => ({
     }
   },
 }));
-mock.module("../src/lib/email-protection", () => ({
-  EmailProtection: class {
-    static async checkSubmission(
+mock.module("../src/lib/rate-limit-protection", () => ({
+  RateLimitProtection: class {
+    static async check(
       req: Request,
-      email: string,
+      operation: string,
     ): Promise<Response | null> {
-      submissionProtectionCalls.push({ req, email });
+      submissionProtectionCalls.push({ req, operation });
       return submissionProtectionImpl();
     }
   },
@@ -150,7 +150,9 @@ describe("POST /email-addresses", () => {
     );
     expect(capCalls).toEqual([CAP_TOKEN]);
     expect(submissionProtectionCalls).toHaveLength(1);
-    expect(submissionProtectionCalls[0].email).toBe("jake@2pm.io");
+    expect(submissionProtectionCalls[0].operation).toBe(
+      "email-addresses.request-code",
+    );
     expect(calls).toEqual([
       { sessionId: "test-session", address: "jake@2pm.io", locale: "en" },
     ]);
@@ -239,7 +241,7 @@ describe("POST /email-addresses", () => {
     );
   });
 
-  test("returns an Arcjet rejection after Cap without verification work", async () => {
+  test("returns a rate-limit rejection after Cap without verification work", async () => {
     submissionProtectionImpl = () =>
       Promise.resolve(new Response("too many requests", { status: 429 }));
     const res = await post(validSubmission());
