@@ -365,7 +365,8 @@ export const connectStream = ({
   const createElement = () => {
     const el = new Audio();
     el.preload = "auto";
-    el.src = streamUrl;
+    const separator = streamUrl.includes("?") ? "&" : "?";
+    el.src = `${streamUrl}${separator}relay-role=playback`;
     el.addEventListener("pause", onElementPause);
     return el;
   };
