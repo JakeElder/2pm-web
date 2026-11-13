@@ -130,7 +130,7 @@ export const GetInvolved = ({
             target="_blank"
             href="https://github.com/JakeElder/2pm"
           >
-            {t("get-involved.build.link-text")}
+            {t("get-involved.build.link-text-current")}
           </GetInvolvedView.Link>{" "}
           {t("get-involved.build.p2-lead")}
           <em>{t("get-involved.build.p2-star")}</em> /{" "}
