@@ -9,8 +9,8 @@ import {
   emailEventKey,
   listenEmailEvent,
 } from "./email-events-bus";
-import { Logger } from "./log";
 import { logFailure } from "./failure";
+import { Logger } from "./log";
 import { tracer, withOperationSpan } from "./otel";
 import type { VerificationState } from "./schemas";
 

@@ -1,6 +1,6 @@
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
-import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 mock.module("../src/lib/db", () => ({ appDb: null }));
 
