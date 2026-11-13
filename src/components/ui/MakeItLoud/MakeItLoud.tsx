@@ -347,7 +347,12 @@ export const MakeItLoud = ({ initialValue }: { initialValue?: number }) => {
           </div>
         </div>
         <div className={css["eq"]}>
-          <DotEq streamUrl={streamUrl} rows={11} />
+          <div className={css["eq-desktop"]}>
+            <DotEq streamUrl={streamUrl} rows={11} />
+          </div>
+          <div className={css["eq-mobile"]}>
+            <DotEq streamUrl={streamUrl} rows={8} />
+          </div>
         </div>
       </div>
     </section>

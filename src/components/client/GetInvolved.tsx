@@ -114,7 +114,7 @@ export const GetInvolved = ({
             target="_blank"
             href="https://github.com/JakeElder/2pm"
           >
-            Github
+            github
           </GetInvolvedView.Link>{" "}
           for now. It's early but <em>star</em> / <em>follow</em> /{" "}
           <em>fork</em> away. we'll figure it out
