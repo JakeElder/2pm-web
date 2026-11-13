@@ -22,11 +22,15 @@ export const PrivacyPolicy = () => {
         </li>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>{t("privacy-policy.decentralised-current")}</span>
+        </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
           <span>{t("privacy-policy.human-first")}</span>
         </li>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>{t("privacy-policy.simple")}</span>
+          <span>{t("privacy-policy.simple-current")}</span>
         </li>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />

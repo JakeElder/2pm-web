@@ -13,7 +13,7 @@ import css from "./MakeItLoud.module.css";
 
 const PITCH = 6;
 const DOT_RADIUS = 1.5;
-const COLUMN_COUNT = 14;
+const COLUMN_COUNT = 13;
 
 export const MakeItLoud = ({ initialValue }: { initialValue?: number }) => {
   const { t } = useTranslation();
@@ -94,7 +94,7 @@ export const MakeItLoud = ({ initialValue }: { initialValue?: number }) => {
           Math.ceil((volumeRect.left - bandRect.left - leftCol) / PITCH) *
             PITCH +
           leftCol;
-        const sliderRight = sliderLeft + 15 * PITCH;
+        const sliderRight = sliderLeft + 14 * PITCH;
         const centerY = volumeRect.top - bandRect.top + volumeRect.height / 2;
         const firstRow =
           topRow + Math.round((centerY - topRow - 6) / PITCH) * PITCH;
@@ -125,9 +125,9 @@ export const MakeItLoud = ({ initialValue }: { initialValue?: number }) => {
 
         context.globalAlpha = 0.6;
         const groups: [string, number, number][] = [
-          ["--blue", 0, 10],
-          ["--yellow", 10, 12],
-          ["--red", 12, 14],
+          ["--blue", 0, 9],
+          ["--yellow", 9, 11],
+          ["--red", 11, 13],
         ];
         for (const [color, from, to] of groups) {
           context.fillStyle = computed.getPropertyValue(color).trim();
