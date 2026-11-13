@@ -54,13 +54,14 @@ export const DotCanvas = () => {
       context.fillStyle = computed.getPropertyValue("--mantle").trim();
 
       const drawRegion = (startY: number, endY: number, gridOffset = 0) => {
+        context.beginPath();
         for (let y = startY + gridOffset; y < endY; y += pitch) {
           for (let x = offsetX; x < width; x += pitch) {
-            context.beginPath();
+            context.moveTo(x + DOT_RADIUS, y);
             context.arc(x, y, DOT_RADIUS, 0, Math.PI * 2);
-            context.fill();
           }
         }
+        context.fill();
       };
       drawRegion(0, headerHeight, offsetY);
       drawRegion(footerTop, height);
@@ -68,11 +69,12 @@ export const DotCanvas = () => {
       context.globalAlpha = 0.9;
       context.fillStyle = computed.getPropertyValue("--overlay0").trim();
       const drawBoundary = (y: number) => {
+        context.beginPath();
         for (let x = offsetX; x < width; x += pitch) {
-          context.beginPath();
+          context.moveTo(x + DOT_RADIUS, y);
           context.arc(x, y, DOT_RADIUS, 0, Math.PI * 2);
-          context.fill();
         }
+        context.fill();
       };
       drawBoundary(headerHeight);
       drawBoundary(footerTop);
