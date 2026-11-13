@@ -86,7 +86,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-left: 6px;
+  margin-left: 4px;
 }
 
 .stream-links button {
@@ -114,7 +114,7 @@
 
 .volume {
   flex: none;
-  width: 90px;
+  width: 84px;
   height: 24px;
   margin-left: -8px;
   cursor: pointer;
@@ -222,7 +222,7 @@
     bottom: auto;
     width: auto;
     height: 45px;
-    margin: 16px 20px 20px;
+    margin: 16px 40px 20px;
   }
 
   .eq-desktop {
@@ -237,5 +237,12 @@
 
   .eq-mobile > div {
     justify-content: space-between;
+  }
+}
+
+@media (max-width: 640px) {
+  .eq {
+    margin-right: 18px;
+    margin-left: 18px;
   }
 }

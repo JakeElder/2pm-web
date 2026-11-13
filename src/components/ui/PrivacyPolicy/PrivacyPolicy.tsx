@@ -31,6 +31,12 @@ export const PrivacyPolicy = () => {
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
           <span>
+            decentralised. i don't want to run a huge platform. other shit to do
+          </span>
+        </li>
+        <li>
+          <ArrowRight className={css["bullet"]} aria-hidden="true" />
+          <span>
             human first - ai has no business creating art. doesn't even have
             hands or whatever
           </span>
@@ -38,8 +44,8 @@ export const PrivacyPolicy = () => {
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
           <span>
-            simple. it would be nice if we had a place to share photos, music
-            etc without being drowned in metaslop
+            simple. it would be nice if we had places to share photos, music etc
+            without being drowned in metaslop
           </span>
         </li>
         <li>
