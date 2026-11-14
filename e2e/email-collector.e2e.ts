@@ -195,9 +195,7 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
 
     await page.reload();
     await expect(collector).toHaveAttribute("data-verification-state", "idle");
-    await expect(verificationStatus).toHaveText(
-      copy["verification-form.prompt.enter-otp"],
-    );
+    await expect(verificationStatus).toHaveCount(0);
     await expect(codeInput).toBeEnabled();
 
     for (let attempt = 1; attempt < VERIFICATION_MAX_ATTEMPTS; attempt++) {

@@ -2,7 +2,6 @@
 
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import {
-  ArrowLeft,
   Check,
   Close,
   Frown,
@@ -190,7 +189,6 @@ const VerificationForm = ({
   field,
   invalid,
   serverError,
-  delivered,
   resendInSeconds,
   resending,
   onSubmit,
@@ -202,7 +200,6 @@ const VerificationForm = ({
   field: FieldProps;
   invalid?: boolean;
   serverError?: ServerFormError;
-  delivered: boolean;
   resendInSeconds?: number;
   resending?: boolean;
   onSubmit: (event?: SubmitEvent<HTMLFormElement>) => void;
@@ -220,8 +217,7 @@ const VerificationForm = ({
     state === "checking" ||
     state === "valid" ||
     state === "locked";
-  const enterOtp = delivered && state === "idle";
-  const showStatus = state !== "idle" || enterOtp;
+  const showStatus = state !== "idle";
   const showResend =
     state !== "checking" &&
     state !== "valid" &&
@@ -293,9 +289,6 @@ const VerificationForm = ({
             role="status"
             data-testid="verification-status"
           >
-            {enterOtp && (
-              <ArrowLeft className={css["status-icon"]} aria-hidden="true" />
-            )}
             {state === "checking" && (
               <Hourglass className={css["status-icon"]} aria-hidden="true" />
             )}
@@ -308,11 +301,9 @@ const VerificationForm = ({
             {state === "locked" && (
               <Lock className={css["status-icon"]} aria-hidden="true" />
             )}
-            {enterOtp
-              ? t("verification-form.prompt.enter-otp")
-              : state === "valid"
-                ? t("verification-form.status.verified")
-                : t(verificationStatusKeys[state])}
+            {state === "valid"
+              ? t("verification-form.status.verified")
+              : t(verificationStatusKeys[state])}
           </span>
         )}
         {showStatus && showResend && (
@@ -426,7 +417,6 @@ export const EmailCollectorView = ({
             field={codeField}
             invalid={codeInvalid}
             serverError={codeServer}
-            delivered={state === "delivered"}
             resendInSeconds={resendInSeconds}
             resending={resending}
             onSubmit={onVerify}
