@@ -1,10 +1,11 @@
 "use client";
 
-import { Loading, Pause, Play } from "pixelarticons/react";
+import { Close, InfoBox, Loading, Pause, Play } from "pixelarticons/react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { playbackErrorKey } from "../../../lib/playback-error";
 import { sharedStreamSession } from "../../../lib/stream-session";
 import { useKv } from "../../../lib/use-kv";
 import { DotEq } from "../../client/DotEq";
@@ -15,7 +16,13 @@ const PITCH = 6;
 const DOT_RADIUS = 1.5;
 const COLUMN_COUNT = 13;
 
-export const MakeItLoud = ({ initialValue }: { initialValue?: number }) => {
+export const MakeItLoud = ({
+  initialValue,
+  initialPlaybackError,
+}: {
+  initialValue?: number;
+  initialPlaybackError?: string;
+}) => {
   const { t } = useTranslation();
   const connections = useKv("/api/stream-connections", initialValue);
   const { baseUrl, channel, streamUrl, selectChannel } = useStreamChannel();
@@ -23,6 +30,7 @@ export const MakeItLoud = ({ initialValue }: { initialValue?: number }) => {
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
   const [volume, setVolume] = useState(0);
+  const [playbackError, setPlaybackError] = useState(initialPlaybackError);
 
   useEffect(() => {
     const session = sharedStreamSession(streamUrl);
@@ -172,12 +180,19 @@ export const MakeItLoud = ({ initialValue }: { initialValue?: number }) => {
     session.setVolume(0);
   };
 
+  const monitorPlayback = (attempt: Promise<void>) => {
+    setPlaybackError(undefined);
+    void attempt.catch(() => {
+      setPlaybackError(playbackErrorKey());
+    });
+  };
+
   const startPlayback = (url = streamUrl) => {
     const session = sharedStreamSession(url);
     if (url !== streamUrl || volume === 0) {
       session.setVolume(volume || 1);
     }
-    void session.play().catch(() => {});
+    monitorPlayback(session.play());
   };
 
   const selectStream = (next: "jungle" | "classical") => {
@@ -196,7 +211,7 @@ export const MakeItLoud = ({ initialValue }: { initialValue?: number }) => {
   const applyVolume = (column: number) => {
     const session = sharedStreamSession(streamUrl);
     session.setVolume(column / COLUMN_COUNT);
-    void session.play().catch(() => {});
+    monitorPlayback(session.play());
   };
 
   const level = Math.round(volume * COLUMN_COUNT);
@@ -261,7 +276,12 @@ export const MakeItLoud = ({ initialValue }: { initialValue?: number }) => {
 
   return (
     <section className={css["root"]}>
-      <div className={css["band"]} data-dot-region="make-it-loud">
+      <div
+        className={[css["band"], playbackError && css["band-with-error"]]
+          .filter(Boolean)
+          .join(" ")}
+        data-dot-region="make-it-loud"
+      >
         <canvas ref={canvasRef} className={css["dots"]} aria-hidden="true" />
         <div className={css["header"]}>
           <h2 className={css["title"]}>
@@ -357,6 +377,31 @@ export const MakeItLoud = ({ initialValue }: { initialValue?: number }) => {
             <DotEq streamUrl={streamUrl} rows={8} />
           </div>
         </div>
+        {playbackError && (
+          <div
+            className={css["playback-error"]}
+            id="stream-playback-error"
+            role="alert"
+            data-testid="stream-playback-error"
+          >
+            <InfoBox
+              className={css["playback-error-icon"]}
+              aria-hidden="true"
+            />
+            <span>{t(playbackError)}</span>
+            <button
+              className={css["playback-error-close"]}
+              type="button"
+              aria-label={t("language-selector.action.close")}
+              onClick={() => setPlaybackError(undefined)}
+            >
+              <Close
+                className={css["playback-error-close-icon"]}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );

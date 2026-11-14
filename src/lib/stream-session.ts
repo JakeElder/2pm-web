@@ -10,7 +10,9 @@ import {
 
 const BUFFER_SECONDS = 45;
 const FRAME_INTERVAL_MS = 1000 / 30;
-const FETCH_RETRY_MS = 1000;
+const FETCH_RETRY_MS = 30_000;
+const PLAY_ATTEMPTS = 3;
+const PLAY_RETRY_MS = 1000;
 const STALL_CHECK_MS = 2000;
 const STALL_RECREATE_MS = 4000;
 const PLAY_TIMEOUT_MS = 8000;
@@ -434,7 +436,20 @@ export const connectStream = ({
     state.starting = true;
     emitState();
     try {
-      await beginElement();
+      for (let attempt = 1; attempt <= PLAY_ATTEMPTS; attempt++) {
+        try {
+          await beginElement();
+          return;
+        } catch (error) {
+          if (disposed) {
+            return;
+          }
+          if (attempt === PLAY_ATTEMPTS) {
+            throw error;
+          }
+          await delay(PLAY_RETRY_MS);
+        }
+      }
     } finally {
       state.starting = false;
       emitState();

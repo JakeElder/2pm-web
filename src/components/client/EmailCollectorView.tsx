@@ -3,8 +3,6 @@
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import {
   Check,
-  Close,
-  Frown,
   Hourglass,
   InfoBox,
   LetterXCircle,
@@ -18,6 +16,8 @@ import { useTranslation } from "react-i18next";
 import type { EmailState } from "../../lib/db/schema";
 import type { VerificationState } from "../../lib/schemas";
 import { verificationMaskCharacter } from "../../lib/verification-mask";
+import { ErrorBox } from "../ui/ErrorBox";
+import errorBoxCss from "../ui/ErrorBox/ErrorBox.module.css";
 import css from "./EmailCollector.module.css";
 
 export type CollectorState = EmailState | "idle";
@@ -46,46 +46,6 @@ const verificationStatusKeys = {
   locked: "verification-form.status.locked",
   valid: "verification-form.status.valid",
 } as const satisfies Record<Exclude<ClientVerificationState, "idle">, string>;
-
-const ErrorBox = ({
-  id,
-  errorKey,
-  testId,
-  onClose,
-  icon: Icon = Frown,
-}: {
-  id: string;
-  errorKey?: string;
-  testId: string;
-  onClose: () => void;
-  icon?: typeof Frown;
-}) => {
-  const { t } = useTranslation();
-  if (!errorKey) {
-    return null;
-  }
-  return (
-    <div className={css["error-row"]}>
-      <div
-        className={css["error-box"]}
-        id={id}
-        role="alert"
-        data-testid={testId}
-      >
-        <Icon className={css["error-icon"]} aria-hidden="true" />
-        <span>{t(errorKey)}</span>
-      </div>
-      <button
-        className={css["error-close"]}
-        type="button"
-        aria-label={t("language-selector.action.close")}
-        onClick={onClose}
-      >
-        <Close className={css["error-close-icon"]} aria-hidden="true" />
-      </button>
-    </div>
-  );
-};
 
 const EmailForm = ({
   state,
@@ -403,11 +363,11 @@ export const EmailCollectorView = ({
       {(state === "sent" || state === "delivered") &&
         (verified ? (
           <div
-            className={`${css["error-box"]} ${css["verified-box"]}`}
+            className={`${errorBoxCss["error-box"]} ${css["verified-box"]}`}
             role="status"
             data-testid="verification-verified"
           >
-            <Check className={css["error-icon"]} aria-hidden="true" />
+            <Check className={errorBoxCss["error-icon"]} aria-hidden="true" />
             <span>{t("email-collector.status.email-address-verified")}</span>
           </div>
         ) : (
