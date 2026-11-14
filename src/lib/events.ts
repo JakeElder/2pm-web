@@ -111,6 +111,12 @@ export const EVENTS = {
     message: "counter flush failed",
     payload: {} as { err: string; batch: number },
   },
+  /** The hearts tally read from Valkey failed; the db mirror is served. */
+  "hearts.valkey.fallback": {
+    level: "warn",
+    message: "hearts total served from the db mirror",
+    payload: {} as { operation: string; err: string },
+  },
   /** The dedicated LISTEN connection failed or could not be established. */
   "database.listener.failed": {
     level: "error",

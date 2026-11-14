@@ -15,8 +15,10 @@ import type { Locale } from "../i18n/messages";
 
 export const appState = pgTable("app_state", {
   id: text("id").primaryKey(),
-  value: bigint("value", { mode: "number" }).notNull().default(0),
+  value: integer("value"),
 });
+// app_state "hearts" is the seed/mirror of the Valkey tally
+// 2pm-web:hearts-total; Hearts.set no longer writes it.
 
 // Durable sessions are minted or adopted by session-requiring endpoints;
 // page middleware only propagates the presented cookie. The id is db-minted
@@ -27,7 +29,7 @@ export const sessions = pgTable("sessions", {
     .default(sql`uuidv7()`),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   locale: text("locale").$type<Locale>().notNull().default("en"),
-  // Toggled only by Hearts.set; the app_state "hearts" total tracks it.
+  // Toggled only by Hearts.set; the Valkey tally 2pm-web:hearts-total tracks it.
   heartGiven: boolean("heart_given").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
