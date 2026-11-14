@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { GetInvolved } from "../ui/GetInvolved";
 import { BtcQr } from "./BtcQr";
-import { solveCap } from "./cap";
+import { consumeCapToken, primeCap } from "./cap";
 import { RxClaimView } from "./RxClaimView";
 
 const claimAddress = (claim: unknown) => {
@@ -21,13 +21,17 @@ export const RxClaim = ({ capApiEndpoint }: { capApiEndpoint?: string }) => {
   const [requesting, setRequesting] = useState(false);
   const btcAddress = claimAddress(claim);
 
+  useEffect(() => {
+    primeCap(capApiEndpoint);
+  }, [capApiEndpoint]);
+
   const requestClaim = async () => {
     if (requesting) {
       return;
     }
     setRequesting(true);
     try {
-      const capToken = await solveCap(capApiEndpoint);
+      const capToken = await consumeCapToken(capApiEndpoint);
       const res = await fetch("/api/rx-claims", {
         method: "POST",
         headers: { "content-type": "application/json" },

@@ -11,7 +11,7 @@ import {
   type VerificationState,
   VerifyEmail,
 } from "../../lib/schemas";
-import { solveCap } from "./cap";
+import { consumeCapToken, primeCap } from "./cap";
 import {
   type ClientVerificationState,
   type CollectorState,
@@ -44,6 +44,7 @@ export const EmailCollector = ({
   const [resendInSeconds, setResendInSeconds] = useState(
     initialState.resendInSeconds,
   );
+  const [resending, setResending] = useState(false);
   const resendAvailableAt = useRef(
     Date.now() + initialState.resendInSeconds * 1000,
   );
@@ -99,6 +100,12 @@ export const EmailCollector = ({
   }, [resendPending]);
 
   useEffect(() => {
+    if (!disabled) {
+      primeCap(capApiEndpoint);
+    }
+  }, [capApiEndpoint, disabled]);
+
+  useEffect(() => {
     if (initialState.state === "failed") {
       setEmailError("root.server", {
         type: "delivery",
@@ -151,18 +158,19 @@ export const EmailCollector = ({
     return () => events.current?.close();
   }, [disabled, subscribe]);
 
-  const onSubmit = async (values: EmailFormValues) => {
+  const onSubmit = async (values: EmailFormValues, resend = false) => {
     const previousState = state;
     const previousVerificationState = verificationState;
+    setResending(resend);
     setAddress(values.email);
-    setState("sending");
+    setState(resend ? previousState : "sending");
     clearEmailErrors();
     resetCode({ code: "" });
     setVerificationState("idle");
     events.current?.close();
     try {
       let submission: EmailFormValues & { capToken?: string } = values;
-      const capToken = await solveCap(capApiEndpoint);
+      const capToken = await consumeCapToken(capApiEndpoint);
       if (capToken) {
         submission = { ...values, capToken };
       }
@@ -189,7 +197,10 @@ export const EmailCollector = ({
             ? copy.serverOverloaded
             : (await res.text()).trim() || copy.sendFailed,
         });
-        setState("failed");
+        setState(resend ? previousState : "failed");
+        if (resend) {
+          setVerificationState(previousVerificationState);
+        }
         return;
       }
       const accepted = (await res.json().catch(() => null)) as {
@@ -204,7 +215,12 @@ export const EmailCollector = ({
         type: "network",
         message: copy.sendFailed,
       });
-      setState("failed");
+      setState(resend ? previousState : "failed");
+      if (resend) {
+        setVerificationState(previousVerificationState);
+      }
+    } finally {
+      setResending(false);
     }
   };
 
@@ -253,9 +269,10 @@ export const EmailCollector = ({
       verificationState={verificationState}
       copy={copy}
       resendInSeconds={resendInSeconds}
-      onSubmit={handleEmailSubmit(onSubmit)}
+      resending={resending}
+      onSubmit={handleEmailSubmit((values) => onSubmit(values))}
       onVerify={handleCodeSubmit(onVerify)}
-      onRequestCode={() => onSubmit({ email: address })}
+      onRequestCode={() => onSubmit({ email: address }, true)}
       onEmailErrorClose={() => clearEmailErrors()}
       onVerificationErrorClose={() => clearCodeErrors()}
       disabled={disabled}

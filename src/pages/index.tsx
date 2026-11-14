@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 
-import { DotEq } from "../components/client/DotEq";
 import { EmailCollector as ClientEmailCollector } from "../components/client/EmailCollector";
 import { HeartCounter as ClientHeartCounter } from "../components/client/HeartCounter";
 import { LocaleSelector } from "../components/client/LocaleSelector";
@@ -20,7 +19,6 @@ import { Layout } from "../components/ui/Layout";
 import { Logo } from "../components/ui/Logo";
 import { MakeItLoud } from "../components/ui/MakeItLoud";
 import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
-// import { StatementSection } from "../components/ui/StatementSection";
 import { config } from "../lib/config";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";

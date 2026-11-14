@@ -38,6 +38,12 @@
   font-size: 10px;
 }
 
+.stack {
+  margin-top: 20px;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
 .logo {
   display: flex;
   justify-content: center;

@@ -225,16 +225,20 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
 
     await codeInput.fill(recoveredCode);
     await codeSubmit.click();
-    await expect(page.getByTestId("email-status")).toHaveText("verified ✓");
-    await expect(codeInput).toBeDisabled();
-    await expect(codeSubmit).toBeDisabled();
-    await expect(verificationStatus).toHaveText("verified");
+    await expect(page.getByTestId("email-address")).toBeVisible();
+    await expect(page.getByTestId("email-status")).toHaveText("verified");
+    await expect(page.getByTestId("verification-verified")).toHaveText(
+      "email address verified",
+    );
+    await expect(codeInput).toHaveCount(0);
 
     await page.reload();
-    await expect(page.getByTestId("email-status")).toHaveText("verified ✓");
-    await expect(codeInput).toBeDisabled();
-    await expect(codeSubmit).toBeDisabled();
-    await expect(verificationStatus).toHaveText("verified");
+    await expect(page.getByTestId("email-address")).toBeVisible();
+    await expect(page.getByTestId("email-status")).toHaveText("verified");
+    await expect(page.getByTestId("verification-verified")).toHaveText(
+      "email address verified",
+    );
+    await expect(codeInput).toHaveCount(0);
   } finally {
     releaseProducer();
     releaseVerification();

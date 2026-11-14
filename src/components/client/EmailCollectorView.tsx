@@ -3,15 +3,17 @@
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import {
   ArrowLeft,
+  Check,
+  Close,
   Frown,
   Hourglass,
+  InfoBox,
   LetterXCircle,
   Lock,
   MailRight,
   Refresh,
-  WarningDiamond,
 } from "pixelarticons/react";
-import type { ChangeEvent, FormEvent, FormEventHandler, Ref } from "react";
+import type { ChangeEvent, Ref, SubmitEvent, SubmitEventHandler } from "react";
 
 import type { EmailState } from "../../lib/db/schema";
 import type { Messages } from "../../lib/i18n/messages";
@@ -35,23 +37,35 @@ const ErrorBox = ({
   message,
   testId,
   onClose,
-  icon: Icon = WarningDiamond,
+  icon: Icon = Frown,
 }: {
   id: string;
   message?: string;
   testId: string;
   onClose: () => void;
-  icon?: typeof WarningDiamond;
+  icon?: typeof Frown;
 }) => {
   if (!message) {
     return null;
   }
   return (
-    <div className={css["error-box"]} id={id} role="alert" data-testid={testId}>
-      <Icon className={css["error-icon"]} aria-hidden="true" />
-      <span>{message}</span>
-      <button className={css["error-close"]} type="button" onClick={onClose}>
-        close
+    <div className={css["error-row"]}>
+      <div
+        className={css["error-box"]}
+        id={id}
+        role="alert"
+        data-testid={testId}
+      >
+        <Icon className={css["error-icon"]} aria-hidden="true" />
+        <span>{message}</span>
+      </div>
+      <button
+        className={css["error-close"]}
+        type="button"
+        aria-label="close"
+        onClick={onClose}
+      >
+        <Close className={css["error-close-icon"]} aria-hidden="true" />
       </button>
     </div>
   );
@@ -93,7 +107,7 @@ const EmailForm = ({
   error?: string;
   verified: boolean;
   copy: Messages;
-  onSubmit: FormEventHandler<HTMLFormElement>;
+  onSubmit: SubmitEventHandler<HTMLFormElement>;
   onErrorClose: () => void;
   disabled?: boolean;
 }) => {
@@ -103,7 +117,6 @@ const EmailForm = ({
   const statusClass = [
     css["status"],
     (verified || state === "sent" || state === "delivered") && css["success"],
-    state === "failed" && css["negative"],
     sending && css["pending"],
     state === "sent" && css["sent"],
     state === "delivered" && css["delivered"],
@@ -134,7 +147,7 @@ const EmailForm = ({
         >
           {copy.submit}
         </button>
-        {state !== "idle" && (
+        {state !== "idle" && state !== "failed" && (
           <span
             className={statusClass}
             role="status"
@@ -142,12 +155,6 @@ const EmailForm = ({
           >
             {sending && (
               <MailRight className={css["status-icon"]} aria-hidden="true" />
-            )}
-            {state === "failed" && (
-              <WarningDiamond
-                className={css["status-icon"]}
-                aria-hidden="true"
-              />
             )}
             {emailStatusText(state, verified, copy)}
           </span>
@@ -158,7 +165,7 @@ const EmailForm = ({
         message={error}
         testId="email-error"
         onClose={onErrorClose}
-        icon={error === copy.serverOverloaded ? Frown : WarningDiamond}
+        icon={InfoBox}
       />
     </form>
   );
@@ -172,6 +179,7 @@ const VerificationForm = ({
   delivered,
   copy,
   resendInSeconds,
+  resending,
   onSubmit,
   onRequestCode,
   onErrorClose,
@@ -183,12 +191,16 @@ const VerificationForm = ({
   delivered: boolean;
   copy: Messages;
   resendInSeconds?: number;
-  onSubmit: (event?: FormEvent<HTMLFormElement>) => void;
+  resending?: boolean;
+  onSubmit: (event?: SubmitEvent<HTMLFormElement>) => void;
   onRequestCode: () => Promise<void>;
   onErrorClose: () => void;
 }) => {
   const disabled =
-    state === "checking" || state === "valid" || state === "locked";
+    resending ||
+    state === "checking" ||
+    state === "valid" ||
+    state === "locked";
   const enterOtp = delivered && state === "idle";
   const showStatus = state !== "idle" || enterOtp;
   const showResend =
@@ -217,6 +229,14 @@ const VerificationForm = ({
           aria-describedby={error ? "verification-error" : undefined}
           maxLength={6}
           pattern={REGEXP_ONLY_DIGITS}
+          onPaste={(event) => {
+            const code = event.clipboardData.getData("text").trim();
+            if (!/^\d{6}$/.test(code)) {
+              return;
+            }
+            field.onChange(code);
+            onSubmit();
+          }}
           render={({ slots }) => (
             <>
               {slots.map((slot, index) => (
@@ -282,7 +302,10 @@ const VerificationForm = ({
             className={css["resend-button"]}
             type="button"
             data-testid="verification-new-code"
-            disabled={resendInSeconds !== undefined && resendInSeconds > 0}
+            disabled={
+              resending ||
+              (resendInSeconds !== undefined && resendInSeconds > 0)
+            }
             onClick={() => void onRequestCode()}
           >
             <Refresh className={css["status-icon"]} aria-hidden="true" />
@@ -311,8 +334,9 @@ export type EmailCollectorViewProps = {
   verificationState: ClientVerificationState;
   copy: Messages;
   resendInSeconds?: number;
-  onSubmit: FormEventHandler<HTMLFormElement>;
-  onVerify: (event?: FormEvent<HTMLFormElement>) => void;
+  resending?: boolean;
+  onSubmit: SubmitEventHandler<HTMLFormElement>;
+  onVerify: (event?: SubmitEvent<HTMLFormElement>) => void;
   onRequestCode: () => Promise<void>;
   onEmailErrorClose: () => void;
   onVerificationErrorClose: () => void;
@@ -329,6 +353,7 @@ export const EmailCollectorView = ({
   verificationState,
   copy,
   resendInSeconds,
+  resending,
   onSubmit,
   onVerify,
   onRequestCode,
@@ -353,20 +378,31 @@ export const EmailCollectorView = ({
         onErrorClose={onEmailErrorClose}
         disabled={disabled}
       />
-      {(state === "sent" || state === "delivered") && (
-        <VerificationForm
-          state={verificationState}
-          address={address}
-          field={codeField}
-          error={verificationError}
-          delivered={state === "delivered"}
-          copy={copy}
-          resendInSeconds={resendInSeconds}
-          onSubmit={onVerify}
-          onRequestCode={onRequestCode}
-          onErrorClose={onVerificationErrorClose}
-        />
-      )}
+      {(state === "sent" || state === "delivered") &&
+        (verificationState === "valid" ? (
+          <div
+            className={`${css["error-box"]} ${css["verified-box"]}`}
+            role="status"
+            data-testid="verification-verified"
+          >
+            <Check className={css["error-icon"]} aria-hidden="true" />
+            <span>email address verified</span>
+          </div>
+        ) : (
+          <VerificationForm
+            state={verificationState}
+            address={address}
+            field={codeField}
+            error={verificationError}
+            delivered={state === "delivered"}
+            copy={copy}
+            resendInSeconds={resendInSeconds}
+            resending={resending}
+            onSubmit={onVerify}
+            onRequestCode={onRequestCode}
+            onErrorClose={onVerificationErrorClose}
+          />
+        ))}
     </div>
   );
 };

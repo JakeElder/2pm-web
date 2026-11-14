@@ -3,10 +3,10 @@
   "sent": "sent",
   "delivered": "delivered",
   "verified": "verified",
-  "invalidEmail": "Enter a valid email address.",
-  "invalidCode": "enter the 6-digit otp.",
-  "sendFailed": "your code could not be sent. try again.",
-  "deliveryFailed": "your code could not be delivered. request a new code.",
-  "verificationFailed": "your code could not be verified. try again.",
+  "invalidEmail": "Enter a valid email address",
+  "invalidCode": "enter the 6-digit otp",
+  "sendFailed": "your verification email could not be sent. please try again",
+  "deliveryFailed": "your verification email could not be sent. please try again",
+  "verificationFailed": "your otp could not be verified. please try again",
   "serverOverloaded": "server overloaded. please try again"
 }

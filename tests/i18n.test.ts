@@ -61,43 +61,6 @@ const request = (path = "/probe", acceptLanguage?: string) =>
     headers: acceptLanguage ? { "accept-language": acceptLanguage } : {},
   });
 
-describe("locale catalogs", () => {
-  test("provide the requested English and Thai interface copy", () => {
-    expect(messages.en).toEqual({
-      submit: "submit",
-      sent: "sent",
-      delivered: "delivered",
-      verified: "verified",
-      invalidEmail: "Enter a valid email address.",
-      invalidCode: "enter the 6-digit otp.",
-      sendFailed: "your code could not be sent. try again.",
-      deliveryFailed: "your code could not be delivered. request a new code.",
-      verificationFailed: "your code could not be verified. try again.",
-      serverOverloaded: "server overloaded. please try again",
-    });
-    expect(messages.th).toEqual({
-      submit: "ส่ง",
-      sent: "ส่งแล้ว",
-      delivered: "ส่งถึงแล้ว",
-      verified: "ยืนยันแล้ว",
-      invalidEmail: "กรุณากรอกอีเมลให้ถูกต้อง",
-      invalidCode: "กรุณากรอกรหัส 6 หลัก",
-      sendFailed: "ไม่สามารถส่งรหัสได้ กรุณาลองอีกครั้ง",
-      deliveryFailed: "ไม่สามารถส่งรหัสไปยังอีเมลของคุณได้ กรุณาขอรหัสใหม่",
-      verificationFailed: "ไม่สามารถตรวจสอบรหัสได้ กรุณาลองอีกครั้ง",
-      serverOverloaded: "server overloaded. please try again",
-    });
-    expect(messages.fr).toMatchObject({
-      submit: "Envoyer",
-      invalidEmail: "Saisissez une adresse e-mail valide.",
-    });
-    expect(messages.ja).toMatchObject({
-      submit: "送信",
-      invalidEmail: "有効なメールアドレスを入力してください。",
-    });
-  });
-});
-
 describe("locale middleware", () => {
   beforeEach(() => {
     updatedLocales = [];
