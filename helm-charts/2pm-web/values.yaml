@@ -6,6 +6,7 @@ imagePullSecrets:
   - name: gitea-registry
 
 secretEnv:
+  - CAP_SECRET
   - EMAIL_EVENTS_BEARER_AUTH_TOKEN
   - INFRA_KV_DSN
   - MAIL_PRODUCER_BEARER_AUTH_TOKEN
@@ -17,6 +18,10 @@ secretEnv:
   - APP_VALKEY_DSN
 
 env:
+  - name: CAP_API_ENDPOINT
+    value: "https://cap.2pm.io/98c9e93792/"
+  - name: CAP_SITEVERIFY_URL
+    value: "http://cap-standalone-svc.cap.svc.cluster.local:3000/98c9e93792/siteverify"
   - name: APP_POOL_MAX
     value: "20"
   - name: EMAIL_EVENTS_RECONCILE_INTERVAL_MS

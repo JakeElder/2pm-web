@@ -37,6 +37,23 @@ type GlobalErrorBoundaryState = {
   failed: boolean;
 };
 
+const DevError = ({ error }: { error: unknown }) => {
+  return (
+    <ErrorPage.Root>
+      <ErrorPage.Logo>
+        <Logo />
+      </ErrorPage.Logo>
+      <ErrorPage.Body>
+        <ErrorPage.Stack>
+          {error instanceof Error
+            ? (error.stack ?? error.message)
+            : String(error)}
+        </ErrorPage.Stack>
+      </ErrorPage.Body>
+    </ErrorPage.Root>
+  );
+};
+
 export class GlobalErrorBoundary extends Component<
   GlobalErrorBoundaryProps,
   GlobalErrorBoundaryState
@@ -53,6 +70,9 @@ export class GlobalErrorBoundary extends Component<
 
   render() {
     if (this.state.failed) {
+      if (process.env.NODE_ENV === "development") {
+        return <DevError error={this.state.error} />;
+      }
       const code =
         this.state.error instanceof AppError
           ? this.state.error.code

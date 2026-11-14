@@ -45,3 +45,11 @@ type SubHeadingProps = {
 export const SubHeading = ({ children }: SubHeadingProps) => {
   return <p className={css["sub-heading"]}>{children}</p>;
 };
+
+type StackProps = {
+  children: React.ReactNode;
+};
+
+export const Stack = ({ children }: StackProps) => {
+  return <pre className={css["stack"]}>{children}</pre>;
+};

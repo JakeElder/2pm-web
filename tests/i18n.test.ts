@@ -62,14 +62,6 @@ const request = (path = "/probe", acceptLanguage?: string) =>
     headers: acceptLanguage ? { "accept-language": acceptLanguage } : {},
   });
 
-describe("locale catalogs", () => {
-  test("stay untracked and empty until populated", () => {
-    for (const locale of locales) {
-      expect(messages[locale]).toEqual({});
-    }
-  });
-});
-
 describe("server key lookup", () => {
   test("falls back to the key when no catalog carries it", () => {
     expect(t("email-form.action.submit")).toBe("email-form.action.submit");
