@@ -7,9 +7,15 @@ export const ErrorCode = {
   ROOTS_FETCH_FAILED: "ROOTS_FETCH_FAILED",
   CLAIM_VERIFICATION_FAILED: "CLAIM_VERIFICATION_FAILED",
   CLAIM_SIGNING_FAILED: "CLAIM_SIGNING_FAILED",
+  SERVER_OVERLOADED: "SERVER_OVERLOADED",
+  RATE_LIMITED: "RATE_LIMITED",
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+export const isErrorCode = (value: unknown): value is ErrorCode =>
+  typeof value === "string" &&
+  Object.values(ErrorCode).includes(value as ErrorCode);
 
 /** Translate a pg failure without carrying SQL or parameter values forward. */
 export const databaseError = (operation: string, err: unknown): AppError =>
@@ -82,6 +88,18 @@ export const ERRORS = {
     status: 500,
     clientMessage: "claim failed",
     context: {} as ClaimErrorContext,
+  },
+  [ErrorCode.SERVER_OVERLOADED]: {
+    event: "server.request.failed",
+    status: 503,
+    clientMessage: "server overloaded",
+    context: {},
+  },
+  [ErrorCode.RATE_LIMITED]: {
+    event: "server.request.failed",
+    status: 429,
+    clientMessage: "rate limited",
+    context: {},
   },
 } as const satisfies Record<ErrorCode, ErrorDefinition>;
 

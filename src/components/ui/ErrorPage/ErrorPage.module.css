@@ -1,0 +1,67 @@
+.root {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--base);
+}
+
+.root::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: radial-gradient(
+    circle,
+    var(--mantle) 1.5px,
+    transparent 1.5px
+  );
+  background-size: 6px 6px;
+  opacity: 0.4;
+  content: "";
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px;
+}
+
+.heading svg {
+  margin-right: -8px;
+}
+
+.sub-heading {
+  font-size: 10px;
+}
+
+.logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+  color: var(--subtext0);
+}
+
+.logo > svg {
+  display: block;
+  width: 96px;
+  height: auto;
+}
+
+.body {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 24px;
+  text-align: center;
+}
+
+.body svg {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}

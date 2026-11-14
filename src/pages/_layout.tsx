@@ -3,13 +3,13 @@ import "../globals.css";
 import type { ReactNode } from "react";
 
 import { DotCanvas } from "../components/client/DotCanvas";
-import ThemeProvider from "../components/ui/ThemeProvider";
+import { GlobalErrorBoundary } from "../components/client/GlobalErrorBoundary";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <ThemeProvider>
+    <GlobalErrorBoundary>
       <DotCanvas />
       {children}
-    </ThemeProvider>
+    </GlobalErrorBoundary>
   );
 }
