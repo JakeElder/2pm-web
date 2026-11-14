@@ -15,7 +15,7 @@ import type { Locale } from "../i18n/messages";
 
 export const appState = pgTable("app_state", {
   id: text("id").primaryKey(),
-  value: bigint("value", { mode: "number" }).notNull().default(0),
+  value: integer("value"),
 });
 
 export const sessions = pgTable("sessions", {

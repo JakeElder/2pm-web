@@ -82,6 +82,11 @@ export const EVENTS = {
     message: "counter flush failed",
     payload: {} as { err: string; batch: number },
   },
+  "hearts.valkey.fallback": {
+    level: "warn",
+    message: "hearts total served from the db mirror",
+    payload: {} as { operation: string; err: string },
+  },
   "database.listener.failed": {
     level: "error",
     message: "database listener failed",
