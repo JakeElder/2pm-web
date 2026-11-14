@@ -1,0 +1,49 @@
+.error-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.error-box {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 16px 0 10px;
+  background: color-mix(in srgb, var(--red) 8%, var(--base));
+  border: 1px solid var(--red);
+  border-radius: 4px;
+  color: var(--red);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.error-icon {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+}
+
+.error-close {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--red);
+  cursor: pointer;
+}
+
+.error-close:hover {
+  color: var(--maroon);
+}
+
+.error-close-icon {
+  width: 12px;
+  height: 12px;
+}

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { playbackErrorMessage } from "../../../lib/playback-error";
 import { DotCanvas } from "../../client/DotCanvas";
 import { StreamChannelProvider } from "../../client/StreamChannel";
 import { MakeItLoud } from "./MakeItLoud";
@@ -41,6 +42,12 @@ const meta: Meta<typeof MakeItLoud> = {
 type Story = StoryObj<typeof MakeItLoud>;
 
 export const Default: Story = {};
+
+export const PlaybackError: Story = {
+  args: {
+    initialPlaybackError: playbackErrorMessage(),
+  },
+};
 
 export const InContext: Story = {
   render: () => <InContextScene />,

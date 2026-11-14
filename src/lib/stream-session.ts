@@ -12,8 +12,11 @@ import {
 const BUFFER_SECONDS = 45;
 /** Upper bound on emitted level frames per second. */
 const FRAME_INTERVAL_MS = 1000 / 30;
-/** Delay before reopening the MP3 fetch after a failure. */
-const FETCH_RETRY_MS = 1000;
+/** Delay before reopening the passive MP3 fetch after a failure. */
+const FETCH_RETRY_MS = 30_000;
+/** Audible playback is user-initiated, so fail after three quick attempts. */
+const PLAY_ATTEMPTS = 3;
+const PLAY_RETRY_MS = 1000;
 /** Interval between element health checks. */
 const STALL_CHECK_MS = 2000;
 /** Frozen element position tolerated before the element is recreated. */
@@ -477,7 +480,20 @@ export const connectStream = ({
     state.starting = true;
     emitState();
     try {
-      await beginElement();
+      for (let attempt = 1; attempt <= PLAY_ATTEMPTS; attempt++) {
+        try {
+          await beginElement();
+          return;
+        } catch (error) {
+          if (disposed) {
+            return;
+          }
+          if (attempt === PLAY_ATTEMPTS) {
+            throw error;
+          }
+          await delay(PLAY_RETRY_MS);
+        }
+      }
     } finally {
       state.starting = false;
       emitState();
