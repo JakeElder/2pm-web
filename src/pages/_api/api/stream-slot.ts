@@ -1,5 +1,5 @@
-import { selectStreamHost, streamFleetReady } from "../../../lib/stream-fleet";
 import { withServerBoundary } from "../../../lib/failure";
+import { selectStreamHost, streamFleetReady } from "../../../lib/stream-fleet";
 
 export const GET = (req: Request) =>
   withServerBoundary("GET /api/stream-slot", req, async () => {
