@@ -56,6 +56,18 @@ type FleetClient = {
 };
 
 const createFleetClient = (): FleetClient => {
+  // Dev without infra-kv: no hydration, selection always falls through to
+  // the STREAM_URL seed and the slot endpoint reports no capacity.
+  if (config.INFRA_KV_DSN === "") {
+    const empty: FleetClient = {
+      get: () => [],
+      hydrate: async () => undefined,
+      ready: async () => undefined,
+      onChange: () => () => undefined,
+      close: () => undefined,
+    };
+    return empty;
+  }
   const reader = new Valkey(config.INFRA_KV_DSN, {
     lazyConnect: true,
     connectTimeout: 1_000,
