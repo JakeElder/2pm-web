@@ -45,7 +45,6 @@ COPY --from=build /src/dist ./dist
 COPY src/instrument.ts ./src/instrument.ts
 COPY src/profile-inspector.ts ./src/profile-inspector.ts
 COPY src/lib/config.ts ./src/lib/config.ts
-COPY src/lib/kv.ts ./src/lib/kv.ts
 COPY src/lib/env.ts ./src/lib/env.ts
 COPY src/lib/runtime-config.ts ./src/lib/runtime-config.ts
 COPY src/lib/runtime-config-changes.ts ./src/lib/runtime-config-changes.ts
