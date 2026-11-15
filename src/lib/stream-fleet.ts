@@ -9,34 +9,59 @@ const FLEET_KEY = `${PREFIX}:${NAMESPACE}:fleet`;
 const channel = `${PREFIX}:${NAMESPACE}:changes`;
 const nodeKey = (id: string) => `${PREFIX}:${NAMESPACE}:connections:${id}`;
 
-export type FleetNode = { id: string; host: string; connections: number };
+export type FleetNode = {
+  id: string;
+  host: string;
+  connections: number;
+  limit: number;
+};
 
-type FleetSpec = { per_node: number; nodes: Record<string, string> };
+type FleetSpec = { nodes: Record<string, string> };
 
 const parseSpec = (raw: string | null): FleetSpec | undefined => {
   if (!raw) {
     return undefined;
   }
   try {
-    const value = JSON.parse(raw) as {
-      per_node?: unknown;
-      nodes?: unknown;
-    };
+    const value = JSON.parse(raw) as { nodes?: unknown };
     const nodes =
       typeof value.nodes === "string"
         ? (JSON.parse(value.nodes) as Record<string, string>)
         : (value.nodes as Record<string, string>);
-    if (
-      typeof value.per_node !== "number" ||
-      typeof nodes !== "object" ||
-      nodes === null
-    ) {
+    if (typeof nodes !== "object" || nodes === null) {
       return undefined;
     }
-    return { per_node: value.per_node, nodes };
+    return { nodes };
   } catch {
     return undefined;
   }
+};
+
+const parseHeartbeat = (
+  raw: string,
+): { connections: number; limit: number } | undefined => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = undefined;
+  }
+  if (
+    typeof parsed === "object" &&
+    parsed !== null &&
+    typeof (parsed as { connections?: unknown }).connections === "number"
+  ) {
+    const value = parsed as { connections: number; limit?: unknown };
+    return {
+      connections: value.connections,
+      limit: typeof value.limit === "number" ? value.limit : 0,
+    };
+  }
+  const legacy = Number(raw);
+  if (Number.isFinite(legacy) && raw.trim() !== "") {
+    return { connections: legacy, limit: 0 };
+  }
+  return undefined;
 };
 
 type FleetClient = {
@@ -92,15 +117,20 @@ const createFleetClient = (): FleetClient => {
       const counts = await reader.mget(...ids.map(nodeKey));
       nodes = ids.flatMap((id, index) => {
         const raw = counts[index];
-        return raw === null
-          ? []
-          : [
+        if (raw === null) {
+          return [];
+        }
+        const heartbeat = parseHeartbeat(raw);
+        return heartbeat
+          ? [
               {
                 id,
                 host: spec.nodes[id],
-                connections: Number(raw) || 0,
+                connections: heartbeat.connections,
+                limit: heartbeat.limit,
               },
-            ];
+            ]
+          : [];
       });
       for (const listener of changeListeners) {
         listener();
@@ -154,8 +184,13 @@ export const hydrateStreamFleet = (): Promise<void> => fleet().hydrate();
 export const onStreamFleetChange = (listener: () => void): (() => void) =>
   fleet().onChange(listener);
 
+const loadRatio = (node: FleetNode) =>
+  node.limit > 0 ? node.connections / node.limit : node.connections;
+
 export const healthyStreamNodes = (): FleetNode[] =>
-  [...fleet().get()].sort((a, b) => a.connections - b.connections);
+  [...fleet().get()]
+    .filter((node) => node.limit <= 0 || node.connections < node.limit)
+    .sort((a, b) => loadRatio(a) - loadRatio(b));
 
 const toOrigin = (host: string) =>
   host.startsWith("http") ? host : `https://${host}`;
