@@ -6,6 +6,7 @@ import { Logger } from "./log";
 
 const kvKeys = {
   connections: { schema: Type.Integer() },
+  "connections:stream-relay-1": { schema: Type.Integer() },
 };
 
 export type KvKey = keyof typeof kvKeys;
