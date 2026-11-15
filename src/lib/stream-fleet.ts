@@ -157,5 +157,10 @@ export const onStreamFleetChange = (listener: () => void): (() => void) =>
 export const healthyStreamNodes = (): FleetNode[] =>
   [...fleet().get()].sort((a, b) => a.connections - b.connections);
 
-export const selectStreamHost = (): string | undefined =>
-  healthyStreamNodes()[0]?.host;
+const toOrigin = (host: string) =>
+  host.startsWith("http") ? host : `https://${host}`;
+
+export const selectStreamHost = (): string | undefined => {
+  const node = healthyStreamNodes()[0];
+  return node ? toOrigin(node.host) : undefined;
+};
