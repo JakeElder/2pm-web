@@ -1,7 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { createContext, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import { DotEq } from "./DotEq";
 
@@ -9,6 +15,7 @@ export type StreamChannel = "jungle" | "classical";
 
 type StreamChannelValue = {
   baseUrl: string;
+  setBaseUrl: (url: string) => void;
   channel: StreamChannel;
   streamUrl: string;
   selectChannel: (channel: StreamChannel) => void;
@@ -29,14 +36,17 @@ export const StreamChannelProvider = ({
   children: ReactNode;
 }) => {
   const [channel, selectChannel] = useState<StreamChannel>("jungle");
+  const [base, setBaseUrl] = useState(baseUrl);
+  useEffect(() => setBaseUrl(baseUrl), [baseUrl]);
   const value = useMemo(
     () => ({
-      baseUrl,
+      baseUrl: base,
+      setBaseUrl,
       channel,
-      streamUrl: channelStreamUrl(baseUrl, channel),
+      streamUrl: channelStreamUrl(base, channel),
       selectChannel,
     }),
-    [baseUrl, channel],
+    [base, channel],
   );
 
   return (

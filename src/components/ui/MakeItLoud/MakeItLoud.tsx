@@ -4,8 +4,7 @@ import { Close, InfoBox, Loading, Pause, Play } from "pixelarticons/react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 
-import { playbackErrorMessage } from "../../../lib/playback-error";
-import { sharedStreamSession } from "../../../lib/stream-session";
+import { playbackErrorMessage } from "../../../lib/playback-error";import { sharedStreamSession } from "../../../lib/stream-session";
 import { useKv } from "../../../lib/use-kv";
 import { DotEq } from "../../client/DotEq";
 import { channelStreamUrl, useStreamChannel } from "../../client/StreamChannel";
@@ -23,12 +22,37 @@ export const MakeItLoud = ({
   initialPlaybackError?: string;
 }) => {
   const connections = useKv("/api/stream-connections", initialValue);
-  const { baseUrl, channel, streamUrl, selectChannel } = useStreamChannel();
+  const { baseUrl, setBaseUrl, channel, streamUrl, selectChannel } =
+    useStreamChannel();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
   const [volume, setVolume] = useState(0);
   const [playbackError, setPlaybackError] = useState(initialPlaybackError);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/stream-slot")
+      .then(async (response) => {
+        if (cancelled) {
+          return;
+        }
+        if (response.status === 503) {
+          setPlaybackError(playbackErrorMessage());
+          return;
+        }
+        const slot = (await response.json()) as { url?: string };
+        if (slot.url && !cancelled) {
+          setBaseUrl(slot.url);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // The slot re-ask on failure is the fetch loop's own 30s retry; this
+    // effect only claims the initial admission.
+  }, [setBaseUrl]);
 
   useEffect(() => {
     const session = sharedStreamSession(streamUrl);
