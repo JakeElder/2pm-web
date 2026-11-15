@@ -21,18 +21,20 @@ import { Logo } from "../components/ui/Logo";
 import { MakeItLoud } from "../components/ui/MakeItLoud";
 import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
 import { config } from "../lib/config";
+import { selectStreamHost } from "../lib/stream-fleet";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
 import { kvSnapshot } from "../lib/kv";
 
 export const getConfig = () => ({ render: "dynamic" as const });
 
-export default function HomePage() {
+export default async function HomePage() {
   const locale = getLocale();
+  const streamSeed = selectStreamHost() ?? config.STREAM_URL;
 
   return (
     <I18nProvider locale={locale} resources={messages}>
-    <StreamChannelProvider baseUrl={config.STREAM_URL}>
+    <StreamChannelProvider baseUrl={streamSeed}>
         <Layout>
           <Header>
             <Logo
