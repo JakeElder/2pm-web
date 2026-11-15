@@ -1,6 +1,6 @@
 import { withServerBoundary } from "../../../lib/failure";
 import {
-  healthyStreamNodes,
+  liveStreamNodes,
   onStreamFleetChange,
   streamFleetReady,
 } from "../../../lib/stream-fleet";
@@ -16,23 +16,38 @@ export const GET = (req: Request) =>
           if (closed) {
             return;
           }
-          const sum = healthyStreamNodes().reduce(
-            (total, node) => total + node.connections,
+          const sum = liveStreamNodes().reduce(
+            (total, node) => total + node.audience,
             0,
           );
-          controller.enqueue(encoder.encode(`data: ${sum}\n\n`));
+          controller.enqueue(
+            encoder.encode(`data: ${JSON.stringify({ value: sum })}\n\n`),
+          );
         };
-        await streamFleetReady();
-        emit();
-        unsubscribe = onStreamFleetChange(emit);
-        req.signal.addEventListener("abort", () => {
+        const onAbort = () => cleanup();
+        const cleanup = () => {
+          if (closed) {
+            return;
+          }
           closed = true;
+          req.signal.removeEventListener("abort", onAbort);
           unsubscribe?.();
           try {
             controller.close();
-          } catch {
-          }
-        });
+          } catch {}
+        };
+        req.signal.addEventListener("abort", onAbort, { once: true });
+        if (req.signal.aborted) {
+          cleanup();
+          return;
+        }
+        await streamFleetReady();
+        if (closed || req.signal.aborted) {
+          cleanup();
+          return;
+        }
+        unsubscribe = onStreamFleetChange(emit);
+        emit();
       },
       cancel() {
         closed = true;

@@ -7,16 +7,19 @@ const PREFIX = "infra-kv";
 const NAMESPACE = "stream-relay";
 const FLEET_KEY = `${PREFIX}:${NAMESPACE}:fleet`;
 const channel = `${PREFIX}:${NAMESPACE}:changes`;
+const RECONCILE_INTERVAL_MS = 5_000;
 const nodeKey = (id: string) => `${PREFIX}:${NAMESPACE}:connections:${id}`;
 
 export type FleetNode = {
   id: string;
   host: string;
   connections: number;
+  audience: number;
   limit: number;
 };
 
 type FleetSpec = { nodes: Record<string, string> };
+type Heartbeat = Pick<FleetNode, "connections" | "audience" | "limit">;
 
 const parseSpec = (raw: string | null): FleetSpec | undefined => {
   if (!raw) {
@@ -25,43 +28,46 @@ const parseSpec = (raw: string | null): FleetSpec | undefined => {
   try {
     const value = JSON.parse(raw) as { nodes?: unknown };
     const nodes =
-      typeof value.nodes === "string"
-        ? (JSON.parse(value.nodes) as Record<string, string>)
-        : (value.nodes as Record<string, string>);
-    if (typeof nodes !== "object" || nodes === null) {
+      typeof value.nodes === "string" ? JSON.parse(value.nodes) : value.nodes;
+    if (typeof nodes !== "object" || nodes === null || Array.isArray(nodes)) {
       return undefined;
     }
-    return { nodes };
+    if (Object.values(nodes).some((host) => typeof host !== "string")) {
+      return undefined;
+    }
+    return { nodes: nodes as Record<string, string> };
   } catch {
     return undefined;
   }
 };
 
-const parseHeartbeat = (
-  raw: string,
-): { connections: number; limit: number } | undefined => {
-  let parsed: unknown;
+const validCount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+const parseHeartbeat = (raw: string): Heartbeat | undefined => {
   try {
-    parsed = JSON.parse(raw);
-  } catch {
-    parsed = undefined;
-  }
-  if (
-    typeof parsed === "object" &&
-    parsed !== null &&
-    typeof (parsed as { connections?: unknown }).connections === "number"
-  ) {
-    const value = parsed as { connections: number; limit?: unknown };
+    const value = JSON.parse(raw) as {
+      connections?: unknown;
+      audience?: unknown;
+      limit?: unknown;
+    };
+    if (
+      !validCount(value.connections) ||
+      !validCount(value.audience) ||
+      value.audience > value.connections ||
+      !validCount(value.limit) ||
+      value.limit === 0
+    ) {
+      return undefined;
+    }
     return {
       connections: value.connections,
-      limit: typeof value.limit === "number" ? value.limit : 0,
+      audience: value.audience,
+      limit: value.limit,
     };
+  } catch {
+    return undefined;
   }
-  const legacy = Number(raw);
-  if (Number.isFinite(legacy) && raw.trim() !== "") {
-    return { connections: legacy, limit: 0 };
-  }
-  return undefined;
 };
 
 type FleetClient = {
@@ -74,14 +80,13 @@ type FleetClient = {
 
 const createFleetClient = (): FleetClient => {
   if (config.INFRA_KV_DSN === "") {
-    const empty: FleetClient = {
+    return {
       get: () => [],
       hydrate: async () => undefined,
       ready: async () => undefined,
       onChange: () => () => undefined,
       close: () => undefined,
     };
-    return empty;
   }
   const reader = new Valkey(config.INFRA_KV_DSN, {
     lazyConnect: true,
@@ -96,6 +101,9 @@ const createFleetClient = (): FleetClient => {
   const subscriber = reader.duplicate();
   let nodes: FleetNode[] = [];
   let hydrating = false;
+  let hydrateAgain = false;
+  let started = false;
+  let reconcileTimer: ReturnType<typeof setInterval> | undefined;
   const changeListeners = new Set<() => void>();
   let firstHydrate!: () => void;
   const ready = new Promise<void>((resolve) => {
@@ -104,55 +112,62 @@ const createFleetClient = (): FleetClient => {
 
   const hydrate = async (): Promise<void> => {
     if (hydrating) {
+      hydrateAgain = true;
       return;
     }
     hydrating = true;
     try {
-      const spec = parseSpec(await reader.get(FLEET_KEY));
-      if (!spec) {
-        nodes = [];
-        return;
-      }
-      const ids = Object.keys(spec.nodes);
-      const counts = await reader.mget(...ids.map(nodeKey));
-      nodes = ids.flatMap((id, index) => {
-        const raw = counts[index];
-        if (raw === null) {
-          return [];
+      do {
+        hydrateAgain = false;
+        try {
+          const spec = parseSpec(await reader.get(FLEET_KEY));
+          if (!spec) {
+            nodes = [];
+          } else {
+            const ids = Object.keys(spec.nodes);
+            const counts =
+              ids.length === 0 ? [] : await reader.mget(...ids.map(nodeKey));
+            nodes = ids.flatMap((id, index) => {
+              const raw = counts[index];
+              if (raw === null || raw === undefined) {
+                return [];
+              }
+              const heartbeat = parseHeartbeat(raw);
+              return heartbeat
+                ? [{ id, host: spec.nodes[id], ...heartbeat }]
+                : [];
+            });
+          }
+        } catch {
+          nodes = [];
         }
-        const heartbeat = parseHeartbeat(raw);
-        return heartbeat
-          ? [
-              {
-                id,
-                host: spec.nodes[id],
-                connections: heartbeat.connections,
-                limit: heartbeat.limit,
-              },
-            ]
-          : [];
-      });
-      for (const listener of changeListeners) {
-        listener();
-      }
-    } catch {
-      nodes = [];
+        for (const listener of changeListeners) {
+          listener();
+        }
+      } while (hydrateAgain);
     } finally {
       hydrating = false;
     }
   };
 
+  const reconcile = () => (started ? hydrate() : undefined);
+
   void (async () => {
-    await reader.connect().catch(() => undefined);
-    await subscriber.connect().catch(() => undefined);
-    await hydrate();
-    firstHydrate();
+    reader.on("ready", reconcile);
+    subscriber.on("ready", reconcile);
     subscriber.on("message", (received, _payload) => {
       if (received === channel) {
         void hydrate();
       }
     });
+    await reader.connect().catch(() => undefined);
+    await subscriber.connect().catch(() => undefined);
     await subscriber.subscribe(channel).catch(() => undefined);
+    started = true;
+    await hydrate();
+    firstHydrate();
+    reconcileTimer = setInterval(() => hydrate(), RECONCILE_INTERVAL_MS);
+    reconcileTimer.unref();
   })();
 
   return {
@@ -164,6 +179,10 @@ const createFleetClient = (): FleetClient => {
       return () => changeListeners.delete(listener);
     },
     close: () => {
+      started = false;
+      if (reconcileTimer) {
+        clearInterval(reconcileTimer);
+      }
       void reader.quit().catch(() => undefined);
       void subscriber.quit().catch(() => undefined);
     },
@@ -184,18 +203,28 @@ export const hydrateStreamFleet = (): Promise<void> => fleet().hydrate();
 export const onStreamFleetChange = (listener: () => void): (() => void) =>
   fleet().onChange(listener);
 
-const loadRatio = (node: FleetNode) =>
-  node.limit > 0 ? node.connections / node.limit : node.connections;
+export const liveStreamNodes = (): FleetNode[] => [...fleet().get()];
+
+const loadRatio = (node: FleetNode) => node.connections / node.limit;
 
 export const healthyStreamNodes = (): FleetNode[] =>
-  [...fleet().get()]
-    .filter((node) => node.limit <= 0 || node.connections < node.limit)
+  liveStreamNodes()
+    .filter((node) => node.connections < node.limit)
     .sort((a, b) => loadRatio(a) - loadRatio(b));
 
-const toOrigin = (host: string) =>
-  host.startsWith("http") ? host : `https://${host}`;
+const allowedHostname = /^s\d+\.stream\.stage\.2pm\.io$/;
+
+const toOrigin = (host: string): string | undefined => {
+  const hostname = host.startsWith("https://") ? host.slice(8) : host;
+  return allowedHostname.test(hostname) ? `https://${hostname}` : undefined;
+};
 
 export const selectStreamHost = (): string | undefined => {
-  const node = healthyStreamNodes()[0];
-  return node ? toOrigin(node.host) : undefined;
+  for (const node of healthyStreamNodes()) {
+    const origin = toOrigin(node.host);
+    if (origin) {
+      return origin;
+    }
+  }
+  return undefined;
 };

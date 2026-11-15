@@ -21,10 +21,9 @@ import { Logo } from "../components/ui/Logo";
 import { MakeItLoud } from "../components/ui/MakeItLoud";
 import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
 import { config } from "../lib/config";
-import { selectStreamHost } from "../lib/stream-fleet";
 import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
-import { kvSnapshot } from "../lib/kv";
+import { selectStreamHost } from "../lib/stream-fleet";
 
 export const getConfig = () => ({ render: "dynamic" as const });
 
@@ -72,7 +71,7 @@ export default async function HomePage() {
             <GetInvolved />
             <PrivacyPolicy />
           </Body>
-          <MakeItLoud initialValue={kvSnapshot("connections")} />
+          <MakeItLoud />
           <Footer>
             <Logo
               style={{
