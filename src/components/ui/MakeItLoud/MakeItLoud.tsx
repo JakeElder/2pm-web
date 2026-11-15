@@ -25,35 +25,12 @@ export const MakeItLoud = ({
 }) => {
   const { t } = useTranslation();
   const connections = useKv("/api/stream-connections", initialValue);
-  const { baseUrl, setBaseUrl, channel, streamUrl, selectChannel } =
-    useStreamChannel();
+  const { setBaseUrl, channel, streamUrl, selectChannel } = useStreamChannel();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [playing, setPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
   const [volume, setVolume] = useState(0);
   const [playbackError, setPlaybackError] = useState(initialPlaybackError);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/stream-slot")
-      .then(async (response) => {
-        if (cancelled) {
-          return;
-        }
-        if (response.status === 503) {
-          setPlaybackError(playbackErrorKey());
-          return;
-        }
-        const slot = (await response.json()) as { url?: string };
-        if (slot.url && !cancelled) {
-          setBaseUrl(slot.url);
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [setBaseUrl]);
 
   useEffect(() => {
     const session = sharedStreamSession(streamUrl);
@@ -197,7 +174,10 @@ export const MakeItLoud = ({
     };
   }, []);
 
+  const playRequestRef = useRef(0);
+
   const pausePlayback = () => {
+    playRequestRef.current += 1;
     const session = sharedStreamSession(streamUrl);
     session.pause();
     session.setVolume(0);
@@ -210,31 +190,52 @@ export const MakeItLoud = ({
     });
   };
 
-  const startPlayback = (url = streamUrl) => {
-    const session = sharedStreamSession(url);
-    if (url !== streamUrl || volume === 0) {
-      session.setVolume(volume || 1);
+  const startPlayback = async (nextChannel = channel) => {
+    const request = ++playRequestRef.current;
+    setPlaybackError(undefined);
+    try {
+      const response = await fetch("/api/stream-slot");
+      if (!response.ok) {
+        throw new Error("stream admission failed");
+      }
+      const slot = (await response.json()) as { url?: string };
+      if (!slot.url) {
+        throw new Error("stream admission returned no URL");
+      }
+      if (request !== playRequestRef.current) {
+        return;
+      }
+      setBaseUrl(slot.url);
+      const url = channelStreamUrl(slot.url, nextChannel);
+      const session = sharedStreamSession(url);
+      if (url !== streamUrl || volume === 0) {
+        session.setVolume(volume || 1);
+      }
+      monitorPlayback(session.play());
+    } catch {
+      if (request === playRequestRef.current) {
+        setPlaybackError(playbackErrorKey());
+      }
     }
-    monitorPlayback(session.play());
   };
 
   const selectStream = (next: "jungle" | "classical") => {
     selectChannel(next);
-    startPlayback(channelStreamUrl(baseUrl, next));
+    void startPlayback(next);
   };
 
   const togglePlayback = () => {
     if (playing) {
       pausePlayback();
     } else {
-      startPlayback();
+      void startPlayback();
     }
   };
 
   const applyVolume = (column: number) => {
     const session = sharedStreamSession(streamUrl);
     session.setVolume(column / COLUMN_COUNT);
-    monitorPlayback(session.play());
+    void startPlayback();
   };
 
   const level = Math.round(volume * COLUMN_COUNT);
