@@ -48,6 +48,16 @@ type FleetClient = {
 };
 
 const createFleetClient = (): FleetClient => {
+  if (config.INFRA_KV_DSN === "") {
+    const empty: FleetClient = {
+      get: () => [],
+      hydrate: async () => undefined,
+      ready: async () => undefined,
+      onChange: () => () => undefined,
+      close: () => undefined,
+    };
+    return empty;
+  }
   const reader = new Valkey(config.INFRA_KV_DSN, {
     lazyConnect: true,
     connectTimeout: 1_000,
