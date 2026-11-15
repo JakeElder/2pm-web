@@ -23,7 +23,7 @@ env:
   - name: CAP_SITEVERIFY_URL
     value: "http://cap-standalone-svc.cap.svc.cluster.local:3000/98c9e93792/siteverify"
   - name: COUNTER_POLL_INTERVAL
-    value: 200
+    value: "200"
   - name: APP_POOL_MAX
     value: "20"
   - name: EMAIL_EVENTS_RECONCILE_INTERVAL_MS
