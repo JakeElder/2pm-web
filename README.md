@@ -78,10 +78,11 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | `GET /claim`                   | SU-only verified and signed address claim                                              |
 | `GET /healthz`                 | Probe-only health response                                                             |
 
-`/loop` is a mesh-only MediaMTX browser check. It fetches `/api/video-slot`
-and embeds the returned node's muted, fullscreen loop player. It requires
-`INFRA_KV_DSN`, live video-relay heartbeats, and a browser that can route to
-the selected mesh address; it is not a public HTTPS playback surface.
+`VideoPage` is an unmounted server component for mesh-only MediaMTX browser
+checks; the app exposes no `/loop` route. When mounted, its client player
+fetches `/api/video-slot` and embeds the returned node's muted, fullscreen
+player. It requires `INFRA_KV_DSN`, live video-relay heartbeats, and a browser
+that can route to the selected mesh address.
 
 The webhook POST runs on a separate same-process listener with no public
 HTTPRoute. Its post-commit Valkey publication drives the public SSE stream.
