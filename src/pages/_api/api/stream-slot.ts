@@ -1,5 +1,5 @@
-import { selectStreamHost, streamFleetReady } from "../../../lib/stream-fleet";
 import { withServerBoundary } from "../../../lib/failure";
+import { selectStreamHost, streamFleetReady } from "../../../lib/stream-fleet";
 
 /**
  * Cap-gated stream admission: returns the least-loaded healthy relay's
