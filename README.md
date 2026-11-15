@@ -73,9 +73,15 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                              |
 | `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                                   |
 | `GET /api/stream-slot`         | Least-loaded live relay origin with admission headroom, or 503 when none               |
+| `GET /api/video-slot`          | Least-loaded mesh-only MediaMTX origin with session and bandwidth headroom             |
 | `GET /api/stream-connections`  | Public live fleet audience over SSE as `{"value":N}` frames                            |
 | `GET /claim`                   | SU-only verified and signed address claim                                              |
 | `GET /healthz`                 | Probe-only health response                                                             |
+
+`/loop` is a mesh-only MediaMTX browser check. It fetches `/api/video-slot`
+and embeds the returned node's muted, fullscreen loop player. It requires
+`INFRA_KV_DSN`, live video-relay heartbeats, and a browser that can route to
+the selected mesh address; it is not a public HTTPS playback surface.
 
 The webhook POST runs on a separate same-process listener with no public
 HTTPRoute. Its post-commit Valkey publication drives the public SSE stream.
