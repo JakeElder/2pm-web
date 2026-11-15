@@ -102,11 +102,12 @@ const createFleetClient = (): FleetClient => {
     await subscriber.connect().catch(() => undefined);
     await hydrate();
     firstHydrate();
-    await subscriber
-      .subscribe(channel, () => {
+    subscriber.on("message", (received, _payload) => {
+      if (received === channel) {
         void hydrate();
-      })
-      .catch(() => undefined);
+      }
+    });
+    await subscriber.subscribe(channel).catch(() => undefined);
   })();
 
   return {
