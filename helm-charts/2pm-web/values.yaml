@@ -125,9 +125,7 @@ deliveryRelay:
   acceptOrigin: "2pm-web"
   targetUrl: "http://x-2pm-web-svc:8081/api/email-events"
   clusterIP: "10.43.56.144"
-  # Real MailPace public key; restore when disabling the double:
-  # mailPacePublicKey: "C16FscrMqeUoMF6EElNSdAF8UnIFcVKHs7mM6aPR7W4="
-  mailPacePublicKey: "rr2dvL+kQ3yd9G+IGP/nxKNvW/D4IrfBXw/VyIIyqvM="
+  mailPacePublicKey: "C16FscrMqeUoMF6EElNSdAF8UnIFcVKHs7mM6aPR7W4="
   env:
     - name: TZ
       value: "Asia/Bangkok"
