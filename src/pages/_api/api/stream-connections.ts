@@ -1,14 +1,11 @@
 import { withServerBoundary } from "../../../lib/failure";
 import {
-  healthyStreamNodes,
+  liveStreamNodes,
   onStreamFleetChange,
   streamFleetReady,
 } from "../../../lib/stream-fleet";
 
-/**
- * SSE of the fleet-wide connected count: the sum over heartbeated relays,
- * re-emitted on every fleet map change.
- */
+/** SSE of the fleet-wide audience, summed across every live relay. */
 export const GET = (req: Request) =>
   withServerBoundary("GET /api/stream-connections", req, async () => {
     const encoder = new TextEncoder();
@@ -20,24 +17,38 @@ export const GET = (req: Request) =>
           if (closed) {
             return;
           }
-          const sum = healthyStreamNodes().reduce(
-            (total, node) => total + node.connections,
+          const sum = liveStreamNodes().reduce(
+            (total, node) => total + node.audience,
             0,
           );
-          controller.enqueue(encoder.encode(`data: ${sum}\n\n`));
+          controller.enqueue(
+            encoder.encode(`data: ${JSON.stringify({ value: sum })}\n\n`),
+          );
         };
-        await streamFleetReady();
-        emit();
-        unsubscribe = onStreamFleetChange(emit);
-        req.signal.addEventListener("abort", () => {
+        const onAbort = () => cleanup();
+        const cleanup = () => {
+          if (closed) {
+            return;
+          }
           closed = true;
+          req.signal.removeEventListener("abort", onAbort);
           unsubscribe?.();
           try {
             controller.close();
-          } catch {
-            // already closed
-          }
-        });
+          } catch {}
+        };
+        req.signal.addEventListener("abort", onAbort, { once: true });
+        if (req.signal.aborted) {
+          cleanup();
+          return;
+        }
+        await streamFleetReady();
+        if (closed || req.signal.aborted) {
+          cleanup();
+          return;
+        }
+        unsubscribe = onStreamFleetChange(emit);
+        emit();
       },
       cancel() {
         closed = true;

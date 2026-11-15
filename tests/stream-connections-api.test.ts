@@ -1,36 +1,35 @@
-import { createKvClient, createMemoryAdapter } from "@infra/kv";
 import { SpanKind } from "@opentelemetry/api";
-import { Type } from "@sinclair/typebox";
-import { afterAll, describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 import { makeLogger } from "./mocks/log";
 import { memory } from "./tracing";
 
-const kvKeys = { connections: { schema: Type.Integer() } };
-const adapter = createMemoryAdapter();
-const client = createKvClient({ adapter, keys: kvKeys });
-await client.start();
+let nodes: Array<{ audience: number }> = [];
+let ready = Promise.resolve();
+const listeners = new Set<() => void>();
 
 const { Logger } = makeLogger();
-
 mock.module("../src/lib/log", () => ({ Logger }));
-mock.module("../src/lib/kv", () => ({
-  kv: client,
-  kvKeys,
-  kvEnabled: () => true,
-  kvReady: () => true,
-  kvSnapshot: () => client.get("connections"),
+mock.module("../src/lib/stream-fleet", () => ({
+  liveStreamNodes: () => nodes,
+  onStreamFleetChange: (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+  streamFleetReady: () => ready,
 }));
 
 const { GET } = await import("../src/pages/_api/api/stream-connections");
 
-afterAll(async () => {
-  await client.close();
+beforeEach(() => {
+  nodes = [];
+  ready = Promise.resolve();
+  listeners.clear();
 });
 
 describe("GET /api/stream-connections", () => {
-  test("streams the initial value and subsequent changes", async () => {
-    adapter.set("connections", "2");
+  test("streams the audience sum and subsequent changes", async () => {
+    nodes = [{ audience: 2 }, { audience: 3 }];
     const abort = new AbortController();
     const response = await GET(
       new Request("http://test/api/stream-connections", {
@@ -42,20 +41,25 @@ describe("GET /api/stream-connections", () => {
     const decoder = new TextDecoder();
 
     const initial = await reader.read();
-    expect(decoder.decode(initial.value)).toBe('data: {"value":2}\n\n');
+    expect(decoder.decode(initial.value)).toBe('data: {"value":5}\n\n');
 
-    adapter.set("connections", "3");
+    nodes = [{ audience: 4 }, { audience: 3 }];
+    for (const listener of listeners) {
+      listener();
+    }
     const increased = await reader.read();
-    expect(decoder.decode(increased.value)).toBe('data: {"value":3}\n\n');
+    expect(decoder.decode(increased.value)).toBe('data: {"value":7}\n\n');
 
-    adapter.set("connections", "1");
+    nodes = [{ audience: 1 }];
+    for (const listener of listeners) {
+      listener();
+    }
     const decreased = await reader.read();
     expect(decoder.decode(decreased.value)).toBe('data: {"value":1}\n\n');
 
     await reader.cancel();
     abort.abort();
-    const closed = await reader.read();
-    expect(closed.done).toBe(true);
+    expect(listeners.size).toBe(0);
 
     const span = memory
       .getFinishedSpans()
@@ -69,8 +73,11 @@ describe("GET /api/stream-connections", () => {
     });
   });
 
-  test("suppresses frames while the value is invalid or absent", async () => {
-    adapter.set("connections", '"not-an-integer"');
+  test("an abort during cold start never registers a fleet listener", async () => {
+    let resolveReady!: () => void;
+    ready = new Promise<void>((resolve) => {
+      resolveReady = resolve;
+    });
     const abort = new AbortController();
     const response = await GET(
       new Request("http://test/api/stream-connections", {
@@ -79,19 +86,10 @@ describe("GET /api/stream-connections", () => {
     );
     const reader = response.body!.getReader();
 
-    // The invalid value never replaced the last known good one.
-    const retained = await reader.read();
-    expect(new TextDecoder().decode(retained.value)).toBe(
-      'data: {"value":1}\n\n',
-    );
-
-    adapter.set("connections", "4");
-    const defined = await reader.read();
-    expect(new TextDecoder().decode(defined.value)).toBe(
-      'data: {"value":4}\n\n',
-    );
-
-    await reader.cancel();
     abort.abort();
+    resolveReady();
+    const closed = await reader.read();
+    expect(closed.done).toBe(true);
+    expect(listeners.size).toBe(0);
   });
 });

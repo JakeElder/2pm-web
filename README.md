@@ -72,7 +72,8 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale        |
 | `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                              |
 | `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                                   |
-| `GET /api/stream-connections`  | Public live stream connection count over SSE, 503 when unset                           |
+| `GET /api/stream-slot`         | Least-loaded live relay origin with admission headroom, or 503 when none               |
+| `GET /api/stream-connections`  | Public live fleet audience over SSE as `{"value":N}` frames                            |
 | `GET /claim`                   | SU-only verified and signed address claim                                              |
 | `GET /healthz`                 | Probe-only health response                                                             |
 
@@ -319,16 +320,16 @@ registered key and sends complete snapshots; its exemption from maintenance
 responses lets clients observe recovery. See `@infra/kv/runtime-config` for the
 storage, notification, and React contracts.
 
-Live state rides the same infra-kv instance outside the config registry,
-through the base `@infra/kv` client: `lib/kv` declares one typed keys
-registry per readable namespace (no defaults; absent is valid) and the
-package owns the dual reader/subscriber connections, validation, and
-resynchronization. The ACL user scopes which keys 2pm-web may read; new
-keys grow `lib/kv` and their own SSE route. Today that is
-`infra-kv:stream-relay:connections`, written by infra-stream-relay:
-`/api/stream-connections` streams `{"value":N}` frames via the shared
-`kv-sse-stream` helper, and the header `StreamConnectionsCount` renders the
-live count, hidden while the DSN is unset or the first read is outstanding.
+Stream fleet state rides the same infra-kv instance outside the config
+registry. `lib/stream-fleet` owns the direct reader/subscriber clients,
+five-second reconciliation, heartbeat validation, and origin allowlisting.
+The identity-only `infra-kv:stream-relay:fleet` map joins per-node
+`connections:<id>` heartbeats containing `connections`, `audience`, and
+`limit`. Missing or invalid heartbeats are ineligible; selection uses total
+connections against the positive limit, while `/api/stream-connections`
+sums audience across every live relay, including full relays. Browser-safe
+origins are HTTPS `sN.stream.stage.2pm.io` names only. `STREAM_URL` is the
+SSR fallback when no live slot is available.
 
 Invalid env renders a masked table and exits before the server starts.
 `bun run check-env` prints the same report on demand, and every boot logs
