@@ -82,4 +82,12 @@ describe("stream fleet", () => {
     await hydrateStreamFleet();
     expect(selectStreamHost()).toBe("https://s0.example");
   });
+
+  test("bare hostnames from the fleet seed become https origins", async () => {
+    state.fleet = fleetJson({ "relay-a": "s0.stream.stage.2pm.io" });
+    state.counts["infra-kv:stream-relay:connections:relay-a"] = "0";
+    await hydrateStreamFleet();
+    expect(healthyStreamNodes()[0]?.host).toBe("s0.stream.stage.2pm.io");
+    expect(selectStreamHost()).toBe("https://s0.stream.stage.2pm.io");
+  });
 });

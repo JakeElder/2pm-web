@@ -172,6 +172,12 @@ export const onStreamFleetChange = (listener: () => void): (() => void) =>
 export const healthyStreamNodes = (): FleetNode[] =>
   [...fleet().get()].sort((a, b) => a.connections - b.connections);
 
-/** Least-loaded healthy node, or undefined when the fleet is at zero. */
-export const selectStreamHost = (): string | undefined =>
-  healthyStreamNodes()[0]?.host;
+/** The fleet spec carries bare hostnames; consumers get an origin. */
+const toOrigin = (host: string) =>
+  host.startsWith("http") ? host : `https://${host}`;
+
+/** Least-loaded healthy node as an origin URL, or undefined when empty. */
+export const selectStreamHost = (): string | undefined => {
+  const node = healthyStreamNodes()[0];
+  return node ? toOrigin(node.host) : undefined;
+};
