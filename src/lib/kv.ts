@@ -9,6 +9,8 @@ import { Logger } from "./log";
 // and no key declares a default.
 const kvKeys = {
   connections: { schema: Type.Integer() },
+  // Per-node live count from the relay heartbeat (key name is the node id).
+  "connections:stream-relay-1": { schema: Type.Integer() },
 };
 
 export type KvKey = keyof typeof kvKeys;

@@ -8,10 +8,13 @@ export const GET = (req: Request) =>
     if (!kvEnabled() || !kvReady()) {
       return new Response("stream connections unavailable", { status: 503 });
     }
-    return new Response(createKvValueEventStream("connections", req.signal), {
-      headers: {
-        "content-type": "text/event-stream",
-        "cache-control": "no-cache",
+    return new Response(
+      createKvValueEventStream("connections:stream-relay-1", req.signal),
+      {
+        headers: {
+          "content-type": "text/event-stream",
+          "cache-control": "no-cache",
+        },
       },
-    });
+    );
   });
