@@ -1,9 +1,10 @@
 FROM oven/bun:1.4.3 AS dependencies
-ARG NPM_GITEA_READ_TOKEN
 WORKDIR /src
 COPY package.json bun.lock bunfig.toml ./
 COPY patches ./patches
-RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    --mount=type=secret,id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
+    bun install --frozen-lockfile
 COPY tsconfig.json waku.config.ts ./
 
 FROM dependencies AS build
@@ -35,12 +36,13 @@ ENV NODE_ENV=production
 RUN BUILD_SOURCEMAPS=$BUILD_SOURCEMAPS bun run build
 
 FROM oven/bun:1.4.3-slim
-ARG NPM_GITEA_READ_TOKEN
 ARG BUILD_VERSION=development
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 COPY patches ./patches
-RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile --production
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    --mount=type=secret,id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
+    bun install --frozen-lockfile --production
 COPY --from=build /src/dist ./dist
 COPY src/instrument.ts ./src/instrument.ts
 COPY src/profile-inspector.ts ./src/profile-inspector.ts
