@@ -51,6 +51,7 @@ type FleetClient = {
   get: () => FleetNode[];
   hydrate: () => Promise<void>;
   ready: () => Promise<void>;
+  onChange: (listener: () => void) => () => void;
   close: () => void;
 };
 
@@ -68,6 +69,7 @@ const createFleetClient = (): FleetClient => {
   const subscriber = reader.duplicate();
   let nodes: FleetNode[] = [];
   let hydrating = false;
+  const changeListeners = new Set<() => void>();
   let firstHydrate!: () => void;
   const ready = new Promise<void>((resolve) => {
     firstHydrate = resolve;
@@ -99,6 +101,9 @@ const createFleetClient = (): FleetClient => {
               },
             ];
       });
+      for (const listener of changeListeners) {
+        listener();
+      }
     } catch {
       nodes = [];
     } finally {
@@ -123,6 +128,10 @@ const createFleetClient = (): FleetClient => {
     get: () => nodes,
     hydrate,
     ready: () => ready,
+    onChange: (listener: () => void) => {
+      changeListeners.add(listener);
+      return () => changeListeners.delete(listener);
+    },
     close: () => {
       void reader.quit().catch(() => undefined);
       void subscriber.quit().catch(() => undefined);
@@ -142,6 +151,10 @@ export const streamFleetReady = (): Promise<void> => fleet().ready();
 
 /** Forces a re-read of the fleet map from infra-kv. */
 export const hydrateStreamFleet = (): Promise<void> => fleet().hydrate();
+
+/** Subscribes to fleet map changes (per hydration). */
+export const onStreamFleetChange = (listener: () => void): (() => void) =>
+  fleet().onChange(listener);
 
 /** Nodes with a live heartbeat, ordered least-loaded first. */
 export const healthyStreamNodes = (): FleetNode[] =>
