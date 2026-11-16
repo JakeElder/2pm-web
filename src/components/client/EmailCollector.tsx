@@ -1,7 +1,7 @@
 "use client";
 
 import { typeboxResolver } from "@hookform/resolvers/typebox";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useController, useForm } from "react-hook-form";
 
 import {
@@ -19,31 +19,41 @@ import {
 
 type EmailFormValues = { email: string };
 type CodeFormValues = { code: string };
+type EmailCollectorInitialState = {
+  state: CollectorState;
+  address: string;
+  verificationState: ClientVerificationState;
+  resendInSeconds: number;
+};
 
 export const EmailCollector = ({
   initialState,
+  initialStatePromise,
   capApiEndpoint,
   disabled = false,
+  loading = false,
 }: {
-  initialState: {
-    state: CollectorState;
-    address: string;
-    verificationState: ClientVerificationState;
-    resendInSeconds: number;
-  };
+  initialState: EmailCollectorInitialState;
+  initialStatePromise?: Promise<EmailCollectorInitialState>;
   capApiEndpoint?: string;
   disabled?: boolean;
+  loading?: boolean;
 }) => {
-  const [state, setState] = useState<CollectorState>(initialState.state);
-  const [address, setAddress] = useState(initialState.address);
+  const resolvedInitialState = initialStatePromise
+    ? use(initialStatePromise)
+    : initialState;
+  const [state, setState] = useState<CollectorState>(
+    resolvedInitialState.state,
+  );
+  const [address, setAddress] = useState(resolvedInitialState.address);
   const [verificationState, setVerificationState] =
-    useState<ClientVerificationState>(initialState.verificationState);
+    useState<ClientVerificationState>(resolvedInitialState.verificationState);
   const [resendInSeconds, setResendInSeconds] = useState(
-    initialState.resendInSeconds,
+    resolvedInitialState.resendInSeconds,
   );
   const [resending, setResending] = useState(false);
   const resendAvailableAt = useRef(
-    Date.now() + initialState.resendInSeconds * 1000,
+    Date.now() + resolvedInitialState.resendInSeconds * 1000,
   );
   const events = useRef<EventSource | null>(null);
   const {
@@ -54,7 +64,7 @@ export const EmailCollector = ({
     clearErrors: clearEmailErrors,
     formState: { errors: emailErrors },
   } = useForm<EmailFormValues>({
-    defaultValues: { email: initialState.address },
+    defaultValues: { email: resolvedInitialState.address },
     resolver: typeboxResolver(CreateEmail),
   });
   const {
@@ -103,10 +113,10 @@ export const EmailCollector = ({
   }, [capApiEndpoint, disabled]);
 
   useEffect(() => {
-    if (initialState.state === "failed") {
+    if (resolvedInitialState.state === "failed") {
       setEmailError("root.server", { type: "delivery" });
     }
-  }, [initialState.state, setEmailError]);
+  }, [resolvedInitialState.state, setEmailError]);
 
   const subscribe = useCallback(() => {
     events.current?.close();
@@ -245,6 +255,7 @@ export const EmailCollector = ({
       onEmailErrorClose={() => clearEmailErrors()}
       onVerificationErrorClose={() => clearCodeErrors()}
       disabled={disabled}
+      loading={loading}
     />
   );
 };

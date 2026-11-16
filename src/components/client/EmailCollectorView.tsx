@@ -2,7 +2,7 @@
 
 import { OTPInput, REGEXP_ONLY_DIGITS } from "input-otp";
 import {
-  Check,
+  CheckDouble,
   Hourglass,
   InfoBox,
   LetterXCircle,
@@ -19,6 +19,7 @@ import { verificationMaskCharacter } from "../../lib/verification-mask";
 import { ErrorBox } from "../ui/ErrorBox";
 import errorBoxCss from "../ui/ErrorBox/ErrorBox.module.css";
 import css from "./EmailCollector.module.css";
+import { EmailCollectorFrame } from "./EmailCollectorFrame";
 
 export type CollectorState = EmailState | "idle";
 export type ClientVerificationState = VerificationState | "checking";
@@ -56,6 +57,7 @@ const EmailForm = ({
   onSubmit,
   onErrorClose,
   disabled = false,
+  loading = false,
 }: {
   state: CollectorState;
   field: FieldProps;
@@ -65,6 +67,7 @@ const EmailForm = ({
   onSubmit: SubmitEventHandler<HTMLFormElement>;
   onErrorClose: () => void;
   disabled?: boolean;
+  loading?: boolean;
 }) => {
   const { t } = useTranslation();
   const overloaded = Number(serverError?.type) >= 500;
@@ -99,8 +102,9 @@ const EmailForm = ({
           className={css["input"]}
           type="email"
           autoComplete="email"
-          placeholder={t("email-form.placeholder")}
+          placeholder={loading ? undefined : t("email-form.placeholder")}
           aria-invalid={errorKey ? true : undefined}
+          data-loading={loading || undefined}
           aria-describedby={errorKey ? "email-error" : undefined}
           data-testid="email-address"
           disabled={formDisabled}
@@ -111,9 +115,11 @@ const EmailForm = ({
           data-testid="email-submit"
           disabled={formDisabled}
         >
-          {t("email-form.action.submit")}
+          {loading
+            ? t("email-collector.status.loading")
+            : t("email-form.action.submit")}
         </button>
-        {state !== "idle" && state !== "failed" && (
+        {!verified && state !== "idle" && state !== "failed" && (
           <span
             className={statusClass}
             role="status"
@@ -320,6 +326,7 @@ export type EmailCollectorViewProps = {
   onEmailErrorClose: () => void;
   onVerificationErrorClose: () => void;
   disabled?: boolean;
+  loading?: boolean;
 };
 
 export const EmailCollectorView = ({
@@ -340,50 +347,57 @@ export const EmailCollectorView = ({
   onEmailErrorClose,
   onVerificationErrorClose,
   disabled,
+  loading,
 }: EmailCollectorViewProps) => {
   const { t } = useTranslation();
   const verified = verificationState === "valid";
   return (
-    <div
-      className={css["root"]}
-      data-testid="email-collector"
-      data-state={state}
-      data-verification-state={verificationState}
-    >
-      <EmailForm
-        state={state}
-        field={emailField}
-        invalid={emailInvalid}
-        serverError={emailServer}
-        verified={verificationState === "valid"}
-        onSubmit={onSubmit}
-        onErrorClose={onEmailErrorClose}
-        disabled={disabled}
-      />
-      {(state === "sent" || state === "delivered") &&
-        (verified ? (
-          <div
-            className={`${errorBoxCss["error-box"]} ${css["verified-box"]}`}
-            role="status"
-            data-testid="verification-verified"
-          >
-            <Check className={errorBoxCss["error-icon"]} aria-hidden="true" />
-            <span>{t("email-collector.status.email-address-verified")}</span>
-          </div>
-        ) : (
-          <VerificationForm
-            state={verificationState}
-            address={address}
-            field={codeField}
-            invalid={codeInvalid}
-            serverError={codeServer}
-            resendInSeconds={resendInSeconds}
-            resending={resending}
-            onSubmit={onVerify}
-            onRequestCode={onRequestCode}
-            onErrorClose={onVerificationErrorClose}
-          />
-        ))}
-    </div>
+    <EmailCollectorFrame loading={loading} registered={verified}>
+      <div
+        className={css["root"]}
+        data-testid="email-collector"
+        data-state={state}
+        data-verification-state={verificationState}
+      >
+        <EmailForm
+          state={state}
+          field={emailField}
+          invalid={emailInvalid}
+          serverError={emailServer}
+          verified={verified}
+          onSubmit={onSubmit}
+          onErrorClose={onEmailErrorClose}
+          disabled={disabled}
+          loading={loading}
+        />
+        {(state === "sent" || state === "delivered") &&
+          (verified ? (
+            <div
+              className={`${errorBoxCss["error-box"]} ${css["verified-box"]}`}
+              role="status"
+              data-testid="verification-verified"
+            >
+              <CheckDouble
+                className={errorBoxCss["error-icon"]}
+                aria-hidden="true"
+              />
+              <span>{t("email-collector.status.email-address-verified")}</span>
+            </div>
+          ) : (
+            <VerificationForm
+              state={verificationState}
+              address={address}
+              field={codeField}
+              invalid={codeInvalid}
+              serverError={codeServer}
+              resendInSeconds={resendInSeconds}
+              resending={resending}
+              onSubmit={onVerify}
+              onRequestCode={onRequestCode}
+              onErrorClose={onVerificationErrorClose}
+            />
+          ))}
+      </div>
+    </EmailCollectorFrame>
   );
 };

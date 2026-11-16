@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ComponentProps, useState } from "react";
 
 import { EmailCollectorView } from "../../client/EmailCollectorView";
+import { EmailCollectorLoading } from "../../server/EmailCollectorLoading";
 
 const noop = () => {};
 const noopAsync = async () => {};
@@ -13,6 +15,50 @@ const field = (name: string, value = "") => ({
 });
 const emailField = (value = "") => field("email", value);
 const codeField = (value = "") => field("code", value);
+
+const debugStates = [
+  { id: "loading", label: "loading" },
+  { id: "unregistered", label: "loaded (not registered)" },
+  { id: "registered", label: "loaded (registered)" },
+] as const;
+type DebugState = (typeof debugStates)[number]["id"];
+
+const EmailCollectorLoadingStory = (
+  props: ComponentProps<typeof EmailCollectorView>,
+) => {
+  const [debugState, setDebugState] = useState<DebugState>("loading");
+  const registered = debugState === "registered";
+
+  return (
+    <div>
+      <div
+        style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}
+      >
+        {debugStates.map(({ id, label }) => (
+          <button
+            type="button"
+            aria-pressed={debugState === id}
+            onClick={() => setDebugState(id)}
+            key={id}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {debugState === "loading" ? (
+        <EmailCollectorLoading />
+      ) : (
+        <EmailCollectorView
+          {...props}
+          state={registered ? "delivered" : "idle"}
+          address={registered ? "name@example.com" : ""}
+          emailField={emailField(registered ? "name@example.com" : "")}
+          verificationState={registered ? "valid" : "idle"}
+        />
+      )}
+    </div>
+  );
+};
 
 const meta: Meta<typeof EmailCollectorView> = {
   title: "Components/EmailCollector",
@@ -57,6 +103,10 @@ const meta: Meta<typeof EmailCollectorView> = {
 type Story = StoryObj<typeof EmailCollectorView>;
 
 export const Idle: Story = {};
+
+export const Loading: Story = {
+  render: (args) => <EmailCollectorLoadingStory {...args} />,
+};
 
 export const Sending: Story = {
   args: {
