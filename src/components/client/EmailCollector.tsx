@@ -34,6 +34,7 @@ export const EmailCollector = ({
   copy,
   disabled = false,
   loading = false,
+  showMessage = true,
 }: {
   initialState: EmailCollectorInitialState;
   initialStatePromise?: Promise<EmailCollectorInitialState>;
@@ -41,6 +42,7 @@ export const EmailCollector = ({
   copy: Messages;
   disabled?: boolean;
   loading?: boolean;
+  showMessage?: boolean;
 }) => {
   const resolvedInitialState = initialStatePromise
     ? use(initialStatePromise)
@@ -287,6 +289,7 @@ export const EmailCollector = ({
       onVerificationErrorClose={() => clearCodeErrors()}
       disabled={disabled}
       loading={loading}
+      showMessage={showMessage}
     />
   );
 };
