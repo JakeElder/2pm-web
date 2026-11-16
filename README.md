@@ -48,6 +48,7 @@ Useful commands:
 | `bun run typecheck`       | Strict TypeScript check, including tests      |
 | `bun run lint`            | Braced bodies and deterministic import order  |
 | `bun run format`          | Prettier over `src`, `tests`, and Storybook   |
+| `bun run format:check`    | Check formatting without writing files        |
 | `bun run check-env`       | Print the masked environment report           |
 
 `check-env --strict` exits nonzero on invalid env; setting `CI` enables the
@@ -72,7 +73,7 @@ Waku serves pages from `src/pages` and raw `Request` handlers from
 | `POST :8081/api/email-events`  | ClusterIP-only, bearer-authenticated delivery webhook; 204 for applied or stale        |
 | `GET /api/email-events`        | Session-scoped SSE stream of the latest verification send                              |
 | `GET /api/runtime-config`      | Public runtime-config snapshots and changes over SSE                                   |
-| `GET /api/stream-slot`         | Least-loaded live relay origin with admission headroom, or 503 when none               |
+| `GET /api/stream-slot`         | Verify Cap, then return the least-loaded live relay origin with headroom, or 503       |
 | `GET /api/video-slot`          | Least-loaded mesh-only MediaMTX origin with session and bandwidth headroom             |
 | `GET /api/stream-connections`  | Public live fleet audience over SSE as `{"value":N}` frames                            |
 | `GET /claim`                   | SU-only verified and signed address claim                                              |
@@ -147,13 +148,16 @@ runtime.
 
 ### Email send lifecycle
 
-Cap protects `POST /email-addresses` and `POST /api/rx-claims`. The browser solves
-programmatically for each protected request and adds a fresh `capToken`; tokens
-are single-use and are never reused across email and claim calls. The email
-form schema remains email-only, and the claim request has no other inputs. The
-public Cap endpoint is passed from the server page, and both WASM assets load
-from that same Cap origin rather than jsDelivr. The site secret and internal
-verification URL remain server-only.
+Cap protects `POST /email-addresses`, `POST /api/rx-claims`, and
+`GET /api/stream-slot`. The browser solves programmatically only when making
+a protected request; no prefetched or replacement tokens are retained. Tokens
+are single-use and are never reused across email, claim, and stream calls.
+Email and claim requests carry
+`capToken` in JSON, while stream admission carries it in `X-Cap-Token`. The
+email form schema remains email-only, and claim and stream requests have no
+other inputs. The public Cap endpoint is passed from the server page, and both
+WASM assets load from that same Cap origin rather than jsDelivr. The site secret
+and internal verification URL remain server-only.
 
 The route verifies the token before address, email, or producer work. Missing,
 malformed, invalid, expired, and replayed tokens return 400 and emit
@@ -168,12 +172,13 @@ per ten minutes; claims and heart clicks allow ten per minute. Each operation
 has a public runtime-config key with `mode`, `points`, `durationSeconds`, and
 `blockDurationSeconds`. Modes are `off`, `dry-run`, and `live`; changes apply
 without a restart. Local `runtime.config.json` disables all three limiters.
-Limits return 429 with `Retry-After`. The limiter keys on the left-most valid
-`X-Forwarded-For` address and fails open when it is absent or invalid, or when
-Valkey fails. Forwarded addresses are not verified, so these are abuse-grade
-throttles rather than secure quotas. Failures emit `abuse.protection.failed`.
-Protection never applies to page loads, code checks, or SSE. Both email POST
-handlers create or resolve their durable session after these checks.
+Limits return 429 with `Retry-After`. The limiter uses the right-most
+`X-Forwarded-For` entry, appended by the single trusted edge proxy, rather
+than earlier client-supplied entries. It fails open when that entry is absent
+or invalid, or when Valkey fails, so these remain abuse-grade throttles rather
+than secure quotas. Failures emit `abuse.protection.failed`. Protection never
+applies to page loads, code checks, or SSE. Both email POST handlers create or
+resolve their durable session after these checks.
 
 `Verification.requestCode` locks the session to serialize requests and
 enforces a 60-second cooldown between nonfailed sends. It then upserts the
@@ -232,6 +237,11 @@ is never signed.
   the same shape; there is no DI container.
 - TypeBox validates external input at the boundary. Request bodies, webhook
   payloads, teller responses, and roots are not trusted by shape alone.
+- Mail producer, Teller, and pinned-root fetches use ten-second timeouts;
+  Cap verification uses five seconds.
+- `deepmerge` stays on upstream 4.3.1 without a local patch. CVE-2026-93753
+  was rejected after dispute; GHSA-gcqx-w48m-w2h4 remains an active low audit
+  item. The email-template path does not merge attacker-controlled config.
 - `createRequire` is deliberate for pg and pino so otel patches the real CJS
   modules, and for the template render stack to escape Vite's RSC export
   conditions. Do not replace these seams with static imports casually.
@@ -353,6 +363,12 @@ making the env contract and any missing key visible in the manifest.
 while endpoint settings remain mandatory when its secret is present. Infra may
 still require and store the credential in `web-env`; the Deployment's
 individual secret references, not Secret membership, determine enablement.
+
+The stage HTTPRoute applies a 1 MiB request-body cap and security headers.
+CSP is report-only while Waku streams inline bootstrap and RSC scripts. Web
+and Storybook pods run as UID/GID 1000 with no service-account token, no
+privilege escalation, dropped capabilities, and read-only root filesystems;
+only their runtime temporary directories are writable.
 
 ## Logging and events
 
@@ -508,8 +524,8 @@ isolated child processes.
 The Playwright E2E uses the loaded development environment and real
 PostgreSQL, internal delivery listener, and SSE path. Only the external
 producer is mocked. It starts isolated app and listener ports and never
-reuses a development server. CI runs frozen install, tests, lint, and typecheck
-in the pinned Bun image. Run `bun run format` before committing.
+reuses a development server. CI runs frozen install, tests, lint, typecheck,
+and formatting in the pinned Bun image. Run `bun run format` before committing.
 
 ## Image and deployment
 

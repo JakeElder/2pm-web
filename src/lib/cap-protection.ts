@@ -36,6 +36,8 @@ export class CapProtection {
 
     if (operation === "api.rx-claims") {
       Logger.event("rx.claim.rejected", { reason: "cap_invalid" });
+    } else if (operation === "api.stream-slot") {
+      Logger.event("stream.slot.rejected", { reason: "cap_invalid" });
     } else {
       Logger.event("email.submission.rejected", { reason: "cap_invalid" });
     }

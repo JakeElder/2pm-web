@@ -52,80 +52,80 @@ const { flushEmailEvents } = await import("../src/lib/email-delivery-batch");
 // The real Session and EmailDelivery run against this fake drizzle
 // surface; lib/session and lib/email-delivery are never mocked.
 const fakeDb = {
-    execute: (statement: SQL) => {
-      notifies.push(statement);
-      const query = new PgDialect().sqlToQuery(statement);
-      txWhereParams.push(query.params);
-      if (transactionError) {
-        return Promise.reject(transactionError);
-      }
-      const incoming = query.params[1] as EmailState;
-      const current = txRows[0]?.state as EmailState | undefined;
-      const result = current
-        ? STATE_RANK[incoming] > STATE_RANK[current]
-          ? "applied"
-          : "stale"
-        : "unknown";
-      return Promise.resolve({
-        rows: [
-          {
-            outcome: result,
-            sessionId: result === "applied" ? SESSION_ID : null,
-          },
-        ],
-      });
-    },
-    insert: () => ({
-      values: () => ({
-        onConflictDoNothing: () => Promise.resolve(),
-        returning: () => Promise.resolve([{ id: SESSION_ID }]),
-      }),
+  execute: (statement: SQL) => {
+    notifies.push(statement);
+    const query = new PgDialect().sqlToQuery(statement);
+    txWhereParams.push(query.params);
+    if (transactionError) {
+      return Promise.reject(transactionError);
+    }
+    const incoming = query.params[1] as EmailState;
+    const current = txRows[0]?.state as EmailState | undefined;
+    const result = current
+      ? STATE_RANK[incoming] > STATE_RANK[current]
+        ? "applied"
+        : "stale"
+      : "unknown";
+    return Promise.resolve({
+      rows: [
+        {
+          outcome: result,
+          sessionId: result === "applied" ? SESSION_ID : null,
+        },
+      ],
+    });
+  },
+  insert: () => ({
+    values: () => ({
+      onConflictDoNothing: () => Promise.resolve(),
+      returning: () => Promise.resolve([{ id: SESSION_ID }]),
     }),
-    select: () => ({
-      from: (table: unknown) =>
-        table === emails
-          ? {
+  }),
+  select: () => ({
+    from: (table: unknown) =>
+      table === emails
+        ? {
+            innerJoin: () => ({
               innerJoin: () => ({
-                innerJoin: () => ({
-                  where: () => ({
-                    orderBy: () => ({
-                      limit: () => Promise.resolve(snapshotRows),
-                    }),
+                where: () => ({
+                  orderBy: () => ({
+                    limit: () => Promise.resolve(snapshotRows),
                   }),
                 }),
               }),
-            }
-          : { where: () => Promise.resolve([LIVE]) },
-    }),
-    transaction: (cb: (tx: unknown) => Promise<unknown>) =>
-      transactionError
-        ? Promise.reject(transactionError)
-        : cb({
-            select: () => ({
-              from: () => ({
-                innerJoin: () => ({
-                  where: (w: unknown) => {
-                    txWhereParams.push(
-                      new PgDialect().sqlToQuery(w as SQL).params,
-                    );
-                    return { for: () => Promise.resolve(txRows) };
-                  },
-                }),
-              }),
             }),
-            update: () => ({
-              set: (s: Record<string, unknown>) => ({
-                where: () => {
-                  updateSets.push(s);
-                  return Promise.resolve();
+          }
+        : { where: () => Promise.resolve([LIVE]) },
+  }),
+  transaction: (cb: (tx: unknown) => Promise<unknown>) =>
+    transactionError
+      ? Promise.reject(transactionError)
+      : cb({
+          select: () => ({
+            from: () => ({
+              innerJoin: () => ({
+                where: (w: unknown) => {
+                  txWhereParams.push(
+                    new PgDialect().sqlToQuery(w as SQL).params,
+                  );
+                  return { for: () => Promise.resolve(txRows) };
                 },
               }),
             }),
-            execute: (s: unknown) => {
-              notifies.push(s);
-              return Promise.resolve();
-            },
           }),
+          update: () => ({
+            set: (s: Record<string, unknown>) => ({
+              where: () => {
+                updateSets.push(s);
+                return Promise.resolve();
+              },
+            }),
+          }),
+          execute: (s: unknown) => {
+            notifies.push(s);
+            return Promise.resolve();
+          },
+        }),
 };
 mock.module("../src/lib/db", () => ({ appDb: fakeDb }));
 mock.module("../src/lib/email-events-bus", () => ({

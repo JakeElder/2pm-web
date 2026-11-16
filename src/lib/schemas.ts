@@ -1,19 +1,28 @@
 import { Type } from "@sinclair/typebox";
 
+export const CAP_TOKEN_MAX_LENGTH = 16_384;
+const CapToken = Type.String({
+  minLength: 1,
+  maxLength: CAP_TOKEN_MAX_LENGTH,
+});
+
 /** Public email-address submission before Cap is attached. */
 export const CreateEmail = Type.Object({
-  email: Type.String({ pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" }),
+  email: Type.String({
+    maxLength: 254,
+    pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+  }),
 });
 
 /** Full submission boundary, including the solved Cap token. */
 export const CreateEmailRequest = Type.Intersect([
   CreateEmail,
-  Type.Object({ capToken: Type.String({ minLength: 1 }) }),
+  Type.Object({ capToken: CapToken }),
 ]);
 
 /** Public claim request; Cap remains optional only when explicitly disabled. */
 export const RxClaimRequest = Type.Object({
-  capToken: Type.Optional(Type.String({ minLength: 1 })),
+  capToken: Type.Optional(CapToken),
 });
 
 /** Six-digit code submitted for the session's latest verification send. */

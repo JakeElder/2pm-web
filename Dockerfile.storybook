@@ -11,5 +11,7 @@ RUN bun run storybook:build
 
 FROM caddy:2.10.2-alpine
 COPY --from=build /src/storybook-static /srv
+RUN chown -R 1000:1000 /config /data
+USER 1000:1000
 EXPOSE 4000
 CMD ["caddy", "file-server", "--listen", ":4000", "--root", "/srv"]

@@ -3,6 +3,7 @@ import memoize, { type CacheItem } from "memoize";
 
 import { AppError, ErrorCode } from "./errors";
 import { Roots } from "./merkle";
+import { OUTBOUND_REQUEST_TIMEOUT_MS } from "./outbound";
 
 /** Pinned merkle roots from sctk-verify, cached for 60s. */
 export class RootsCache {
@@ -22,6 +23,7 @@ export class RootsCache {
           accept: "application/vnd.github.raw+json",
           "x-github-api-version": "2022-11-28",
         },
+        signal: AbortSignal.timeout(OUTBOUND_REQUEST_TIMEOUT_MS),
       });
       if (!res.ok) {
         throw new AppError(ErrorCode.ROOTS_FETCH_FAILED, {

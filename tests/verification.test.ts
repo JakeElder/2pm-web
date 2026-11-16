@@ -236,6 +236,7 @@ describe("Verification.requestCode", () => {
     expect(url).toBe("http://test-mailer/send");
     const headers = init.headers as Record<string, string>;
     expect(headers.authorization).toBe("Bearer test-token");
+    expect(init.signal).toBeInstanceOf(AbortSignal);
     const body = JSON.parse(init.body as string);
     expect(Object.keys(body).sort()).toEqual(["html", "subject", "tag", "to"]);
     expect(body.to).toBe(ADDRESS);

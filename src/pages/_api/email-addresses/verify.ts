@@ -25,11 +25,7 @@ export const POST = async (req: Request) => {
         getRequestSession()?.locale,
       );
       setCookie = session.setCookie;
-      const state = await Verification.checkCode(
-        appDb,
-        session.id,
-        body.code,
-      );
+      const state = await Verification.checkCode(appDb, session.id, body.code);
       return Response.json({ state });
     },
   );

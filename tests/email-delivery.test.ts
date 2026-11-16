@@ -85,9 +85,9 @@ beforeEach(() => {
 describe("EmailDelivery.recordEvent", () => {
   test("applies the transition in one atomic statement and returns the session", async () => {
     const at = new Date("2026-10-25T12:00:00Z");
-    expect(
-      await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", at),
-    ).toBe("applied");
+    expect(await EmailDelivery.recordEvent(fakeDb, EMAIL_ID, "sent", at)).toBe(
+      "applied",
+    );
 
     const query = statementQuery();
     expect(statements).toHaveLength(1);

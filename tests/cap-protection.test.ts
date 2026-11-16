@@ -66,6 +66,15 @@ describe("CapProtection.check", () => {
     ]);
   });
 
+  test("maps stream-slot rejection to its own event", async () => {
+    capResult = false;
+    const res = await CapProtection.check("bad-token", "api.stream-slot");
+    expect(res?.status).toBe(400);
+    expect(logs).toEqual([
+      expectLog("stream.slot.rejected", { reason: "cap_invalid" }),
+    ]);
+  });
+
   test("owns Cap provider failure logging and its 502 response", async () => {
     capError = new AppError(ErrorCode.CAP_VERIFY_FAILED, {
       url: "http://cap/siteverify",

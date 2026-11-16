@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { playbackErrorMessage } from "../../../lib/playback-error";
 import { sharedStreamSession } from "../../../lib/stream-session";
 import { useKv } from "../../../lib/use-kv";
+import { consumeCapToken } from "../../client/cap";
 import { DotEq } from "../../client/DotEq";
 import { channelStreamUrl, useStreamChannel } from "../../client/StreamChannel";
 import css from "./MakeItLoud.module.css";
@@ -18,9 +19,11 @@ const COLUMN_COUNT = 13;
 export const MakeItLoud = ({
   initialValue,
   initialPlaybackError,
+  capApiEndpoint,
 }: {
   initialValue?: number;
   initialPlaybackError?: string;
+  capApiEndpoint?: string;
 }) => {
   const connections = useKv("/api/stream-connections", initialValue);
   const { setBaseUrl, channel, streamUrl, selectChannel } = useStreamChannel();
@@ -29,10 +32,19 @@ export const MakeItLoud = ({
   const [starting, setStarting] = useState(false);
   const [volume, setVolume] = useState(0);
   const [playbackError, setPlaybackError] = useState(initialPlaybackError);
+  const playRequestRef = useRef(0);
+  const admissionPendingRef = useRef(false);
+  const playbackStateRef = useRef({ playing: false, starting: false });
+  const volumeRef = useRef(0);
 
   useEffect(() => {
     const session = sharedStreamSession(streamUrl);
     return session.onState((state) => {
+      playbackStateRef.current = {
+        playing: state.playing,
+        starting: state.starting,
+      };
+      volumeRef.current = state.volume;
       setPlaying(state.playing);
       setStarting(state.starting);
       setVolume(state.volume);
@@ -172,10 +184,9 @@ export const MakeItLoud = ({
     };
   }, []);
 
-  const playRequestRef = useRef(0);
-
   const pausePlayback = () => {
     playRequestRef.current += 1;
+    admissionPendingRef.current = false;
     const session = sharedStreamSession(streamUrl);
     session.pause();
     session.setVolume(0);
@@ -190,9 +201,16 @@ export const MakeItLoud = ({
 
   const startPlayback = async (nextChannel = channel) => {
     const request = ++playRequestRef.current;
+    admissionPendingRef.current = true;
     setPlaybackError(undefined);
     try {
-      const response = await fetch("/api/stream-slot");
+      const capToken = await consumeCapToken(capApiEndpoint);
+      if (request !== playRequestRef.current) {
+        return;
+      }
+      const response = await fetch("/api/stream-slot", {
+        headers: capToken ? { "x-cap-token": capToken } : undefined,
+      });
       if (!response.ok) {
         throw new Error("stream admission failed");
       }
@@ -206,13 +224,22 @@ export const MakeItLoud = ({
       setBaseUrl(slot.url);
       const url = channelStreamUrl(slot.url, nextChannel);
       const session = sharedStreamSession(url);
-      if (url !== streamUrl || volume === 0) {
-        session.setVolume(volume || 1);
+      const currentVolume = volumeRef.current;
+      if (url !== streamUrl || currentVolume === 0) {
+        session.setVolume(currentVolume || 1);
+      }
+      if (url !== streamUrl) {
+        // Guard volume gestures until the replacement session's effect subscribes.
+        playbackStateRef.current = { playing: false, starting: true };
       }
       monitorPlayback(session.play());
     } catch {
       if (request === playRequestRef.current) {
         setPlaybackError(playbackErrorMessage());
+      }
+    } finally {
+      if (request === playRequestRef.current) {
+        admissionPendingRef.current = false;
       }
     }
   };
@@ -233,7 +260,10 @@ export const MakeItLoud = ({
   const applyVolume = (column: number) => {
     const session = sharedStreamSession(streamUrl);
     session.setVolume(column / COLUMN_COUNT);
-    void startPlayback();
+    const { playing, starting } = playbackStateRef.current;
+    if (!playing && !starting && !admissionPendingRef.current) {
+      void startPlayback();
+    }
   };
 
   const level = Math.round(volume * COLUMN_COUNT);

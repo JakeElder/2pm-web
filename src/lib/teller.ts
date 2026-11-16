@@ -3,6 +3,7 @@ import { Value } from "@sinclair/typebox/value";
 
 import { AppError, ErrorCode } from "./errors";
 import { Merkle, Proof } from "./merkle";
+import { OUTBOUND_REQUEST_TIMEOUT_MS } from "./outbound";
 import { RootsCache } from "./roots";
 import { Script } from "./script";
 import { Sign } from "./sign";
@@ -28,7 +29,10 @@ export class Teller {
   private static async fetchClaim(tellerUrl: string): Promise<Claim> {
     const url = `${tellerUrl}/claim`;
     try {
-      const res = await fetch(url, { method: "POST" });
+      const res = await fetch(url, {
+        method: "POST",
+        signal: AbortSignal.timeout(OUTBOUND_REQUEST_TIMEOUT_MS),
+      });
       if (!res.ok) {
         throw new AppError(ErrorCode.TELLER_CLAIM_FAILED, {
           url,

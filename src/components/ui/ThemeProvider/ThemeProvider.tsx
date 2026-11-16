@@ -10,9 +10,7 @@ type Props = {
 };
 
 const ThemeProvider = ({ children, theme }: Props) => {
-  const className = theme
-    ? `${css["root"]} ${css[theme]}`
-    : css["root"];
+  const className = theme ? `${css["root"]} ${css[theme]}` : css["root"];
 
   return <div className={className}>{children}</div>;
 };

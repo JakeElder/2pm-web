@@ -2,7 +2,7 @@ diff --git a/dist/index.cjs b/dist/index.cjs
 index e578de054e8855cd264743e014c32ba4c2d8eac5..6ea8bcb27f24d882eac8b0e84ca510f48eac2cdb 100644
 --- a/dist/index.cjs
 +++ b/dist/index.cjs
-@@ -865,6 +865,10 @@ const handleRequestError = () => new Response(null, { status: 400 });
+@@ -885,6 +885,10 @@ const handleRequestError = () => new Response(null, { status: 400 });
  const handleFetchError = (e) => new Response(null, { status: e instanceof Error && (e.name === "TimeoutError" || e.constructor.name === "TimeoutError") ? 504 : 500 });
  const handleResponseError = (e, outgoing) => {
  	const err = e instanceof Error ? e : new Error("unknown error", { cause: e });
@@ -14,10 +14,10 @@ index e578de054e8855cd264743e014c32ba4c2d8eac5..6ea8bcb27f24d882eac8b0e84ca510f4
  	else {
  		console.error(e);
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 4f5954d707ae457a0713186d4102b2f2d68807c6..b074d10241a6bfedd1cff6caad2058a799639c08 100644
+index e578de054e8855cd264743e014c32ba4c2d8eac5..6ea8bcb27f24d882eac8b0e84ca510f48eac2cdb 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -864,6 +864,10 @@ const handleRequestError = () => new Response(null, { status: 400 });
+@@ -884,6 +884,10 @@ const handleRequestError = () => new Response(null, { status: 400 });
  const handleFetchError = (e) => new Response(null, { status: e instanceof Error && (e.name === "TimeoutError" || e.constructor.name === "TimeoutError") ? 504 : 500 });
  const handleResponseError = (e, outgoing) => {
  	const err = e instanceof Error ? e : new Error("unknown error", { cause: e });

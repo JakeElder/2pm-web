@@ -51,3 +51,88 @@ test("audible playback retries three times before showing an error", async ({
   await page.getByRole("button", { name: "close" }).click();
   await expect(error).toHaveCount(0);
 });
+
+test("volume drags share one admission across startup and playback", async ({
+  page,
+}) => {
+  let admissions = 0;
+  let releaseAdmission!: () => void;
+  const admissionGate = new Promise<void>((resolve) => {
+    releaseAdmission = resolve;
+  });
+
+  await page.addInitScript(() => {
+    const target = window as typeof window & {
+      __resolveStreamPlay?: () => void;
+    };
+    HTMLMediaElement.prototype.play = () =>
+      new Promise<void>((resolve) => {
+        target.__resolveStreamPlay = resolve;
+      });
+  });
+  await page.route("**/api/stream-slot", async (route) => {
+    admissions += 1;
+    if (admissions === 1) {
+      await admissionGate;
+    }
+    await route.fulfill({ json: { url: "http://stream.test" } });
+  });
+  await page.route(/\/(?:jungle|classical)(?:\?|$)/, (route) =>
+    route.fulfill({
+      contentType: "audio/mpeg",
+      headers: { "access-control-allow-origin": "*" },
+      body: "",
+    }),
+  );
+  await page.goto("/");
+
+  const slider = page.getByRole("slider", { name: "Stream volume" });
+  await slider.scrollIntoViewIfNeeded();
+  const box = await slider.boundingBox();
+  if (!box) {
+    throw new Error("volume slider has no layout");
+  }
+  const y = box.y + box.height / 2;
+  const dragTo = async (fraction: number) => {
+    await page.mouse.move(box.x + box.width * fraction, y, { steps: 4 });
+  };
+
+  const firstAdmission = page.waitForRequest(
+    (request) => new URL(request.url()).pathname === "/api/stream-slot",
+  );
+  await page.mouse.move(box.x + 2, y);
+  await page.mouse.down();
+  await firstAdmission;
+  await dragTo(0.4);
+  await dragTo(0.8);
+  await page.mouse.up();
+  try {
+    expect(admissions).toBe(1);
+  } finally {
+    releaseAdmission();
+  }
+
+  await expect(
+    page.getByRole("button", { name: "Stream is starting" }),
+  ).toBeVisible();
+  await page.mouse.move(box.x + box.width * 0.8, y);
+  await page.mouse.down();
+  await dragTo(0.2);
+  await page.mouse.up();
+  expect(admissions).toBe(1);
+
+  await page.evaluate(() => {
+    const target = window as typeof window & {
+      __resolveStreamPlay?: () => void;
+    };
+    target.__resolveStreamPlay?.();
+  });
+  await expect(
+    page.getByRole("button", { name: "Pause stream" }),
+  ).toBeVisible();
+  await page.mouse.move(box.x + box.width * 0.2, y);
+  await page.mouse.down();
+  await dragTo(0.6);
+  await page.mouse.up();
+  expect(admissions).toBe(1);
+});

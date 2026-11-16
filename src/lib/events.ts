@@ -1,9 +1,11 @@
 import type { AppErrorContext } from "./errors";
 
-export type AbuseProtectionOperation =
+export type RateLimitOperation =
   "api.rx-claims" | "email-addresses.request-code" | "hearts.click";
 // Cap guards only challenge-worthy operations; hearts stays rate-limit-only.
-export type CapOperation = "api.rx-claims" | "email-addresses.request-code";
+export type CapOperation =
+  "api.rx-claims" | "api.stream-slot" | "email-addresses.request-code";
+export type AbuseProtectionOperation = RateLimitOperation | CapOperation;
 type AbuseProtectionEvaluation = {
   operation: AbuseProtectionOperation;
   provider: "cap" | "valkey";
@@ -63,6 +65,12 @@ export const EVENTS = {
     level: "info",
     message: "heart click rejected",
     payload: {} as { reason: "rate_limited" },
+  },
+  /** Cap rejected a stream-slot request before fleet admission work. */
+  "stream.slot.rejected": {
+    level: "info",
+    message: "stream slot rejected",
+    payload: {} as { reason: "cap_invalid" },
   },
   /** Routine provider diagnostics, enabled independently of LOG_LEVEL. */
   "abuse.protection.evaluated": {
