@@ -1,6 +1,7 @@
 import { config } from "./config";
 import { AppError, ErrorCode } from "./errors";
 import { defaultLocale, type Locale } from "./i18n/messages";
+import { OUTBOUND_REQUEST_TIMEOUT_MS } from "./outbound";
 import { getSubject, render, templates } from "./templates";
 
 export class Email {
@@ -21,6 +22,7 @@ export class Email {
         method: "POST",
         headers,
         body: JSON.stringify(msg),
+        signal: AbortSignal.timeout(OUTBOUND_REQUEST_TIMEOUT_MS),
       });
     } catch (err) {
       throw new AppError(ErrorCode.MAILER_POST_FAILED, {

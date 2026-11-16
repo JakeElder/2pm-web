@@ -28,9 +28,7 @@ const readHearted = async (db: Db, sessionId: string): Promise<boolean> => {
   const [row] = await db
     .select({ heartGiven: sessions.heartGiven })
     .from(sessions)
-    .where(
-      and(eq(sessions.id, sessionId), gt(sessions.expiresAt, new Date())),
-    );
+    .where(and(eq(sessions.id, sessionId), gt(sessions.expiresAt, new Date())));
   return row?.heartGiven ?? false;
 };
 
@@ -38,9 +36,7 @@ export class Hearts {
   static async snapshot(db: Db, sessionId?: string): Promise<HeartState> {
     try {
       return await withOperationSpan("hearts.snapshot", async () => {
-        const hearted = sessionId
-          ? await readHearted(db, sessionId)
-          : false;
+        const hearted = sessionId ? await readHearted(db, sessionId) : false;
         try {
           return { total: await readTotalKv(), hearted };
         } catch (err) {
@@ -72,10 +68,7 @@ export class Hearts {
             .update(sessions)
             .set({ heartGiven: give })
             .where(
-              and(
-                eq(sessions.id, sessionId),
-                ne(sessions.heartGiven, give),
-              ),
+              and(eq(sessions.id, sessionId), ne(sessions.heartGiven, give)),
             )
             .returning({ heartGiven: sessions.heartGiven });
           flipped = Boolean(row);

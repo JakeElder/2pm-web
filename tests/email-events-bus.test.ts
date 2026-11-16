@@ -60,7 +60,11 @@ describe("Valkey email events bus", () => {
     const keyA = emailEventKey(sessionA);
     const keyB = emailEventKey(sessionB);
 
-    await listenEmailEvent(EMAIL_STATUS_CHANNEL, (p) => otherReceived.push(p), keyB);
+    await listenEmailEvent(
+      EMAIL_STATUS_CHANNEL,
+      (p) => otherReceived.push(p),
+      keyB,
+    );
     const subscription = await listenEmailEvent(
       EMAIL_STATUS_CHANNEL,
       (p) => received.push(p),
@@ -129,7 +133,11 @@ describe("Valkey email events bus", () => {
   test("reconnects and resubscribes after a failed open", async () => {
     const key = emailEventKey("019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b");
     FakeValkey.failConnect = true;
-    const subscription = await listenEmailEvent(EMAIL_STATUS_CHANNEL, () => {}, key);
+    const subscription = await listenEmailEvent(
+      EMAIL_STATUS_CHANNEL,
+      () => {},
+      key,
+    );
     FakeValkey.failConnect = false;
 
     await new Promise((resolve) => setTimeout(resolve, 1_300));

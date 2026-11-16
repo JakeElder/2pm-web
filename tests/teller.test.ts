@@ -46,6 +46,7 @@ let tellerRes: () => Response;
 let rootsRes: () => Response;
 let tellerCalls: number;
 let tellerMethods: (string | undefined)[];
+let tellerSignals: (AbortSignal | null | undefined)[];
 let rootsCalls: number;
 let armoredKey: string;
 let publicKey: string;
@@ -69,6 +70,7 @@ beforeEach(() => {
   RootsCache.clear();
   tellerCalls = 0;
   tellerMethods = [];
+  tellerSignals = [];
   rootsCalls = 0;
   tellerRes = () =>
     new Response(JSON.stringify({ addr: ADDR, proof: PROOF }), {
@@ -79,6 +81,7 @@ beforeEach(() => {
     if (String(url).startsWith(SOURCE.tellerUrl)) {
       tellerCalls += 1;
       tellerMethods.push(init?.method);
+      tellerSignals.push(init?.signal);
       return Promise.resolve(tellerRes());
     }
     rootsCalls += 1;
@@ -91,6 +94,7 @@ describe("Teller.claim", () => {
     expect(await Teller.claim(SOURCE)).toEqual({ addr: ADDR, proof: PROOF });
     expect(tellerCalls).toBe(1);
     expect(tellerMethods).toEqual(["POST"]);
+    expect(tellerSignals[0]).toBeInstanceOf(AbortSignal);
     expect(rootsCalls).toBe(1);
   });
 

@@ -10,7 +10,7 @@ import {
   type VerificationState,
   VerifyEmail,
 } from "../../lib/schemas";
-import { consumeCapToken, primeCap } from "./cap";
+import { consumeCapToken } from "./cap";
 import {
   type ClientVerificationState,
   type CollectorState,
@@ -107,12 +107,6 @@ export const EmailCollector = ({
     }, 1000);
     return () => clearInterval(timer);
   }, [resendPending]);
-
-  useEffect(() => {
-    if (!disabled) {
-      primeCap(capApiEndpoint);
-    }
-  }, [capApiEndpoint, disabled]);
 
   useEffect(() => {
     if (resolvedInitialState.state === "failed") {

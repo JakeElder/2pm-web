@@ -1,4 +1,4 @@
-import { type Context, context, type Span,trace } from "@opentelemetry/api";
+import { type Context, context, type Span, trace } from "@opentelemetry/api";
 
 import { config } from "./config";
 import { appDb } from "./db";

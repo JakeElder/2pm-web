@@ -3,11 +3,7 @@ import { createRequire } from "node:module";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { config } from "../config";
-import {
-  instrumentPool,
-  type PoolName,
-  registerPool,
-} from "../db-telemetry";
+import { instrumentPool, type PoolName, registerPool } from "../db-telemetry";
 import { Logger } from "../log";
 
 export type Db = NodePgDatabase;

@@ -13,22 +13,9 @@ export const solveCap = async (
   return token;
 };
 
-const pending = new Map<string, Promise<string | undefined>>();
-
-const startSolve = (apiEndpoint: string) =>
-  solveCap(apiEndpoint).catch(() => undefined);
-
-export const primeCap = (apiEndpoint?: string) => {
-  if (apiEndpoint && !pending.has(apiEndpoint)) {
-    pending.set(apiEndpoint, startSolve(apiEndpoint));
-  }
-};
-
 export const consumeCapToken = async (apiEndpoint?: string) => {
   if (!apiEndpoint) {
     return undefined;
   }
-  const token = pending.get(apiEndpoint) ?? startSolve(apiEndpoint);
-  pending.set(apiEndpoint, startSolve(apiEndpoint));
-  return token;
+  return solveCap(apiEndpoint).catch(() => undefined);
 };

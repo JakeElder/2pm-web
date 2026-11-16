@@ -103,7 +103,7 @@ describe("RateLimitProtection", () => {
     memory.reset();
   });
 
-  test("consumes the left-most valid forwarded IP without Lua", async () => {
+  test("consumes the edge-appended forwarded IP without Lua", async () => {
     expect(
       await RateLimitProtection.check(
         request(),
@@ -114,19 +114,16 @@ describe("RateLimitProtection", () => {
       [
         [
           "incrby",
-          "2pm-web:rate-limit:email-addresses.request-code:203.0.113.10",
+          "2pm-web:rate-limit:email-addresses.request-code:10.0.0.2",
           1,
         ],
         [
           "pexpire",
-          "2pm-web:rate-limit:email-addresses.request-code:203.0.113.10",
+          "2pm-web:rate-limit:email-addresses.request-code:10.0.0.2",
           600_000,
           "NX",
         ],
-        [
-          "pttl",
-          "2pm-web:rate-limit:email-addresses.request-code:203.0.113.10",
-        ],
+        ["pttl", "2pm-web:rate-limit:email-addresses.request-code:10.0.0.2"],
       ],
     ]);
     expect(logs).toEqual([
@@ -160,11 +157,11 @@ describe("RateLimitProtection", () => {
         expectLog("email.submission.rejected", { reason: "rate_limited" }),
       ),
     ]);
-    expect(JSON.stringify(logs)).not.toContain("203.0.113.10");
+    expect(JSON.stringify(logs)).not.toContain("10.0.0.2");
     await provider.forceFlush();
     expect(
       JSON.stringify(memory.getFinishedSpans().map((span) => span.attributes)),
-    ).not.toContain("203.0.113.10");
+    ).not.toContain("10.0.0.2");
   });
 
   test("maps claim and heart rejections to their route events", async () => {
@@ -240,7 +237,7 @@ describe("RateLimitProtection", () => {
     expect(setCalls).toEqual([
       [
         "set",
-        "2pm-web:rate-limit:email-addresses.request-code:203.0.113.10",
+        "2pm-web:rate-limit:email-addresses.request-code:10.0.0.2",
         2,
         "PX",
         60_000,
@@ -249,7 +246,7 @@ describe("RateLimitProtection", () => {
   });
 
   test("fails open for missing or invalid client IPs", async () => {
-    for (const forwardedFor of ["", "not-an-ip, 203.0.113.10"]) {
+    for (const forwardedFor of ["", "203.0.113.10, not-an-ip"]) {
       expect(
         await RateLimitProtection.check(
           request(forwardedFor),

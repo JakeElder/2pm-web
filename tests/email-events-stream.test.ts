@@ -22,11 +22,7 @@ let snapshot: Snapshot;
 mock.module("../src/lib/email-events-bus", () => ({
   EMAIL_STATUS_CHANNEL: "2pm-web:email-status",
   emailEventKey: (sessionId: string) => `key-${sessionId}`,
-  listenEmailEvent: async (
-    _channel: string,
-    cb: Notify,
-    key?: string,
-  ) => {
+  listenEmailEvent: async (_channel: string, cb: Notify, key?: string) => {
     subscriber = cb;
     subscriptionKey = key;
     return { unlisten: async () => {} };
@@ -43,9 +39,8 @@ mock.module("../src/lib/email-delivery", () => ({
   },
 }));
 
-const { createEmailEventStream, reconcileDelayMs } = await import(
-  "../src/lib/email-events-stream"
-);
+const { createEmailEventStream, reconcileDelayMs } =
+  await import("../src/lib/email-events-stream");
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
@@ -77,18 +72,23 @@ describe("email stream startup", () => {
       verificationState: "idle",
       resendInSeconds: 45,
     };
-    const stream = createEmailEventStream(SESSION_ID, new AbortController().signal)!;
+    const stream = createEmailEventStream(
+      SESSION_ID,
+      new AbortController().signal,
+    )!;
     const reader = stream.getReader();
 
     await new Promise<void>((resolve) => {
       const wait = () => (subscriber ? resolve() : setTimeout(wait, 1));
       wait();
     });
-    subscriber!(JSON.stringify({
-      sessionKey: `key-${SESSION_ID}`,
-      emailId: EMAIL_ID,
-      state: "sent",
-    }));
+    subscriber!(
+      JSON.stringify({
+        sessionKey: `key-${SESSION_ID}`,
+        emailId: EMAIL_ID,
+        state: "sent",
+      }),
+    );
 
     hydrate!(snapshot);
     const chunks = await readChunks(reader, 2);
@@ -116,18 +116,23 @@ describe("email stream startup", () => {
       state: "sending",
       verificationState: "idle",
     };
-    const stream = createEmailEventStream(SESSION_ID, new AbortController().signal)!;
+    const stream = createEmailEventStream(
+      SESSION_ID,
+      new AbortController().signal,
+    )!;
     const reader = stream.getReader();
 
     await new Promise<void>((resolve) => {
       const wait = () => (subscriber ? resolve() : setTimeout(wait, 1));
       wait();
     });
-    subscriber!(JSON.stringify({
-      sessionKey: `key-${SESSION_ID}`,
-      emailId: OTHER_EMAIL_ID,
-      state: "sent",
-    }));
+    subscriber!(
+      JSON.stringify({
+        sessionKey: `key-${SESSION_ID}`,
+        emailId: OTHER_EMAIL_ID,
+        state: "sent",
+      }),
+    );
 
     hydrate!(snapshot);
     const chunks = await readChunks(reader, 1);

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { GetInvolved } from "../ui/GetInvolved";
 import { BtcQr } from "./BtcQr";
-import { consumeCapToken, primeCap } from "./cap";
+import { consumeCapToken } from "./cap";
 import { RxClaimView } from "./RxClaimView";
 
 const claimAddress = (claim: unknown) => {
@@ -22,10 +22,6 @@ export const RxClaim = ({ capApiEndpoint }: { capApiEndpoint?: string }) => {
   const [requesting, setRequesting] = useState(false);
   const btcAddress = claimAddress(claim);
   const { t } = useTranslation();
-
-  useEffect(() => {
-    primeCap(capApiEndpoint);
-  }, [capApiEndpoint]);
 
   const requestClaim = async () => {
     if (requesting) {

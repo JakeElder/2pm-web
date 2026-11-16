@@ -51,9 +51,7 @@ describe("Counter", () => {
   });
 
   test("coalesces concurrent increments into one INCRBY delta", async () => {
-    await Promise.all(
-      Array.from({ length: 20 }, () => Counter.increment()),
-    );
+    await Promise.all(Array.from({ length: 20 }, () => Counter.increment()));
 
     expect(await Counter.get()).toBe(20);
     expect(commands).toEqual([

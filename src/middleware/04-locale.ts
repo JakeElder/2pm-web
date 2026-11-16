@@ -21,10 +21,7 @@ const locale: MiddlewareHandler<{
 }> = async (c, next) => {
   const selected = c.req.query(LOCALE_QUERY);
   if (locales.includes(selected as Locale)) {
-    const session = await ensureRequestSession(
-      c.req.raw,
-      selected as Locale,
-    );
+    const session = await ensureRequestSession(c.req.raw, selected as Locale);
     await Session.setLocale(appDb, session.id, selected as Locale);
     const url = new URL(c.req.url);
     url.searchParams.delete(LOCALE_QUERY);

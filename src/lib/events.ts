@@ -1,8 +1,10 @@
 import type { AppErrorContext } from "./errors";
 
-export type AbuseProtectionOperation =
+export type RateLimitOperation =
   "api.rx-claims" | "email-addresses.request-code" | "hearts.click";
-export type CapOperation = "api.rx-claims" | "email-addresses.request-code";
+export type CapOperation =
+  "api.rx-claims" | "api.stream-slot" | "email-addresses.request-code";
+export type AbuseProtectionOperation = RateLimitOperation | CapOperation;
 
 type AbuseProtectionEvaluation = {
   operation: AbuseProtectionOperation;
@@ -111,6 +113,11 @@ export const EVENTS = {
     level: "info",
     message: "heart click rejected",
     payload: {} as { reason: "rate_limited" },
+  },
+  "stream.slot.rejected": {
+    level: "info",
+    message: "stream slot rejected",
+    payload: {} as { reason: "cap_invalid" },
   },
   "email.stream.push": {
     level: "info",

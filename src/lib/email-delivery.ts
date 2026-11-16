@@ -49,7 +49,10 @@ export class EmailDelivery {
       sql`, `,
     );
     let result: {
-      rows: { outcome: "applied" | "stale" | "unknown"; sessionId: string | null }[];
+      rows: {
+        outcome: "applied" | "stale" | "unknown";
+        sessionId: string | null;
+      }[];
     };
     try {
       result = await db.execute<{

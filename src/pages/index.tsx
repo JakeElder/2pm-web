@@ -56,7 +56,11 @@ export default async function HomePage() {
             <GetInvolved />
             <PrivacyPolicy />
           </Body>
-          <MakeItLoud />
+          <MakeItLoud
+            capApiEndpoint={
+              config.CAP_SECRET ? config.CAP_API_ENDPOINT : undefined
+            }
+          />
           <Footer>
             <Logo
               style={{

@@ -1,16 +1,25 @@
 import { Type } from "@sinclair/typebox";
 
+export const CAP_TOKEN_MAX_LENGTH = 16_384;
+const CapToken = Type.String({
+  minLength: 1,
+  maxLength: CAP_TOKEN_MAX_LENGTH,
+});
+
 export const CreateEmail = Type.Object({
-  email: Type.String({ pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" }),
+  email: Type.String({
+    maxLength: 254,
+    pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+  }),
 });
 
 export const CreateEmailRequest = Type.Intersect([
   CreateEmail,
-  Type.Object({ capToken: Type.String({ minLength: 1 }) }),
+  Type.Object({ capToken: CapToken }),
 ]);
 
 export const RxClaimRequest = Type.Object({
-  capToken: Type.Optional(Type.String({ minLength: 1 })),
+  capToken: Type.Optional(CapToken),
 });
 
 export const VerifyEmail = Type.Object({

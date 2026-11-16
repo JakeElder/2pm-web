@@ -2,7 +2,7 @@ import { isIP } from "node:net";
 
 import { SpanKind } from "@opentelemetry/api";
 
-import type { AbuseProtectionOperation } from "./events";
+import type { RateLimitOperation } from "./events";
 import { Logger } from "./log";
 import { tracer } from "./otel";
 import { runtimeConfig } from "./runtime-config";
@@ -13,10 +13,7 @@ const configKeys = {
   "email-addresses.request-code": "rate-limit.email-addresses.request-code",
   "api.rx-claims": "rate-limit.api.rx-claims",
   "hearts.click": "rate-limit.hearts.click",
-} as const satisfies Record<
-  AbuseProtectionOperation,
-  keyof typeof runtimeConfigKeys
->;
+} as const satisfies Record<RateLimitOperation, keyof typeof runtimeConfigKeys>;
 
 type Consumption = {
   consumedPoints: number;
@@ -25,14 +22,14 @@ type Consumption = {
 };
 
 const clientIp = (req: Request): string | null => {
-  const value = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const value = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   return value && isIP(value) ? value : null;
 };
 
 const seconds = (milliseconds: number): number =>
   Math.max(1, Math.ceil(milliseconds / 1000));
 
-const logRejection = (operation: AbuseProtectionOperation): void => {
+const logRejection = (operation: RateLimitOperation): void => {
   if (operation === "email-addresses.request-code") {
     Logger.event("email.submission.rejected", { reason: "rate_limited" });
   } else if (operation === "api.rx-claims") {
@@ -43,7 +40,7 @@ const logRejection = (operation: AbuseProtectionOperation): void => {
 };
 
 const logEvaluation = (
-  operation: AbuseProtectionOperation,
+  operation: RateLimitOperation,
   points: number,
   result: Consumption,
   dryRun: boolean,
@@ -61,7 +58,7 @@ const logEvaluation = (
 };
 
 const consume = async (
-  operation: AbuseProtectionOperation,
+  operation: RateLimitOperation,
   ip: string,
   policy: {
     mode: "off" | "dry-run" | "live";
@@ -105,7 +102,7 @@ const consume = async (
 export class RateLimitProtection {
   static async check(
     req: Request,
-    operation: AbuseProtectionOperation,
+    operation: RateLimitOperation,
   ): Promise<Response | null> {
     const policy = runtimeConfig.get(configKeys[operation]);
     if (policy.mode === "off") {

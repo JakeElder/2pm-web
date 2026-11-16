@@ -102,6 +102,7 @@ const EmailForm = ({
           className={css["input"]}
           type="email"
           autoComplete="email"
+          maxLength={254}
           placeholder={loading ? undefined : t("email-form.placeholder")}
           aria-invalid={errorKey ? true : undefined}
           data-loading={loading || undefined}

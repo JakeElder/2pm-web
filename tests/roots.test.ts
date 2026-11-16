@@ -42,6 +42,7 @@ describe("RootsCache.get", () => {
     const headers = calls[0]!.init?.headers as Record<string, string>;
     expect(headers.authorization).toBe(`Bearer ${PAT}`);
     expect(headers.accept).toBe("application/vnd.github.raw+json");
+    expect(calls[0]!.init?.signal).toBeInstanceOf(AbortSignal);
   });
 
   test("serves the cache within the TTL", async () => {

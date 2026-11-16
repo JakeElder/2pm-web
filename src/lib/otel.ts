@@ -15,17 +15,22 @@ export const withOperationSpan = <T>(
   work: () => Promise<T>,
   parentContext: Context = context.active(),
 ): Promise<T> =>
-  tracer.startActiveSpan(name, { kind: SpanKind.INTERNAL }, parentContext, async (span) => {
-    try {
-      return await work();
-    } catch (err) {
-      span.recordException(err as Error);
-      span.setStatus({ code: SpanStatusCode.ERROR });
-      throw err;
-    } finally {
-      span.end();
-    }
-  });
+  tracer.startActiveSpan(
+    name,
+    { kind: SpanKind.INTERNAL },
+    parentContext,
+    async (span) => {
+      try {
+        return await work();
+      } catch (err) {
+        span.recordException(err as Error);
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        throw err;
+      } finally {
+        span.end();
+      }
+    },
+  );
 
 export type BaggageEgressPolicy = (url: URL) => boolean;
 
