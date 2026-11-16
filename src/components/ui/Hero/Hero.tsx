@@ -19,7 +19,6 @@ export const Hero = () => {
         <strong>wtaf is going on with big tech.</strong> it looks they're going
         through some stuff.. we can build better
       </p>
-      <p className={css["description"]}>&raquo; sign up to receive updates</p>
     </section>
   );
 };

@@ -29,6 +29,7 @@
         "classnames": "^2.5.1",
         "copy-text-to-clipboard": "^3.2.2",
         "diff": "^9.0.0",
+        "dot-anime-react": "1.0.2",
         "drizzle-orm": "^1.0.0-rc.5",
         "envalid": "^8.2.0",
         "fft.js": "^4.0.4",
@@ -818,6 +819,8 @@
     "domhandler": ["domhandler@5.0.3", "", { "dependencies": { "domelementtype": "^2.3.0" } }, "sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w=="],
 
     "domutils": ["domutils@3.2.2", "", { "dependencies": { "dom-serializer": "^2.0.0", "domelementtype": "^2.3.0", "domhandler": "^5.0.3" } }, "sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw=="],
+
+    "dot-anime-react": ["dot-anime-react@1.0.2", "", { "peerDependencies": { "react": ">=16.8.0" } }, "sha512-Wv1Vv08kLSKLkumnzLzj1UKKFUg2AGJBKo4hHbaQgmBCYArQ/fhg0UbRvUMMgzlY/713Atpb8tdsIqI/0+/03w=="],
 
     "dot-case": ["dot-case@2.1.1", "", { "dependencies": { "no-case": "^2.2.0" } }, "sha512-HnM6ZlFqcajLsyudHq7LeeLDr2rFAVYtDv/hV5qchQEidSck8j9OPUsXY9KwJv/lHMtYlX4DjRQqwFYa+0r8Ug=="],
 

@@ -82,6 +82,12 @@
   opacity: 0.6;
 }
 
+.input[data-loading="true"] {
+  background: var(--mantle);
+  border-color: transparent;
+  color: var(--overlay0);
+}
+
 .resend-button {
   flex-shrink: 0;
   padding: 0;

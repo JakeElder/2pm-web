@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 
-import { EmailCollector as ClientEmailCollector } from "../components/client/EmailCollector";
 import { HeartCounter as ClientHeartCounter } from "../components/client/HeartCounter";
 import { LocaleSelector } from "../components/client/LocaleSelector";
 import {
@@ -48,27 +47,12 @@ export default async function HomePage() {
         <Body>
           <RuntimeConfig />
           <Hero />
-          <Suspense
-            fallback={
-              <ClientEmailCollector
-                disabled
-                initialState={{
-                  state: "idle",
-                  address: "",
-                  verificationState: "idle",
-                  resendInSeconds: 0,
-                }}
-                copy={messages[locale]}
-              />
+          <EmailCollector
+            capApiEndpoint={
+              config.CAP_SECRET ? config.CAP_API_ENDPOINT : undefined
             }
-          >
-            <EmailCollector
-              capApiEndpoint={
-                config.CAP_SECRET ? config.CAP_API_ENDPOINT : undefined
-              }
-              copy={messages[locale]}
-            />
-          </Suspense>
+            copy={messages[locale]}
+          />
           <GetInvolved />
           <PrivacyPolicy />
         </Body>
