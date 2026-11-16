@@ -3,6 +3,10 @@ import type { ComponentProps } from "react";
 import { EmailCollector as ClientEmailCollector } from "../client/EmailCollector";
 
 type ClientEmailCollectorProps = ComponentProps<typeof ClientEmailCollector>;
+type EmailCollectorLoadingProps = Pick<
+  ClientEmailCollectorProps,
+  "showMessage"
+>;
 
 export const idleEmailCollectorState: ClientEmailCollectorProps["initialState"] =
   {
@@ -12,11 +16,14 @@ export const idleEmailCollectorState: ClientEmailCollectorProps["initialState"] 
     resendInSeconds: 0,
   };
 
-export const EmailCollectorLoading = () => {
+export const EmailCollectorLoading = ({
+  showMessage,
+}: EmailCollectorLoadingProps) => {
   return (
     <ClientEmailCollector
       disabled
       loading
+      showMessage={showMessage}
       initialState={idleEmailCollectorState}
     />
   );

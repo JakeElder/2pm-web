@@ -32,12 +32,14 @@ export const EmailCollector = ({
   capApiEndpoint,
   disabled = false,
   loading = false,
+  showMessage = true,
 }: {
   initialState: EmailCollectorInitialState;
   initialStatePromise?: Promise<EmailCollectorInitialState>;
   capApiEndpoint?: string;
   disabled?: boolean;
   loading?: boolean;
+  showMessage?: boolean;
 }) => {
   const resolvedInitialState = initialStatePromise
     ? use(initialStatePromise)
@@ -256,6 +258,7 @@ export const EmailCollector = ({
       onVerificationErrorClose={() => clearCodeErrors()}
       disabled={disabled}
       loading={loading}
+      showMessage={showMessage}
     />
   );
 };

@@ -5,6 +5,8 @@ import { EmailDelivery } from "../../lib/email-delivery";
 import { logFailure } from "../../lib/failure";
 import { getRequestSessionId } from "../../lib/session-request";
 import { EmailCollector as ClientEmailCollector } from "../client/EmailCollector";
+import { EmailCollectorPendingMessage } from "../client/EmailCollectorPendingMessage";
+import css from "./EmailCollector.module.css";
 import {
   EmailCollectorLoading,
   idleEmailCollectorState,
@@ -20,7 +22,6 @@ const loadInitialState = async (): Promise<
   ClientEmailCollectorProps["initialState"]
 > => {
   const sessionId = getRequestSessionId();
-  await new Promise((r) => setTimeout(r, 3000));
 
   let initialEmail: Awaited<ReturnType<typeof EmailDelivery.latestForSession>> =
     null;
@@ -36,13 +37,17 @@ const loadInitialState = async (): Promise<
 };
 
 export const EmailCollector = (props: EmailCollectorProps) => {
+  const initialStatePromise = loadInitialState();
   return (
-    <Suspense fallback={<EmailCollectorLoading />}>
-      <ClientEmailCollector
-        {...props}
-        initialState={idleEmailCollectorState}
-        initialStatePromise={loadInitialState()}
-      />
-    </Suspense>
+    <div className={css["root"]}>
+      <EmailCollectorPendingMessage settled={initialStatePromise} />
+      <Suspense fallback={<EmailCollectorLoading showMessage={false} />}>
+        <ClientEmailCollector
+          {...props}
+          initialState={idleEmailCollectorState}
+          initialStatePromise={initialStatePromise}
+        />
+      </Suspense>
+    </div>
   );
 };

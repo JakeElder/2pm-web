@@ -327,6 +327,7 @@ export type EmailCollectorViewProps = {
   onVerificationErrorClose: () => void;
   disabled?: boolean;
   loading?: boolean;
+  showMessage?: boolean;
 };
 
 export const EmailCollectorView = ({
@@ -348,11 +349,16 @@ export const EmailCollectorView = ({
   onVerificationErrorClose,
   disabled,
   loading,
+  showMessage,
 }: EmailCollectorViewProps) => {
   const { t } = useTranslation();
   const verified = verificationState === "valid";
   return (
-    <EmailCollectorFrame loading={loading} registered={verified}>
+    <EmailCollectorFrame
+      loading={loading}
+      registered={verified}
+      showMessage={showMessage}
+    >
       <div
         className={css["root"]}
         data-testid="email-collector"
