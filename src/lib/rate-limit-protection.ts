@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 
 import { SpanKind } from "@opentelemetry/api";
+import { RateLimiterRes, RateLimiterValkey } from "rate-limiter-flexible";
 
 import type { RateLimitOperation } from "./events";
 import { Logger } from "./log";
@@ -14,12 +15,6 @@ const configKeys = {
   "api.rx-claims": "rate-limit.api.rx-claims",
   "hearts.click": "rate-limit.hearts.click",
 } as const satisfies Record<RateLimitOperation, keyof typeof runtimeConfigKeys>;
-
-type Consumption = {
-  consumedPoints: number;
-  remainingPoints: number;
-  msBeforeNext: number;
-};
 
 const clientIp = (req: Request): string | null => {
   const value = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
@@ -42,7 +37,7 @@ const logRejection = (operation: RateLimitOperation): void => {
 const logEvaluation = (
   operation: RateLimitOperation,
   points: number,
-  result: Consumption,
+  result: RateLimiterRes,
   dryRun: boolean,
 ): void => {
   Logger.abuseProtectionEvaluated({
@@ -66,37 +61,22 @@ const consume = async (
     durationSeconds: number;
     blockDurationSeconds: number;
   },
-): Promise<Consumption> => {
-  const valkey = appValkey();
-  const key = `2pm-web:rate-limit:${operation}:${ip}`;
-  const result = await valkey
-    .multi()
-    .incrby(key, 1)
-    .pexpire(key, policy.durationSeconds * 1000, "NX")
-    .pttl(key)
-    .exec();
-  if (!result) {
-    throw new Error("Valkey rate-limit transaction returned no result");
+): Promise<RateLimiterRes> => {
+  const limiter = new RateLimiterValkey({
+    storeClient: appValkey(),
+    keyPrefix: `2pm-web:rate-limit:${operation}`,
+    points: policy.points,
+    duration: policy.durationSeconds,
+    blockDuration: policy.mode === "live" ? policy.blockDurationSeconds : 0,
+  });
+  try {
+    return await limiter.consume(ip);
+  } catch (err) {
+    if (err instanceof RateLimiterRes) {
+      return err;
+    }
+    throw err;
   }
-  const transactionError = result.find(([error]) => error)?.[0];
-  if (transactionError) {
-    throw transactionError;
-  }
-  const consumedPoints = Number(result[0]?.[1]);
-  let msBeforeNext = Number(result[2]?.[1]);
-  if (
-    consumedPoints === policy.points + 1 &&
-    policy.blockDurationSeconds > 0 &&
-    policy.mode === "live"
-  ) {
-    msBeforeNext = policy.blockDurationSeconds * 1000;
-    await valkey.set(key, consumedPoints, "PX", msBeforeNext);
-  }
-  return {
-    consumedPoints,
-    remainingPoints: Math.max(policy.points - consumedPoints, 0),
-    msBeforeNext,
-  };
 };
 
 export class RateLimitProtection {
