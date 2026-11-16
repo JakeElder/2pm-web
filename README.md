@@ -165,9 +165,9 @@ malformed, invalid, expired, and replayed tokens return 400 and emit
 failures fail closed with `CAP_VERIFY_FAILED`, a client-safe 502, and
 `abuse.protection.failed`.
 
-Per-IP rate limiting uses fixed-window Valkey transactions (`INCRBY`,
-conditional `PEXPIRE`, and `PTTL`), so limits are shared across replicas
-without Lua scripting. Email submission allows ten requests
+Per-IP rate limiting uses `rate-limiter-flexible` and its atomic
+`RateLimiterValkey` fixed-window limiter, so limits are shared across replicas.
+Email submission allows ten requests
 per ten minutes; claims and heart clicks allow ten per minute. Each operation
 has a public runtime-config key with `mode`, `points`, `durationSeconds`, and
 `blockDurationSeconds`. Modes are `off`, `dry-run`, and `live`; changes apply

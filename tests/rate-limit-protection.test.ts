@@ -37,12 +37,18 @@ const defaults: Record<string, Policy> = {
 };
 
 let values: Record<string, Policy>;
+let consumeImpl: () => Promise<[number, number]>;
 let transactionImpl: () => Promise<TransactionRow[] | null>;
+let consumeCalls: Command[];
 let transactions: Command[][];
-let setCalls: Command[];
 let consumed: number;
 
 const valkey = {
+  defineCommand: () => undefined,
+  rlflxIncr: (args: string[]) => {
+    consumeCalls.push(["rlflxIncr", ...args]);
+    return consumeImpl();
+  },
   multi() {
     const commands: Command[] = [];
     transactions.push(commands);
@@ -51,17 +57,12 @@ const valkey = {
       return chain;
     };
     const chain = {
-      incrby: (key: string, points: number) => record(["incrby", key, points]),
-      pexpire: (key: string, milliseconds: number, flag: string) =>
-        record(["pexpire", key, milliseconds, flag]),
+      set: (key: string, points: number, flag: string, seconds: number) =>
+        record(["set", key, points, flag, seconds]),
       pttl: (key: string) => record(["pttl", key]),
       exec: () => transactionImpl(),
     };
     return chain;
-  },
-  set: async (...args: unknown[]) => {
-    setCalls.push(["set", ...args]);
-    return "OK";
   },
 };
 
@@ -89,41 +90,35 @@ describe("RateLimitProtection", () => {
   beforeEach(() => {
     values = structuredClone(defaults);
     consumed = 0;
-    transactionImpl = async () => {
+    consumeImpl = async () => {
       consumed += 1;
-      return [
-        [null, consumed],
-        [null, 1],
-        [null, 600_000],
-      ];
+      return [consumed, 600_000];
     };
+    transactionImpl = async () => [
+      [null, "OK"],
+      [null, 60_000],
+    ];
+    consumeCalls = [];
     transactions = [];
-    setCalls = [];
     logs.length = 0;
     memory.reset();
   });
 
-  test("consumes the edge-appended forwarded IP without Lua", async () => {
+  test("consumes the edge-appended forwarded IP with RateLimiterValkey", async () => {
     expect(
       await RateLimitProtection.check(
         request(),
         "email-addresses.request-code",
       ),
     ).toBeNull();
-    expect(transactions).toEqual([
+    expect(consumeCalls).toEqual([
       [
-        [
-          "incrby",
-          "2pm-web:rate-limit:email-addresses.request-code:10.0.0.2",
-          1,
-        ],
-        [
-          "pexpire",
-          "2pm-web:rate-limit:email-addresses.request-code:10.0.0.2",
-          600_000,
-          "NX",
-        ],
-        ["pttl", "2pm-web:rate-limit:email-addresses.request-code:10.0.0.2"],
+        "rlflxIncr",
+        "2pm-web:rate-limit:email-addresses.request-code:10.0.0.2",
+        "1",
+        "600",
+        "10",
+        "600",
       ],
     ]);
     expect(logs).toEqual([
@@ -140,11 +135,7 @@ describe("RateLimitProtection", () => {
 
   test("returns 429 and Retry-After without exposing the IP", async () => {
     consumed = 10;
-    transactionImpl = async () => [
-      [null, 11],
-      [null, 0],
-      [null, 17_000],
-    ];
+    consumeImpl = async () => [11, 17_000];
     const res = await RateLimitProtection.check(
       request(),
       "email-addresses.request-code",
@@ -183,20 +174,19 @@ describe("RateLimitProtection", () => {
     expect(
       await RateLimitProtection.check(request(""), "hearts.click"),
     ).toBeNull();
+    expect(consumeCalls).toHaveLength(0);
     expect(transactions).toHaveLength(0);
     expect(logs).toHaveLength(0);
   });
 
   test("dry-run reports a rejection but allows the request", async () => {
     values["rate-limit.api.rx-claims"]!.mode = "dry-run";
-    transactionImpl = async () => [
-      [null, 11],
-      [null, 0],
-      [null, 60_000],
-    ];
+    values["rate-limit.api.rx-claims"]!.blockDurationSeconds = 60;
+    consumeImpl = async () => [11, 60_000];
     expect(
       await RateLimitProtection.check(request(), "api.rx-claims"),
     ).toBeNull();
+    expect(transactions).toHaveLength(0);
     expect(logs).toEqual([
       expect.objectContaining(
         expectLog("abuse.protection.evaluated", {
@@ -215,7 +205,8 @@ describe("RateLimitProtection", () => {
     expect(await check()).toBeNull();
     values["rate-limit.email-addresses.request-code"]!.points = 1;
     expect((await check())?.status).toBe(429);
-    expect(transactions).toHaveLength(2);
+    expect(consumeCalls).toHaveLength(2);
+    expect(consumeCalls[1]?.slice(-2)).toEqual(["1", "600"]);
   });
 
   test("sets a hard block only when the limit is first crossed", async () => {
@@ -223,26 +214,35 @@ describe("RateLimitProtection", () => {
     policy.points = 1;
     policy.blockDurationSeconds = 60;
     consumed = 1;
-    transactionImpl = async () => [
-      [null, 2],
-      [null, 0],
-      [null, 600_000],
-    ];
+    consumeImpl = async () => [2, 600_000];
     const res = await RateLimitProtection.check(
       request(),
       "email-addresses.request-code",
     );
     expect(res?.status).toBe(429);
     expect(res?.headers.get("Retry-After")).toBe("60");
-    expect(setCalls).toEqual([
+    expect(transactions).toEqual([
       [
-        "set",
-        "2pm-web:rate-limit:email-addresses.request-code:10.0.0.2",
-        2,
-        "PX",
-        60_000,
+        [
+          "set",
+          "2pm-web:rate-limit:email-addresses.request-code:10.0.0.2",
+          2,
+          "EX",
+          60,
+        ],
+        ["pttl", "2pm-web:rate-limit:email-addresses.request-code:10.0.0.2"],
       ],
     ]);
+    consumeImpl = async () => [3, 60_000];
+    expect(
+      (
+        await RateLimitProtection.check(
+          request(),
+          "email-addresses.request-code",
+        )
+      )?.status,
+    ).toBe(429);
+    expect(transactions).toHaveLength(1);
   });
 
   test("fails open for missing or invalid client IPs", async () => {
@@ -254,7 +254,7 @@ describe("RateLimitProtection", () => {
         ),
       ).toBeNull();
     }
-    expect(transactions).toHaveLength(0);
+    expect(consumeCalls).toHaveLength(0);
     expect(logs.map((entry) => entry.fields)).toEqual(
       Array(2).fill(
         expectLog("abuse.protection.failed", {
@@ -268,7 +268,7 @@ describe("RateLimitProtection", () => {
   });
 
   test("fails open on store errors", async () => {
-    transactionImpl = () => Promise.reject(new Error("valkey unavailable"));
+    consumeImpl = () => Promise.reject(new Error("valkey unavailable"));
     expect(
       await RateLimitProtection.check(request(), "api.rx-claims"),
     ).toBeNull();
