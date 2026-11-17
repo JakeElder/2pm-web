@@ -1,8 +1,9 @@
 "use client";
 
 import { createInstance } from "i18next";
-import { useState, type ReactNode } from "react";
+import { type ReactNode,useState } from "react";
 import { I18nextProvider, initReactI18next } from "react-i18next";
+
 import type { Locale, Messages } from "../lib/i18n/messages";
 
 type I18nProviderProps = {

@@ -1,7 +1,15 @@
 "use client";
 
-import type { Locale } from "../../lib/i18n/messages";
-import { type LanguageOption, LanguageSelector } from "../ui/LanguageSelector";
+import { type Locale, locales } from "../../lib/i18n/messages";
+import {
+  defaultLanguages,
+  type LanguageOption,
+  LanguageSelector,
+} from "../ui/LanguageSelector";
+
+const languages = defaultLanguages.filter((language) =>
+  locales.includes(language.code as Locale),
+);
 
 export const LocaleSelector = ({ locale }: { locale: Locale }) => {
   const onSelect = (language: LanguageOption) => {
@@ -10,5 +18,11 @@ export const LocaleSelector = ({ locale }: { locale: Locale }) => {
     window.location.assign(url.toString());
   };
 
-  return <LanguageSelector defaultLanguage={locale} onSelect={onSelect} />;
+  return (
+    <LanguageSelector
+      languages={languages}
+      defaultLanguage={locale}
+      onSelect={onSelect}
+    />
+  );
 };

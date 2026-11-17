@@ -6,15 +6,14 @@ import { defaultLanguages } from "../src/components/ui/LanguageSelector";
 import { locales, messages } from "../src/lib/i18n/messages";
 
 describe("language selector locales", () => {
-  test("has 24 aligned selector and locale options", () => {
-    expect(defaultLanguages).toHaveLength(24);
-    expect(locales).toHaveLength(24);
-    expect(defaultLanguages.map((language) => language.code).sort()).toEqual(
-      [...locales].sort(),
+  test("aligns every supported locale with a selector option", () => {
+    expect(locales).toEqual(["en", "th"]);
+    expect(defaultLanguages.map((language) => language.code)).toEqual(
+      expect.arrayContaining(locales),
     );
     expect(
       new Set(defaultLanguages.map((language) => language.flag)).size,
-    ).toBe(24);
+    ).toBe(defaultLanguages.length);
   });
 
   test("provides complete catalogs and local flags", () => {

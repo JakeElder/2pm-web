@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import messages from "../src/lib/i18n/messages/en.json";
+import en from "../src/lib/i18n/messages/en.json";
+import th from "../src/lib/i18n/messages/th.json";
 
-const copy = messages as Record<string, string>;
-const text = (key: string) => copy[key] ?? key;
+const catalogs: Record<string, Record<string, string>> = { en, th };
+const text = (key: string, locale: "en" | "th" = "en") =>
+  catalogs[locale][key] ?? catalogs.en[key] ?? key;
 
 test("detects Thai from the browser without persisting a locale cookie", async ({
   browser,
@@ -15,10 +17,10 @@ test("detects Thai from the browser without persisting a locale cookie", async (
     await page.goto("/");
 
     await expect(page.getByTestId("email-submit")).toHaveText(
-      text("email-form.action.submit"),
+      text("email-form.action.submit", "th"),
     );
     await expect(page.getByTestId("language-selector")).toHaveText(
-      text("language-selector.trigger.label"),
+      text("language-selector.trigger.label", "th"),
     );
     const cookies = await context.cookies();
     expect(
@@ -29,68 +31,36 @@ test("detects Thai from the browser without persisting a locale cookie", async (
   }
 });
 
-test("switches through a clean redirect and persists the explicit choice", async ({
+test("switches between English and Thai and persists the choice", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByTestId("email-submit")).toHaveText(
-    text("email-form.action.submit"),
-  );
-  await expect(page.getByTestId("language-selector")).toHaveText(
-    text("language-selector.trigger.label"),
-  );
-
   await page.getByTestId("language-selector").click();
+  await expect(page.getByRole("option")).toHaveCount(2);
   await page.getByRole("option", { name: "Thai" }).click();
+
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("email-submit")).toHaveText(
-    text("email-form.action.submit"),
+    text("email-form.action.submit", "th"),
   );
-  await expect(page.getByTestId("language-selector")).toHaveText(
-    text("language-selector.trigger.label"),
-  );
-  const cookies = await page.context().cookies();
+  let cookies = await page.context().cookies();
   expect(cookies.find((cookie) => cookie.name === "2pm_locale")?.value).toBe(
     "th",
   );
 
   await page.reload();
   await expect(page.getByTestId("email-submit")).toHaveText(
-    text("email-form.action.submit"),
+    text("email-form.action.submit", "th"),
   );
 
   await page.getByTestId("language-selector").click();
   await page.getByRole("option", { name: "English" }).click();
-  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("email-submit")).toHaveText(
     text("email-form.action.submit"),
   );
-  await expect(page.getByTestId("language-selector")).toHaveText(
-    text("language-selector.trigger.label"),
-  );
-});
-
-test("selects French and Japanese from the language popover", async ({
-  page,
-}) => {
-  await page.goto("/");
-
-  await page.getByTestId("language-selector").click();
-  await page.getByRole("option", { name: "French" }).click();
-  await expect(page.getByTestId("email-submit")).toHaveText(
-    text("email-form.action.submit"),
-  );
-  await expect(page.getByTestId("language-selector")).toHaveText(
-    text("language-selector.trigger.label"),
-  );
-
-  await page.getByTestId("language-selector").click();
-  await page.getByRole("option", { name: "Japanese" }).click();
-  await expect(page.getByTestId("email-submit")).toHaveText(
-    text("email-form.action.submit"),
-  );
-  await expect(page.getByTestId("language-selector")).toHaveText(
-    text("language-selector.trigger.label"),
+  cookies = await page.context().cookies();
+  expect(cookies.find((cookie) => cookie.name === "2pm_locale")?.value).toBe(
+    "en",
   );
 });
 
@@ -102,6 +72,7 @@ test("loads language flags in the language popover", async ({ page }) => {
     name: text("language-selector.dialog.aria"),
   });
   const flags = dialog.locator("img");
+  await expect(flags).toHaveCount(2);
   await expect(flags.first()).toBeVisible();
   await expect
     .poll(() =>
@@ -117,24 +88,24 @@ test("loads language flags in the language popover", async ({ page }) => {
     .toBe(true);
 });
 
-test("renders sent, delivered, and verified states in the selected locale", async ({
+test("renders sent, delivered, and verified states in Thai", async ({
   page,
 }) => {
   const snapshots = [
     {
       state: "sent",
       verificationState: "idle",
-      expected: text("email-form.status.sent"),
+      expected: text("email-form.status.sent", "th"),
     },
     {
       state: "delivered",
       verificationState: "idle",
-      expected: text("email-form.status.delivered"),
+      expected: text("email-form.status.delivered", "th"),
     },
     {
       state: "delivered",
       verificationState: "valid",
-      expected: text("email-form.status.verified"),
+      expected: text("email-form.status.verified", "th"),
     },
   ] as const;
   let snapshot: (typeof snapshots)[number] = snapshots[0];
@@ -155,7 +126,7 @@ test("renders sent, delivered, and verified states in the selected locale", asyn
     }
     await expect(page.getByTestId("email-status")).toHaveText(current.expected);
     await expect(page.getByTestId("email-submit")).toHaveText(
-      text("email-form.action.submit"),
+      text("email-form.action.submit", "th"),
     );
   }
 });
