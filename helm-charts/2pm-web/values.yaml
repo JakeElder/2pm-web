@@ -54,6 +54,9 @@ env:
   - name: OTEL_PG_SQL_COMMENTER
     value: "true"
 
+otel:
+  resourceAttributes: {}
+
 replicas: 2
 
 autoscaling:
