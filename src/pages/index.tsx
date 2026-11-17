@@ -1,15 +1,15 @@
 import { Suspense } from "react";
 
 import { HeartCounter as ClientHeartCounter } from "../components/client/HeartCounter";
-import { I18nProvider } from "../components/I18nProvider";
-import { EmailCollector } from "../components/server/EmailCollector";
-import { GetInvolved } from "../components/server/GetInvolved";
-import { HeartCounter } from "../components/server/HeartCounter";
 import { LocaleSelector } from "../components/client/LocaleSelector";
 import {
   StreamChannelProvider,
   StreamDotEq,
 } from "../components/client/StreamChannel";
+import { I18nProvider } from "../components/I18nProvider";
+import { EmailCollector } from "../components/server/EmailCollector";
+import { GetInvolved } from "../components/server/GetInvolved";
+import { HeartCounter } from "../components/server/HeartCounter";
 import { RuntimeConfig } from "../components/server/RuntimeConfig";
 import { Body } from "../components/ui/Body";
 import { Footer } from "../components/ui/Footer";

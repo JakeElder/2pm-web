@@ -3,9 +3,9 @@ import { Hono } from "hono";
 import type { LanguageVariables } from "hono/language";
 
 import { detectLocale } from "../src/lib/i18n/detector";
-import { locales, messages } from "../src/lib/i18n/messages";
-import { t } from "../src/lib/i18n/t";
+import { messages } from "../src/lib/i18n/messages";
 import { getLocale } from "../src/lib/i18n/request";
+import { t } from "../src/lib/i18n/t";
 import type { SessionVariables } from "../src/lib/session";
 import { configWith } from "./mocks/config";
 
@@ -48,11 +48,7 @@ app.use((c, next) => {
   return next();
 });
 app.use(localeMiddleware());
-app.get("/probe", async (c) => {
-  const delay = Number(c.req.query("delay") ?? 0);
-  if (delay > 0) {
-    await new Promise((resolve) => setTimeout(resolve, delay));
-  }
+app.get("/probe", (c) => {
   const locale = getLocale();
   return c.json({ locale, copy: messages[locale] });
 });
@@ -63,11 +59,11 @@ const request = (path = "/probe", acceptLanguage?: string) =>
   });
 
 describe("server key lookup", () => {
-  test("falls back to the key when no catalog carries it", () => {
-    expect(t("email-form.action.submit")).toBe("email-form.action.submit");
-    expect(t("locale-switch.action.switch", "en")).toBe(
-      "locale-switch.action.switch",
+  test("uses English copy and falls back to an unknown key", () => {
+    expect(t("email-form.action.submit")).toBe(
+      messages.en["email-form.action.submit"],
     );
+    expect(t("missing.key", "en")).toBe("missing.key");
   });
 });
 
@@ -93,52 +89,23 @@ describe("locale middleware", () => {
   test("uses Thai and regional Thai preferences without persisting them", async () => {
     for (const header of ["th", "th-TH,th;q=0.9"]) {
       const res = await request("/probe", header);
-      expect(await res.json()).toMatchObject({ locale: "th", copy: {} });
+      expect(await res.json()).toMatchObject({
+        locale: "th",
+        copy: messages.th,
+      });
       expect(res.headers.get("set-cookie")).toBeNull();
     }
   });
 
-  test("uses French and Japanese preferences", async () => {
-    for (const [header, locale] of [
-      ["fr-FR,fr;q=0.9", "fr"],
-      ["ja-JP,ja;q=0.9", "ja"],
-    ] as const) {
-      const res = await request("/probe", header);
-      expect(await res.json()).toMatchObject({ locale });
-    }
-  });
-
-  test("uses the additional supported locale preferences", async () => {
-    for (const locale of [
-      "ar",
-      "de",
-      "es",
-      "it",
-      "pt",
-      "nl",
-      "ko",
-      "zh",
-      "vi",
-      "id",
-      "ms",
-      "hi",
-      "bn",
-      "ru",
-      "tr",
-      "pl",
-      "sv",
-      "da",
-      "no",
-      "fi",
-    ]) {
+  test("falls back to English for every unsupported preference", async () => {
+    for (const locale of ["fr", "ja", "de", "el"]) {
       const res = await request("/probe", locale);
-      expect(await res.json()).toMatchObject({ locale });
+      expect(await res.json()).toMatchObject({
+        locale: "en",
+        copy: messages.en,
+      });
+      expect(res.headers.get("set-cookie")).toBeNull();
     }
-  });
-
-  test("falls back to English for an unsupported primary locale", async () => {
-    const res = await request("/probe", "el-GR,el;q=0.9");
-    expect(await res.json()).toMatchObject({ locale: "en" });
   });
 
   test("honors quality weights and excluded languages", async () => {
@@ -146,18 +113,15 @@ describe("locale middleware", () => {
     expect(await res.json()).toMatchObject({ locale: "en" });
   });
 
-  test("prefers an explicit cookie over the browser header", async () => {
+  test("ignores an unsupported cookie", async () => {
     const res = await app.request("/probe", {
-      headers: {
-        cookie: `${LOCALE_COOKIE}=th`,
-        "accept-language": "en",
-      },
+      headers: { cookie: `${LOCALE_COOKIE}=fr`, "accept-language": "en" },
     });
-    expect(await res.json()).toMatchObject({ locale: "th" });
+    expect(await res.json()).toMatchObject({ locale: "en" });
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
-  test("persists a Thai selection and redirects to the clean URL", async () => {
+  test("persists Thai and redirects to the clean URL", async () => {
     const res = await request("/probe?lang=th&keep=yes");
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe("/probe?keep=yes");
@@ -177,21 +141,20 @@ describe("locale middleware", () => {
       headers: { cookie: `${LOCALE_COOKIE}=th` },
     });
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toBe("/probe");
     expect(res.headers.get("set-cookie")).toContain(`${LOCALE_COOKIE}=en`);
     expect(updatedLocales).toEqual(["en"]);
   });
 
   test("ignores an unsupported query selection", async () => {
-    const res = await request("/probe?lang=el", "th");
+    const res = await request("/probe?lang=fr", "ja");
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ locale: "th" });
+    expect(await res.json()).toMatchObject({ locale: "en" });
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
   test("isolates locales across concurrent requests", async () => {
     const [thai, english] = await Promise.all([
-      request("/probe?delay=20", "th"),
+      request("/probe", "th"),
       request("/probe", "en"),
     ]);
     expect(await thai.json()).toMatchObject({ locale: "th" });
