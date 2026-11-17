@@ -19,14 +19,14 @@ export type SessionDecision =
  * middleware only propagates the presented cookie without database work.
  * The static-only namespace favors cohesion over tree-shaking at this size. */
 export class Session {
-    static readonly COOKIE = "2pm_session_id";
+  static readonly COOKIE = "2pm_session_id";
 
-    static readonly TTL_MS = 30 * 24 * 60 * 60 * 1000;
+  static readonly TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-    /** Absent or malformed cookies mint; unknown valid ids adopt; live rows reuse;
-     * expired rows mint. An expired id is never resurrected once sessions carry
-     * identity, so expiry forces a clean break. */
-    static decide(
+  /** Absent or malformed cookies mint; unknown valid ids adopt; live rows reuse;
+   * expired rows mint. An expired id is never resurrected once sessions carry
+   * identity, so expiry forces a clean break. */
+  static decide(
     presented: string | undefined,
     existing: { expiresAt: Date } | null,
     now: Date = new Date(),
@@ -43,12 +43,12 @@ export class Session {
     return { kind: "mint" };
   }
 
-    static async retrieve(db: Db, id: string): Promise<SessionRow | null> {
+  static async retrieve(db: Db, id: string): Promise<SessionRow | null> {
     const [row] = await db.select().from(sessions).where(eq(sessions.id, id));
     return row ?? null;
   }
 
-    static async getLocale(db: Db, id: string): Promise<Locale> {
+  static async getLocale(db: Db, id: string): Promise<Locale> {
     try {
       const [row] = await db
         .select({ locale: sessions.locale })
@@ -60,9 +60,9 @@ export class Session {
     }
   }
 
-    /** Inserts a session and returns its id. Concurrent adopts of one presented id
-     * resolve identically, so an insert conflict needs no retry. */
-    static async insert(
+  /** Inserts a session and returns its id. Concurrent adopts of one presented id
+   * resolve identically, so an insert conflict needs no retry. */
+  static async insert(
     db: Db,
     values: { id?: string; expiresAt: Date; locale?: Locale },
   ): Promise<string> {
@@ -84,7 +84,7 @@ export class Session {
     return minted.id;
   }
 
-    static async setLocale(db: Db, id: string, locale: Locale): Promise<void> {
+  static async setLocale(db: Db, id: string, locale: Locale): Promise<void> {
     try {
       await db.update(sessions).set({ locale }).where(eq(sessions.id, id));
     } catch (err) {
@@ -92,9 +92,9 @@ export class Session {
     }
   }
 
-    /** Resolves the live session id and stored locale, inserting a row when needed.
-     * @throws On database failure; an outage never silently mints a new session. */
-    static async ensure(
+  /** Resolves the live session id and stored locale, inserting a row when needed.
+   * @throws On database failure; an outage never silently mints a new session. */
+  static async ensure(
     db: Db,
     presented: string | undefined,
     initialLocale?: Locale,

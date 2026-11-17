@@ -108,8 +108,7 @@ export const Donate = ({
               aria-controls="btc-qr"
               onClick={onToggleQr}
             >
-              <QrCode aria-hidden="true" />{" "}
-              {t("get-involved.donate.action.qr")}
+              <QrCode aria-hidden="true" /> {t("get-involved.donate.action.qr")}
             </button>
             <GetInvolved.Separator />
             <button

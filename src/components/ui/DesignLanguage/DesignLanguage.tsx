@@ -243,9 +243,7 @@ export const DesignLanguage = () => {
       <header className={css["intro"]}>
         <span className={css["eyebrow"]}>{t("design-language.eyebrow")}</span>
         <h1 className={css["title"]}>{t("design-language.title")}</h1>
-        <p className={css["description"]}>
-          {t("design-language.description")}
-        </p>
+        <p className={css["description"]}>{t("design-language.description")}</p>
       </header>
 
       <Section title={t("design-language.section.semantic-palette")}>

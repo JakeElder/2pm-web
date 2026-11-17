@@ -1,4 +1,4 @@
-import { defaultLocale, type Locale,messages } from "./messages";
+import { defaultLocale, type Locale, messages } from "./messages";
 import { getLocale } from "./request";
 
 const table = (locale: Locale): Record<string, string> =>
