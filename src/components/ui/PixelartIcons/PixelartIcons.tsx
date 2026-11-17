@@ -62,9 +62,7 @@ export const PixelartIcons = () => {
             ))}
           </div>
         ) : (
-          <p className={css["empty"]}>
-            {t("pixelart-icons.empty", { query })}
-          </p>
+          <p className={css["empty"]}>{t("pixelart-icons.empty", { query })}</p>
         )}
       </section>
     </main>

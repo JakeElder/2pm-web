@@ -320,7 +320,9 @@ export const LanguageSelector = ({
             >
               <div ref={contentRef} className={css["content"]}>
                 <div className={css["header"]}>
-                  <Combobox.Label>{t("language-selector.label")}</Combobox.Label>
+                  <Combobox.Label>
+                    {t("language-selector.label")}
+                  </Combobox.Label>
                   <button
                     className={css["close"]}
                     type="button"

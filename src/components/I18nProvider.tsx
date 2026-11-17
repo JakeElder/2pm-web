@@ -1,7 +1,7 @@
 "use client";
 
 import { createInstance } from "i18next";
-import { type ReactNode,useState } from "react";
+import { type ReactNode, useState } from "react";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 
 import type { Locale, Messages } from "../lib/i18n/messages";
@@ -12,7 +12,11 @@ type I18nProviderProps = {
   resources: Record<Locale, Messages>;
 };
 
-export const I18nProvider = ({ children, locale, resources }: I18nProviderProps) => {
+export const I18nProvider = ({
+  children,
+  locale,
+  resources,
+}: I18nProviderProps) => {
   const [instance] = useState(() => {
     const instance = createInstance().use(initReactI18next);
     instance.init({

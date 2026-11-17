@@ -131,9 +131,8 @@ describe("buildEnvReport", () => {
     const dsnCredentials = VALID.PG_DSN.match(/\/\/([^@]+)@/)![1];
     expect(out).not.toContain(dsnCredentials);
     expect(out).not.toContain("github_pat_test");
-    const valkeyCredentials = VALID.RUNTIME_CONFIG_VALKEY_DSN.match(
-      /\/\/([^@]+)@/,
-    )![1];
+    const valkeyCredentials =
+      VALID.RUNTIME_CONFIG_VALKEY_DSN.match(/\/\/([^@]+)@/)![1];
     expect(out).not.toContain(valkeyCredentials);
     const appValkeyCredentials = VALID.APP_VALKEY_DSN.match(/\/\/([^@]+)@/)![1];
     expect(out).not.toContain(appValkeyCredentials);

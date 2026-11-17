@@ -33,7 +33,7 @@ export default async function HomePage() {
 
   return (
     <I18nProvider locale={locale} resources={messages}>
-    <StreamChannelProvider baseUrl={streamSeed}>
+      <StreamChannelProvider baseUrl={streamSeed}>
         <Layout>
           <Header>
             <Logo
@@ -71,13 +71,15 @@ export default async function HomePage() {
                 color: "var(--subtext0)",
               }}
             />
-            <Suspense fallback={<ClientHeartCounter hearted={false} disabled />}>
+            <Suspense
+              fallback={<ClientHeartCounter hearted={false} disabled />}
+            >
               <HeartCounter />
             </Suspense>
             <LocaleSelector locale={locale} />
           </Footer>
         </Layout>
-    </StreamChannelProvider>
+      </StreamChannelProvider>
     </I18nProvider>
   );
 }
