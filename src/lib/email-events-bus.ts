@@ -8,8 +8,10 @@ import { Logger } from "./log";
 type Subscriber = (payload: string) => void;
 type Subscription = { unlisten: () => Promise<void> };
 
+/** Valkey channel carrying { sessionKey, emailId, state } after applied transitions. */
 export const EMAIL_STATUS_CHANNEL = "2pm-web:email-status";
 
+/** Keys event routing by an HMAC so raw session ids never enter payloads. */
 export const emailEventKey = (sessionId: string): string =>
   createHmac("sha256", config.EMAIL_EVENTS_BEARER_AUTH_TOKEN)
     .update(sessionId)
@@ -165,6 +167,8 @@ function createChannel(channel: string) {
   };
 }
 
+/** Subscribes before snapshot hydration; callers resubscribe after reconnects.
+ * Keyed subscribers share one channel connection without cross-session fanout. */
 export const listenEmailEvent = async (
   channel: string,
   cb: Subscriber,
@@ -201,6 +205,8 @@ const getPublisher = (): Valkey => {
   return publisher;
 };
 
+/** Notifications are at-most-once; streams hydrate from PostgreSQL and reconcile
+ * periodically, so exhausted retries are logged rather than thrown. */
 export const publishEmailEvent = async (
   channel: string,
   payload: string,

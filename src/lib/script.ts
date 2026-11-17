@@ -1,6 +1,10 @@
 import { bech32 } from "@scure/base";
 
+/** Derives Bitcoin scriptPubKeys from addresses at the claim trust boundary. */
 export class Script {
+  /** Derives a mainnet v0 P2WSH script from the address being paid, never from
+   * server-supplied script bytes.
+   * @throws If the address is not mainnet witness v0 P2WSH. */
   static fromAddress(addr: string): Buffer {
     const { prefix, words } = bech32.decode(addr as `${string}1${string}`);
     if (prefix !== "bc") {

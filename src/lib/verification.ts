@@ -22,13 +22,19 @@ export class ResendCooldownError extends Error {
   }
 }
 
+/** Email verification codes are minted here, stored hashed, and delivered by Email. */
 export class Verification {
+  /** Code validity window; must match the expiry copy in the email template. */
   static readonly CODE_TTL_MS = 10 * 60 * 1000;
 
+  /** Hashes credential codes for storage; plaintext codes are never persisted. */
   static hashCode(code: string): string {
     return createHash("sha256").update(code).digest("hex");
   }
 
+  /** Locks the session for cooldown, writes all verification rows transactionally, then mails.
+   * Failed sends remain as audit rows and allow immediate retry.
+   * @returns The send id used as the webhook tag's id segment. */
   static async requestCode(
     db: Db,
     sessionId: string,
@@ -83,10 +89,12 @@ export class Verification {
       await Email.sendVerificationCode(
         address,
         code,
+        // Webhook correlation is origin:kind:id, with the send id minted above.
         `2pm-web:verification:${emailId}`,
         locale,
       );
     } catch (err) {
+      // This compensation must not regress a terminal webhook that arrived first.
       try {
         await db
           .update(emails)
@@ -117,6 +125,9 @@ export class Verification {
     return { emailId };
   }
 
+  /** Locks the latest verification row; every rejection, expiry, or replay increments attempts.
+   * A valid live code consumes itself and verifies the address atomically.
+   * @returns "valid" only after both verification writes commit. */
   static async checkCode(
     db: Db,
     sessionId: string,

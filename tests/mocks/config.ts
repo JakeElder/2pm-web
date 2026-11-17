@@ -2,6 +2,8 @@ import type { SPEC } from "../../src/lib/env";
 
 type ConfigKey = keyof typeof SPEC;
 
+/** Complete base because process-global mock.module makes partial configs unsafe.
+ * Override only varied keys; descriptors preserve getter-backed mutable state. */
 const BASE = {
   ABUSE_PROTECTION_LOG_LEVEL: "none",
   APP_POOL_CONNECTION_TIMEOUT_MS: 5_000,

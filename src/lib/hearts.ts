@@ -17,6 +17,7 @@ const readTotalKv = async (): Promise<number> => {
   return raw === null ? 0 : Number(raw);
 };
 
+/** Degraded-mode total; the database mirror becomes stale as the Valkey tally moves. */
 const readTotalDb = (db: Db): Promise<number> =>
   db
     .select({ value: appState.value })
@@ -52,6 +53,9 @@ export class Hearts {
     }
   }
 
+  /** Sets this session's heart with an optimistic Valkey delta. The conditional
+   * UPDATE matches only a flip, and the delta rolls back on no flip or db failure,
+   * so repeats and retries after a lost response cannot double-count. */
   static async set(
     db: Db,
     sessionId: string,

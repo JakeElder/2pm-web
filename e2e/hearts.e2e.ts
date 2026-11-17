@@ -4,12 +4,15 @@ import messages from "../src/lib/i18n/messages/en.json";
 
 const copy = messages as Record<string, string>;
 
+// Streamed snapshots briefly coexist with the suspended fallback; the resolved
+// instance is always last in DOM order.
 const heartButton = (page: import("@playwright/test").Page) =>
   page.getByRole("button", { name: copy["hearts.action.give"] }).last();
 
 const heartCount = (page: import("@playwright/test").Page) =>
   page.getByTestId("heart-count").last();
 
+// The persisted total is unknown; wait for the streamed snapshot, not an absolute value.
 const readTotal = async (
   page: import("@playwright/test").Page,
 ): Promise<number> => {
@@ -33,6 +36,7 @@ test("toggles the heart with a durable session across reloads", async ({
   page,
 }) => {
   await page.goto("/");
+  // The counter EventSource marks hydration; earlier clicks hit markup without handlers.
   await page.waitForRequest(
     (request) => request.url().includes("/api/counter"),
     { timeout: 10_000 },
@@ -48,6 +52,7 @@ test("toggles the heart with a durable session across reloads", async ({
     (before + 1).toLocaleString("en-US"),
   );
 
+  // The first click minted the session; reload proves server-side pressed and counted state.
   await page.reload();
   await expect(heartButton(page)).toHaveAttribute("aria-pressed", "true");
   expect(await readTotal(page)).toBe(before + 1);

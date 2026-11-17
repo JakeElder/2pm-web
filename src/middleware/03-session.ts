@@ -18,6 +18,8 @@ import type { Locale } from "../lib/i18n/messages";
 import { Session, type SessionVariables } from "../lib/session";
 import { runWithSession } from "../lib/session-request";
 
+// Health, SSE, and sessionless API routes skip propagation; email handlers
+// create durable sessions locally.
 const OPEN_PATHS = new Set([
   "/healthz",
   "/statusz",
@@ -27,6 +29,7 @@ const OPEN_PATHS = new Set([
   "/api/rx-claims",
 ]);
 
+// Known paths get low-cardinality span routes; everything else is unmatched.
 const ROUTES = new Set([
   "/",
   "/email-addresses",
@@ -44,6 +47,7 @@ const session: MiddlewareHandler<{
   const cookie = getCookie(c, Session.COOKIE);
   const presented = cookie && isUuid(cookie) ? cookie : undefined;
   const route = ROUTES.has(c.req.path) ? c.req.path : "unmatched";
+  // Join caller W3C context and retain only validated e2e baggage.
   const inbound = withE2EBaggage(
     propagation.extract(
       context.active(),

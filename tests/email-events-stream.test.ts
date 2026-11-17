@@ -78,6 +78,7 @@ describe("email stream startup", () => {
     )!;
     const reader = stream.getReader();
 
+    // The subscription exists before snapshot hydration resolves.
     await new Promise<void>((resolve) => {
       const wait = () => (subscriber ? resolve() : setTimeout(wait, 1));
       wait();
@@ -94,6 +95,7 @@ describe("email stream startup", () => {
     const chunks = await readChunks(reader, 2);
 
     expect(subscriptionKey).toBe(`key-${SESSION_ID}`);
+    // Buffered replay carries the transition rank without reverting the snapshot.
     expect(chunks).toEqual([
       `data: ${JSON.stringify({
         state: "sending",

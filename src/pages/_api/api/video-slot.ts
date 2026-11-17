@@ -2,6 +2,7 @@ import { withServerBoundary } from "../../../lib/failure";
 import { t } from "../../../lib/i18n/t";
 import { selectVideoHost, videoFleetReady } from "../../../lib/video-fleet";
 
+/** Returns a healthy video relay origin without proxying the stream. */
 export const GET = (req: Request) =>
   withServerBoundary("GET /api/video-slot", req, async () => {
     await videoFleetReady();

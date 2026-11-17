@@ -198,6 +198,8 @@ export const EmailCollector = ({
         resendInSeconds?: number;
       } | null;
       updateResendCooldown(accepted?.resendInSeconds ?? 60);
+      // The mount-time stream may have closed on an idle or terminal snapshot;
+      // resubscribe so this send's lifecycle still streams.
       subscribe();
     } catch {
       setEmailError("root.server", { type: "network" });

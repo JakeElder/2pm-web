@@ -15,6 +15,7 @@ import css from "./MakeItLoud.module.css";
 
 const PITCH = 6;
 const DOT_RADIUS = 1.5;
+// The volume band spans 14 pitches: 13 slider columns between two boundaries.
 const COLUMN_COUNT = 13;
 
 export const MakeItLoud = ({
@@ -231,6 +232,7 @@ export const MakeItLoud = ({
         session.setVolume(currentVolume || 1);
       }
       if (url !== streamUrl) {
+        // Guard volume gestures until the replacement session's effect subscribes.
         playbackStateRef.current = { playing: false, starting: true };
       }
       monitorPlayback(session.play());

@@ -8,6 +8,7 @@ import {
 export const POST = (_req: Request) =>
   new Response("not found", { status: 404 });
 
+// The session selects the send, so arbitrary ids are not an existence oracle.
 export const GET = async (req: Request) => {
   let setCookie: string | undefined;
   const response = await withServerBoundary(

@@ -2,6 +2,7 @@ import type { MiddlewareHandler } from "hono";
 
 import { runtimeConfig } from "../lib/runtime-config";
 
+// Runs before session middleware so maintenance responses never mint sessions.
 const OPEN_PATHS = new Set([
   "/healthz",
   "/statusz",

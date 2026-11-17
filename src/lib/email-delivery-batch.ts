@@ -17,6 +17,8 @@ const queue: QueuedEvent[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | undefined;
 const FLUSH_INTERVAL_MS = 250;
 
+/** Ack-then-flush: the HTTP handler enqueues and returns immediately. The flusher
+ * applies transitions in batches, keeping webhook round-trips off the critical path. */
 export const enqueueEmailEvent = (
   db: Db,
   id: string,

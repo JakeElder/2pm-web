@@ -21,6 +21,7 @@ const SOURCE = {
   rootsPat: "test-pat",
 };
 
+// Same pool vector as merkle.test.ts: idx 6800, partition 5000_10000.
 const ADDR = "bc1qyfjuvt82x4c7yhe4vjf7cjgszn8336u7sfswvq9t5dkwhvln4pfqjevphh";
 const PACKED_PROOF =
   "b7ba6c040c388665f7ca6124fae288a6b8978ced9318f618aa3467316f8fefd91e" +
@@ -122,6 +123,7 @@ describe("Teller.claim", () => {
     await expect(Teller.claim(SOURCE)).rejects.toMatchObject({
       code: ErrorCode.CLAIM_VERIFICATION_FAILED,
     });
+    // Initial root fetch plus one refresh retry.
     expect(rootsCalls).toBe(2);
   });
 

@@ -12,6 +12,7 @@ const reqLog: MiddlewareHandler<{ Variables: SuVariables }> = async (
   if (c.req.path === "/healthz") {
     return;
   }
+  // Request lines are noise at default info; errors surface via warn/error instead.
   Logger.debug(
     {
       method: c.req.method,

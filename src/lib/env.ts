@@ -1,11 +1,14 @@
 import { bool, cleanEnv, num, port, str, type ValidatorSpec } from "envalid";
 
+// Mask a credentialed URL's password while keeping user, host, and path visible.
 const maskDsn = (v: string): string =>
   v.replace(/(\/\/[^:/]+:)[^@]*@/, "$1****@");
 
 const maskToken = (v: string): string =>
   v.length > 0 ? `[set, ${v.length} chars]` : "[empty]";
 
+/** Envalid spec as data with per-key maskers for check-env. Keys without a
+ * masker are non-sensitive and print in full. */
 export const SPEC = {
   ABUSE_PROTECTION_LOG_LEVEL: {
     validator: str({ choices: ["none", "debug"], default: "none" }),
@@ -87,15 +90,20 @@ export type EnvReport = {
   errors: string[];
 };
 
+/** Validates and masks env without throwing or importing side-effectful lib/config.
+ * Invalid env becomes report content, and only the passed object is read. */
 export const buildEnvReport = (
   env: Record<string, string | undefined> = process.env,
 ): EnvReport => {
   const errors: string[] = [];
   const validators = validatorsFor(env);
   try {
+    // Replace envalid's process.exit reporter so the caller can render failures.
     cleanEnv(env, validators, {
       reporter: ({ errors: errs }) => {
         const msgs = Object.entries(errs).map(([k, e]) => {
+          // Envalid 8 gives EnvMissingError the message "undefined";
+          // the constructor name is the reliable signal.
           const detail =
             e instanceof Error && e.constructor.name === "EnvMissingError"
               ? "required but not set"
@@ -125,6 +133,7 @@ export const buildEnvReport = (
           source: "env" as const,
         };
       }
+      // A lone-key validation run materializes a spec default for display.
       let def: unknown;
       try {
         def = cleanEnv(
@@ -144,6 +153,7 @@ export const buildEnvReport = (
   return { ok: errors.length === 0, rows, errors };
 };
 
+/** Renders log-safe plain text unless the CLI explicitly opts into color. */
 export const renderEnvReport = (
   report: EnvReport,
   opts: { color?: boolean } = {},

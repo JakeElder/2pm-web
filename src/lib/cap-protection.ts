@@ -4,6 +4,8 @@ import type { CapOperation } from "./events";
 import { t } from "./i18n/t";
 import { Logger } from "./log";
 
+/** Maps Cap outcomes to operation-specific responses and rejection events;
+ * provider failures fail closed. */
 export class CapProtection {
   static async check(
     token: unknown,

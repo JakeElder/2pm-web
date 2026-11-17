@@ -53,6 +53,7 @@ export const DotCanvas = () => {
         : 0;
       context.fillStyle = computed.getPropertyValue("--mantle").trim();
 
+      // One path per dot field; header mutations trigger full redraws.
       const drawRegion = (startY: number, endY: number, gridOffset = 0) => {
         context.beginPath();
         for (let y = startY + gridOffset; y < endY; y += pitch) {

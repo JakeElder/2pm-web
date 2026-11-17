@@ -31,6 +31,8 @@ const { AppError } = await import("../src/lib/errors");
 import type { Db } from "../src/lib/db";
 import type { HeartState } from "../src/lib/hearts";
 
+// Drizzle fakes queue selects and capture chain arguments; PgDialect renders
+// SQL fragments so predicates and delta contracts can be asserted.
 let selectResults: Record<string, unknown>[][];
 let selectWheres: SQL[];
 let updateCalls: { set: unknown; where: SQL }[];

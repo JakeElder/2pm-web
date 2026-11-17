@@ -2,6 +2,8 @@ import { config } from "./lib/config";
 import { handleInternalEmailEvent } from "./lib/email-events-http";
 import { Logger } from "./lib/log";
 
+// Waku's Hono adapter replaces global Response after preloads; Bun.serve
+// requires the native constructor captured before that replacement.
 const NativeResponse = globalThis.Response;
 
 export const server = Bun.serve({

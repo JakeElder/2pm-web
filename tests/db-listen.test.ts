@@ -15,6 +15,8 @@ const { createListen } = await import("../src/lib/db/listen");
 
 const CHANNEL = "email_status";
 
+// Fakes only the pg Client surface createListen touches. connectGate holds the
+// handshake open to exercise subscribers joining an in-flight LISTEN.
 const makeClient = (
   connectError: Error | null,
   connectGate: Promise<void> | null,

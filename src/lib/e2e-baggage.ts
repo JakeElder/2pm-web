@@ -7,12 +7,15 @@ const SUITE_VALUE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const RUN_ID_VALUE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/** Telemetry may carry only these validated e2e baggage keys. */
 export const isE2EBaggageKey = (key: string): boolean =>
   key === SUITE_KEY || key === RUN_ID_KEY;
 
 const validValue = (key: string, value: string): boolean =>
   key === SUITE_KEY ? SUITE_VALUE.test(value) : RUN_ID_VALUE.test(value);
 
+/** Replaces extracted baggage with validated e2e entries only, so arbitrary
+ * inbound baggage never enters telemetry or onward requests. */
 export const withE2EBaggage = (parent: Context): Context => {
   const entries: Record<string, { value: string }> = {};
   for (const [key, entry] of propagation.getBaggage(parent)?.getAllEntries() ??

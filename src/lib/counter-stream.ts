@@ -26,6 +26,7 @@ const poll = async () => {
       notify(value);
     }
   } catch {
+    // A transient read failure stays silent; the next poll retries.
   } finally {
     inFlight = false;
   }

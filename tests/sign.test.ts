@@ -5,6 +5,8 @@ import { Sign } from "../src/lib/sign";
 
 const ADDR = "bc1qyfjuvt82x4c7yhe4vjf7cjgszn8336u7sfswvq9t5dkwhvln4pfqjevphh";
 
+// Production uses gpg --quick-generate-key ed25519 sign (v4 ed25519Legacy);
+// this ecc+ed25519Legacy fixture generates the same key shape.
 const generate = async () =>
   openpgp.generateKey({
     type: "ecc",

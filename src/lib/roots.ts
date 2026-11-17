@@ -5,9 +5,13 @@ import { AppError, ErrorCode } from "./errors";
 import { Roots } from "./merkle";
 import { OUTBOUND_REQUEST_TIMEOUT_MS } from "./outbound";
 
+/** Pinned Merkle roots from sctk-verify, cached for 60 seconds. */
 export class RootsCache {
   private static cache = new Map<string, CacheItem<Promise<Roots>>>();
 
+  /** Fetches and decodes the pinned root set.
+   * @param pat - GitHub PAT authorizing the raw fetch.
+   * @throws AppError On a failed response or a body failing the Roots schema. */
   static async fetch(url: string, pat: string): Promise<Roots> {
     try {
       const res = await fetch(url, {
@@ -36,6 +40,8 @@ export class RootsCache {
     }
   }
 
+  /** Returns cached roots within the TTL. Rejections evict the in-flight promise
+   * so a transient failure is not served from cache until the TTL lapses. */
   static get = memoize(
     async (url: string, pat: string): Promise<Roots> => {
       try {
@@ -48,6 +54,7 @@ export class RootsCache {
     { maxAge: 60_000, cache: RootsCache.cache },
   );
 
+  /** Drops every cached root set so the next get refetches. */
   static clear(): void {
     RootsCache.cache.clear();
   }

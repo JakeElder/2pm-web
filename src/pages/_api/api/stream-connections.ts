@@ -5,6 +5,7 @@ import {
   streamFleetReady,
 } from "../../../lib/stream-fleet";
 
+/** SSE of the fleet-wide audience, summed across every live relay including full ones. */
 export const GET = (req: Request) =>
   withServerBoundary("GET /api/stream-connections", req, async () => {
     const encoder = new TextEncoder();

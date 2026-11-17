@@ -74,14 +74,18 @@ export const InlineIcon = ({ icon: IconComponent }: IconProps) => (
 export const formatCounter = (value: number): string =>
   String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
+/** Must settle before COUNTER_POLL_INTERVAL so reel updates remain readable. */
 export const COUNTER_TRANSITION_MS = 450;
 
+/** Each digit box is a padlock wheel with three descending 9-0 cycles. Positions
+ * only decrease, so one numeric step scrolls one adjacent row, including 9 to 0. */
 export const COUNTER_REEL_DIGITS_PER_CYCLE = 10;
 export const COUNTER_REEL_CYCLES = 3;
 export const COUNTER_REEL_ROWS =
   COUNTER_REEL_CYCLES * COUNTER_REEL_DIGITS_PER_CYCLE;
 export const COUNTER_REEL_DIGITS = "9876543210".repeat(COUNTER_REEL_CYCLES);
 
+/** Must match --counter-digit-row, including the digit box's vertical padding. */
 export const COUNTER_REEL_ROW_HEIGHT = 36;
 
 const COUNTER_REEL_CONFIG = {
@@ -89,9 +93,13 @@ const COUNTER_REEL_CONFIG = {
   easing: easings.easeOutQuad,
 };
 
+/** Rests in the middle cycle, leaving a full cycle of lower-row headroom before
+ * rebase. Row digits descend, hence 10 + (9 - digit). */
 export const initialReelPosition = (digit: number): number =>
   COUNTER_REEL_DIGITS_PER_CYCLE + (COUNTER_REEL_DIGITS_PER_CYCLE - 1 - digit);
 
+/** Shifts a bottom-cycle position up by whole cycles. Repeated digits make this
+ * invisible while keeping positions bounded as the wheel advances downward. */
 export const rebaseReelPosition = (position: number): number => {
   let rebased = position;
   while (rebased < COUNTER_REEL_DIGITS_PER_CYCLE) {
@@ -105,6 +113,8 @@ const reelRowDigit = (row: number): number =>
     COUNTER_REEL_DIGITS_PER_CYCLE) %
   COUNTER_REEL_DIGITS_PER_CYCLE;
 
+/** Finds the nearest preceding row showing `digit`, so each numeric step advances
+ * one physical row. Call after rebase; unchanged digits would lap a full cycle. */
 export const forwardReelTarget = (position: number, digit: number): number => {
   const nextRow = Math.ceil(position) - 1;
   const step =
@@ -114,6 +124,7 @@ export const forwardReelTarget = (position: number, digit: number): number => {
   return nextRow - step;
 };
 
+/** Shared by SSR and the client spring; decreasing positions move the strip down. */
 export const reelTransform = (position: number): string =>
   `translateY(${position * -COUNTER_REEL_ROW_HEIGHT}px)`;
 
@@ -122,6 +133,8 @@ type CounterElementProps = {
   immediate: boolean;
 };
 
+/** Comma mount choreography: widen, drop and fade, bounce, then settle within
+ * COUNTER_POLL_INTERVAL. */
 export const COUNTER_COMMA_MOUNT = {
   slotMaxWidthPx: 10,
   widthMs: 200,
@@ -199,6 +212,8 @@ const useCounterCommaMount = ({
   return mount;
 };
 
+/** Digit mounts reveal vertically without squashing the glyph, then overshoot
+ * and settle at exact resting dimensions within COUNTER_POLL_INTERVAL. */
 export const COUNTER_NUMBER_MOUNT = {
   revealMs: 250,
   popMs: 120,
@@ -269,6 +284,8 @@ const CounterDigit = ({
       return;
     }
     displayed.current = digit;
+    // Rebase the live position and start in the same tick so an interrupted
+    // scroll cannot expose the whole-cycle shift.
     const current = reel.get();
     const rebased = rebaseReelPosition(current);
     if (rebased !== current) {
@@ -320,6 +337,8 @@ const CounterComma = (props: CounterElementProps) => {
   );
 };
 
+/** New-length slots and digit/comma type switches mount fresh elements; ordinary
+ * digit changes reuse the reel. */
 export const isSpawningCounterElement = (
   previousCharacters: string[],
   index: number,
@@ -373,6 +392,7 @@ export const Counter = ({ value }: { value: number }) => {
 
   return (
     <span className={css["counter-container"]}>
+      {/* Repeated reel glyphs are visual only; expose one formatted value to AT. */}
       <code className={css["counter"]} aria-live="polite" aria-atomic="true">
         <span className={css["counter-value"]}>{formatCounter(value)}</span>
         <span aria-hidden="true" className={css["counter-row"]}>

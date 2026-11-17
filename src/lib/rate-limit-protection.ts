@@ -79,6 +79,7 @@ const consume = async (
   }
 };
 
+/** Per-IP abuse throttle; missing client IPs and store failures fail open. */
 export class RateLimitProtection {
   static async check(
     req: Request,

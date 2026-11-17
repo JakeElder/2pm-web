@@ -31,4 +31,5 @@ if [[ -s $profile_dir/$profile_name ]]; then
 else
   printf 'CPU profile missing at %s/%s (server exit %s)\n' "$profile_dir" "$profile_name" "$status" >&2
 fi
+# Keep the container alive after a profiled server exits so its CPU profile can be collected.
 exec sleep infinity

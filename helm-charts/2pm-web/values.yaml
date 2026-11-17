@@ -5,6 +5,8 @@ image:
 imagePullSecrets:
   - name: gitea-registry
 
+# web-env keys are injected individually so the manifest names the app's
+# secret contract instead of importing the whole secret with envFrom.
 secretEnv:
   - CAP_SECRET
   - EMAIL_EVENTS_BEARER_AUTH_TOKEN
@@ -44,6 +46,7 @@ env:
     value: "2pm-web"
   - name: TZ
     value: "Asia/Bangkok"
+  # Non-secret OTel config lives here; only secret-bearing values use web-env.
   - name: OTEL_ENABLED
     value: "true"
   - name: OTEL_EXPORTER_OTLP_ENDPOINT
@@ -87,6 +90,8 @@ storybook:
     limits:
       memory: 128Mi
 
+# Single-replica app Valkey on local-path storage for counters and email pub/sub.
+# Node loss drops keys; counters rebuild and PostgreSQL stays authoritative for email and hearts.
 valkey:
   image:
     repository: valkey/valkey

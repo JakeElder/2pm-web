@@ -5,6 +5,7 @@ import { Logger } from "../log";
 type Subscriber = (payload: string) => void;
 type PayloadKey = (payload: string) => string | undefined;
 
+/** Creates the dedicated connection used by a channel's shared listener. */
 export type NewClient = () => PgClient;
 
 const DEFAULT_RECONNECT_DELAY_MS = 1_000;
@@ -13,6 +14,9 @@ const channelIdentifier = (channel: string): string =>
     ? channel
     : `"${channel.replaceAll('"', '""')}"`;
 
+/** One dedicated connection per channel fans out to in-process subscribers.
+ * It opens with the first subscriber, closes with the last, and reconnects
+ * while subscribers remain. */
 export const createListen = (
   newClient: NewClient,
   reconnectDelayMs = DEFAULT_RECONNECT_DELAY_MS,
@@ -33,12 +37,14 @@ export const createListen = (
       if (msg.channel !== channel || msg.payload === undefined) {
         return;
       }
+      // One throwing subscriber cannot break fanout to the others.
       const deliver = (subscriber: Subscriber) => {
         try {
           subscriber(msg.payload!);
         } catch {}
       };
       subscribers.forEach(deliver);
+      // Decode keyed payloads once; unkeyed subscribers retain full fanout.
       if (keyedSubscribers.size > 0 && payloadKey) {
         const key = payloadKey(msg.payload);
         if (key !== undefined) {
@@ -84,6 +90,7 @@ export const createListen = (
       try {
         await next.connect();
         await next.query(`LISTEN ${channelIdentifier(channel)}`);
+        // The last subscriber can leave while this connection is opening.
         if (subscriberCount === 0) {
           await next.end();
         }
@@ -92,6 +99,8 @@ export const createListen = (
         throw err;
       }
     };
+    /** Resolves only once LISTEN is active so a late joiner can hydrate without
+     * a lost-notify window; concurrent callers share one open. */
     const open = (): Promise<void> => {
       if (!opening && !client && !reconnectTimer) {
         opening = tryOpen().finally(() => {
@@ -166,6 +175,8 @@ export const createListen = (
     };
   };
 
+  /** LISTENs over the shared connection. Cleanup is non-throwing so
+   * fire-and-forget SSE teardown is safe. */
   const listen = async (
     channel: string,
     cb: (payload: string) => void,
@@ -180,6 +191,7 @@ export const createListen = (
     try {
       await listener.open();
     } catch {
+      // The failure path already logged and scheduled the first reconnect.
     }
     let done = false;
     return {

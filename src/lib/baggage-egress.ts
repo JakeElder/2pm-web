@@ -29,6 +29,8 @@ const configuredHosts = (): Set<string> => {
   return hosts;
 };
 
+/** Allows baggage only to configured internal services, loopback/private networks,
+ * and allowlisted hosts. Other hosts keep traceparent but never receive e2e baggage. */
 export const baggageEgressAllowed = (url: URL): boolean => {
   const host = url.hostname.toLowerCase();
   return (

@@ -6,6 +6,8 @@ import {
   EVENTS,
 } from "../../src/lib/events";
 
+/** One complete Logger surface because any file's process-global mock can win.
+ * Keeping it complete prevents cross-file consumers from missing methods. */
 export type MockLogEntry = {
   name: EventName;
   level: string;

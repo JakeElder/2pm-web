@@ -3,6 +3,7 @@ import FFT from "fft.js";
 export const ANALYSER_FFT_SIZE = 1024;
 export const ANALYSER_HOP_SIZE = 512;
 
+/** Levels below this snap to zero so consumers can settle to rest. */
 const LEVEL_FLOOR = 0.001;
 
 const SMOOTHING_PER_HOP = 0.31640625;
@@ -26,6 +27,7 @@ export class SpectrumAnalyser {
     }
   }
 
+  /** The returned view is reused and overwritten by the next analysis. */
   analyze(frame: Float32Array): Uint8Array {
     for (let index = 0; index < ANALYSER_FFT_SIZE; index++) {
       this.input[index] = (frame[index] ?? 0) * this.window[index];
@@ -54,6 +56,7 @@ export class SpectrumAnalyser {
   }
 }
 
+/** Maps FFT bins onto column targets with a power-curve band split. */
 export const spectrumTargets = (
   spectrum: ArrayLike<number>,
   columns: number,
@@ -82,6 +85,7 @@ export const spectrumTargets = (
   return targets;
 };
 
+/** Blends fresh targets over decaying current levels, one value per column. */
 export const spectrumLevels = (
   spectrum: ArrayLike<number>,
   current: number[],

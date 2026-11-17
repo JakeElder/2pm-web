@@ -14,6 +14,8 @@ import { Logger } from "./log";
 import { tracer, withOperationSpan } from "./otel";
 import type { VerificationState } from "./schemas";
 
+/** Jitters reconciliation by +/-25% so stream cohorts do not poll snapshots
+ * in lockstep. */
 export const reconcileDelayMs = (intervalMs: number): number =>
   Math.round(intervalMs * (0.75 + Math.random() / 2));
 
@@ -32,6 +34,7 @@ type CloseReason =
   | "hydration_error"
   | "stream_write_error";
 
+/** Coordinates PubSub, snapshot hydration, forward-only delivery, and cleanup. */
 class SessionEmailStream {
   private last = -1;
   private closed = false;
@@ -58,6 +61,8 @@ class SessionEmailStream {
     this.spanContext = trace.setSpan(context.active(), this.span);
   }
 
+  /** Subscribes before hydration so a transition during the snapshot is buffered;
+   * slow reconciliation covers notifications lost while PubSub reconnects. */
   async start(): Promise<void> {
     if (this.signal.aborted) {
       this.close();
@@ -73,6 +78,7 @@ class SessionEmailStream {
       void this.subscription.unlisten();
       return;
     }
+    // SSE pings keep intermediaries from treating idle streams as dead.
     this.heartbeat = setInterval(() => this.enqueue(": ping\n\n"), 25_000);
 
     let snapshot: Awaited<ReturnType<typeof EmailDelivery.latestForSession>>;
@@ -211,6 +217,7 @@ class SessionEmailStream {
     this.enqueue(`data: ${JSON.stringify(snapshot)}\n\n`);
   }
 
+  /** Emits only forward rank transitions and closes on terminal delivery states. */
   private push(
     state: EmailState,
     verificationState = this.verificationState,
@@ -228,6 +235,7 @@ class SessionEmailStream {
     }
   }
 
+  /** Filters by session and tracked send; malformed JSON never reaches the stream. */
   private readonly onNotify = (payload: string): void => {
     if (this.closed) {
       return;
@@ -272,6 +280,7 @@ class SessionEmailStream {
 
   private readonly onAbort = (): void => this.close("client_abort");
 
+  /** Makes cleanup idempotent across terminal delivery, abort, and hydration errors. */
   readonly close = (reason: CloseReason = "client_abort"): void => {
     if (this.closed) {
       return;
@@ -297,6 +306,9 @@ class SessionEmailStream {
 const activeSessionStreams = new Map<string, number>();
 const MAX_SESSION_STREAMS = 3;
 
+/** Creates a session-scoped SSE stream for the latest verification send.
+ * Snapshots restore delivery, terminal verification, and address state.
+ * @returns null when the session already has three active streams. */
 export const createEmailEventStream = (
   sessionId: string,
   signal: AbortSignal,

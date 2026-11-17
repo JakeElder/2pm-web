@@ -68,6 +68,8 @@ mock.module("../src/lib/templates", () => ({
 const { ResendCooldownError, Verification } =
   await import("../src/lib/verification");
 
+// Captures Verification's drizzle writes. executeResults fronts requestCode's
+// insert; later recordEvent calls default to the applied notify outcome.
 const executeStatement = (statement: SQL) => {
   executed.push(statement);
   const result = executeResults.shift();
@@ -187,6 +189,7 @@ describe("Verification.requestCode", () => {
     );
 
     const record = new PgDialect().sqlToQuery(executed[1]);
+    // recordEvent applies sent; the bus publishes after commit, not in this SQL.
     expect(record.sql).not.toContain("pg_notify");
     expect(record.params).toContain("sent");
   });

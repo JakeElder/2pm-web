@@ -7,10 +7,12 @@ import { appValkey } from "./valkey";
 const HIT_COUNT_KEY = "2pm-web:hit-count";
 const FLUSH_INTERVAL_MS = 50;
 
+/** Per-process hit batching with pending deltas retained for retry after failure. */
 export class Counter {
   private static pending = 0;
   private static flushPromise: Promise<void> | undefined;
 
+  /** GET is nil before the first increment; the hit count starts at zero. */
   static async get(): Promise<number> {
     try {
       const value = await appValkey().get(HIT_COUNT_KEY);

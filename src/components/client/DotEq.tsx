@@ -56,6 +56,8 @@ export const DotGrid = ({
   );
 };
 
+/** Toggles data-active on grid spans, touching only columns whose lit count
+ * changed since the previous frame. */
 export const applyLitToGrid = (
   root: HTMLDivElement,
   lit: number[],

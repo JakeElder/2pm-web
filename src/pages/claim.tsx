@@ -8,6 +8,7 @@ import { tracer } from "../lib/otel";
 import { isSu } from "../lib/su";
 import { type SignedClaim, Teller } from "../lib/teller";
 
+/** Dynamic rendering preserves the auth middleware before this page. */
 export const getConfig = () => ({ render: "dynamic" as const });
 
 export default async function HomePage() {

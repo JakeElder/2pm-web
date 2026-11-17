@@ -10,6 +10,7 @@ const CONTEXT_KEY = Symbol.for("2pm.db.operation-context");
 const processContext = globalThis as typeof globalThis & {
   [CONTEXT_KEY]?: AsyncLocalStorage<PoolOperation>;
 };
+// The OTel preload and Waku bundle load separate copies; globalThis shares context.
 processContext[CONTEXT_KEY] ??= new AsyncLocalStorage<PoolOperation>();
 const operationContext = processContext[CONTEXT_KEY];
 

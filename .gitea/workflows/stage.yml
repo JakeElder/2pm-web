@@ -1,5 +1,7 @@
 name: stage
 
+# Images are pushed before their tags land on develop. Argo CD follows the
+# deployment commit; CI never receives cluster credentials.
 on:
   push:
     branches: [develop]

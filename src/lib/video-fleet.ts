@@ -3,6 +3,7 @@ import { Valkey } from "iovalkey";
 import { config } from "./config";
 import { Logger } from "./log";
 
+/** Video fleet identity map plus per-node TTL heartbeats hydrated from infra-kv. */
 const PREFIX = "infra-kv";
 const NAMESPACE = "video-relay";
 const FLEET_KEY = `${PREFIX}:${NAMESPACE}:fleet`;
@@ -134,6 +135,7 @@ const createFleetClient = (): FleetClient => {
               ids.length === 0 ? [] : await reader.mget(...ids.map(nodeKey));
             nodes = ids.flatMap((id, index) => {
               const raw = heartbeats[index];
+              // A missing TTL heartbeat means the relay is down and ineligible.
               if (raw === null || raw === undefined) {
                 return [];
               }
@@ -192,15 +194,19 @@ const globalForFleet = globalThis as typeof globalThis & {
 const fleet = (): FleetClient =>
   (globalForFleet.__2pmWebVideoFleet ??= createFleetClient());
 
+/** Resolves after the first hydration attempt, including an empty or failed one. */
 export const videoFleetReady = (): Promise<void> => fleet().ready();
 
+/** Forces a coalesced re-read of the video fleet map from infra-kv. */
 export const hydrateVideoFleet = (): Promise<void> => fleet().hydrate();
 
+/** Nodes with valid heartbeats, including relays already at capacity. */
 export const liveVideoNodes = (): VideoFleetNode[] => [...fleet().get()];
 
 const loadRatio = (node: VideoFleetNode) =>
   Math.max(node.connections / node.limit, node.outboundBps / node.limitBps);
 
+/** Nodes with session and bandwidth headroom, least relative load first. */
 export const healthyVideoNodes = (): VideoFleetNode[] =>
   liveVideoNodes()
     .filter(
@@ -209,6 +215,7 @@ export const healthyVideoNodes = (): VideoFleetNode[] =>
     )
     .sort((a, b) => loadRatio(a) - loadRatio(b));
 
+// Eligible origins are bare HTTP URLs on port 8889 in the 100.64/10 network.
 const bareIpv4Url = /^http:\/\/((?:\d{1,3}\.){3}\d{1,3}):8889\/?$/;
 
 const toOrigin = (value: string): string | undefined => {
@@ -237,6 +244,7 @@ const toOrigin = (value: string): string | undefined => {
   }
 };
 
+/** Least-loaded healthy node as an allowlisted origin, or undefined. */
 export const selectVideoHost = (): string | undefined => {
   for (const node of healthyVideoNodes()) {
     const origin = toOrigin(node.url);

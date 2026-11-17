@@ -6,6 +6,7 @@ const CapToken = Type.String({
   maxLength: CAP_TOKEN_MAX_LENGTH,
 });
 
+/** Public email-address submission before Cap is attached. */
 export const CreateEmail = Type.Object({
   email: Type.String({
     maxLength: 254,
@@ -13,26 +14,36 @@ export const CreateEmail = Type.Object({
   }),
 });
 
+/** Full submission boundary, including the solved Cap token. */
 export const CreateEmailRequest = Type.Intersect([
   CreateEmail,
   Type.Object({ capToken: CapToken }),
 ]);
 
+/** Public claim request; Cap is optional only when explicitly disabled. */
 export const RxClaimRequest = Type.Object({
   capToken: Type.Optional(CapToken),
 });
 
+/** Six-digit code for the session's latest verification send. */
 export const VerifyEmail = Type.Object({
   code: Type.String({ pattern: "^[0-9]{6}$" }),
 });
 
+/** True gives this session's heart; false takes it back. */
 export const HeartRequest = Type.Object({ give: Type.Boolean() });
 
+/** Maximum failed guesses against one issued code. */
 export const VERIFICATION_MAX_ATTEMPTS = 10;
 
+/** Result returned by the code-check endpoint. */
 export type VerificationResult = "incorrect" | "locked" | "valid";
+/** Code state derived from the latest verification row for SSE snapshots. */
 export type VerificationState = "idle" | VerificationResult;
 
+/** Infra-mail-delivery-relay contract: sent means provider-delivered. The tag
+ * pattern pins origin:kind:id. TypeBox format checks need a FormatRegistry,
+ * so `at` is validated at the route instead. */
 export const EmailEvent = Type.Object({
   tag: Type.String({ pattern: "^2pm-web:verification:[0-9a-f-]{36}$" }),
   event: Type.Union([Type.Literal("sent"), Type.Literal("failed")]),

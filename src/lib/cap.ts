@@ -36,7 +36,10 @@ const providerFailure = (
     cause,
   });
 
+/** Cap Standalone verification transport with optional evaluation diagnostics. */
 export class Cap {
+  /** Returns false for rejected tokens and true when valid or explicitly disabled.
+   * @throws AppError CAP_VERIFY_FAILED For provider and response failures. */
   static async verify(
     token: unknown,
     operation: CapOperation = "email-addresses.request-code",

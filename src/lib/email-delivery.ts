@@ -19,6 +19,7 @@ import { databaseError } from "./errors";
 import { logFailure } from "./failure";
 import { VERIFICATION_MAX_ATTEMPTS, type VerificationState } from "./schemas";
 
+/** Send lifecycle transitions and session snapshots for SSE hydration. */
 export class EmailDelivery {
   static resendInSeconds(createdAt: Date, state: EmailState): number {
     if (state === "failed") {
@@ -32,6 +33,9 @@ export class EmailDelivery {
       ),
     );
   }
+  /** Applies a rank-guarded transition atomically, then publishes; stale and unknown ids do neither.
+   * @param db - Database or transaction handle.
+   * @returns "applied", "stale" for an existing send, or "unknown" for its id. */
   static async recordEvent(
     db: Db,
     id: string,
@@ -99,6 +103,8 @@ export class EmailDelivery {
       sessionId: null,
     };
     if (outcome === "applied" && sessionId) {
+      // Publish the session HMAC, never its raw id. At-most-once delivery cannot
+      // be allowed to fail an already-applied database transition.
       try {
         await publishEmailEvent(
           EMAIL_STATUS_CHANNEL,
@@ -115,6 +121,8 @@ export class EmailDelivery {
     return outcome;
   }
 
+  /** Reads the latest send for SSE hydration. A consumed code means valid;
+   * attempts at the configured limit mean locked. */
   static async latestForSession(
     db: Db,
     sessionId: string,

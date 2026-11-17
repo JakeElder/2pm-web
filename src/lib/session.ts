@@ -9,16 +9,23 @@ import { defaultLocale, type Locale } from "./i18n/messages";
 export type SessionRow = Row<typeof sessions>;
 export type SessionVariables = { sessionId?: string };
 
+/** The lifecycle branch selected for a presented session cookie. */
 export type SessionDecision =
   | { kind: "mint" }
   | { kind: "adopt"; id: string }
   | { kind: "reuse"; id: string };
 
+/** Resolves per-request sessions. Email endpoints create durable rows; page
+ * middleware only propagates the presented cookie without database work.
+ * The static-only namespace favors cohesion over tree-shaking at this size. */
 export class Session {
     static readonly COOKIE = "2pm_session_id";
 
     static readonly TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
+    /** Absent or malformed cookies mint; unknown valid ids adopt; live rows reuse;
+     * expired rows mint. An expired id is never resurrected once sessions carry
+     * identity, so expiry forces a clean break. */
     static decide(
     presented: string | undefined,
     existing: { expiresAt: Date } | null,
@@ -53,6 +60,8 @@ export class Session {
     }
   }
 
+    /** Inserts a session and returns its id. Concurrent adopts of one presented id
+     * resolve identically, so an insert conflict needs no retry. */
     static async insert(
     db: Db,
     values: { id?: string; expiresAt: Date; locale?: Locale },
@@ -83,6 +92,8 @@ export class Session {
     }
   }
 
+    /** Resolves the live session id and stored locale, inserting a row when needed.
+     * @throws On database failure; an outage never silently mints a new session. */
     static async ensure(
     db: Db,
     presented: string | undefined,

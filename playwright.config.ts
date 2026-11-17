@@ -28,7 +28,9 @@ export default defineConfig({
       MAIL_PRODUCER_URL: `http://127.0.0.1:${PRODUCER_PORT}`,
       RUNTIME_CONFIG_FILE,
       CAP_SECRET: "",
+      // Local dev Valkey; pub/sub and counter degrade to logged errors without it.
       VALKEY_DSN: "valkey://127.0.0.1:6379/0",
+      // Fast safety reconciliation keeps email e2e independent of pub/sub delivery.
       EMAIL_EVENTS_RECONCILE_INTERVAL_MS: "1000",
       EMAIL_RESEND_COOLDOWN_MS: "1000",
     },

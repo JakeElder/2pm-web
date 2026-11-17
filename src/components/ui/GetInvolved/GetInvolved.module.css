@@ -219,6 +219,7 @@
   gap: 2px;
 }
 
+/* Opacity preserves layout and keeps the formatted value available to assistive technology. */
 .counter-value,
 .counter-digit-sizer {
   opacity: 0;
@@ -248,6 +249,7 @@
 .counter-number {
   position: relative;
   overflow: hidden;
+  /* Includes vertical padding; keep in sync with COUNTER_REEL_ROW_HEIGHT. */
   --counter-digit-row: 36px;
   color: var(--base);
   text-shadow: 2px 2px 1px var(--text);
@@ -263,6 +265,7 @@
   font-weight: bold;
 }
 
+/* min-width lets the spawn transition grow this slot from zero without squashing its glyph. */
 .counter-comma {
   font-size: 19px;
   position: relative;

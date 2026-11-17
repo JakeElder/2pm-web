@@ -1,4 +1,5 @@
 FROM oven/bun:1.4.3 AS dependencies
+# bunfig carries the @infra registry; the token is a build-time secret.
 WORKDIR /src
 COPY package.json bun.lock bunfig.toml ./
 COPY patches ./patches
@@ -8,6 +9,8 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 COPY tsconfig.json waku.config.ts ./
 
 FROM dependencies AS build
+# waku build executes page modules and their envalid imports; placeholders
+# satisfy build-time validation only and never reach the final stage.
 ARG TELLER_URL=ci
 ARG STREAM_URL=ci
 ARG SCTK_VERIFY_ROOT_JSON_URL=ci
@@ -44,6 +47,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
     --mount=type=secret,id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
     bun install --frozen-lockfile --production
 COPY --from=build /src/dist ./dist
+# The OTel preload runs from source, outside the bundle.
 COPY src/instrument.ts ./src/instrument.ts
 COPY src/profile-inspector.ts ./src/profile-inspector.ts
 COPY src/lib/config.ts ./src/lib/config.ts

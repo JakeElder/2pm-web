@@ -94,6 +94,7 @@ describe("Valkey email events bus", () => {
     await second.unlisten();
     expect(FakeValkey.instances[0].subscribed).toEqual([EMAIL_STATUS_CHANNEL]);
     await first.unlisten();
+    // The last unlisten releases the dedicated connection.
     expect(FakeValkey.instances[0].listenerCount("message")).toBe(0);
   });
 
@@ -140,6 +141,7 @@ describe("Valkey email events bus", () => {
     );
     FakeValkey.failConnect = false;
 
+    // The first open fails and the bus schedules a one-second retry.
     await new Promise((resolve) => setTimeout(resolve, 1_300));
     expect(FakeValkey.instances.length).toBeGreaterThanOrEqual(2);
     expect(FakeValkey.instances.at(-1)!.subscribed).toEqual([

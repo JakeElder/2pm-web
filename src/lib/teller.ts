@@ -8,12 +8,14 @@ import { RootsCache } from "./roots";
 import { Script } from "./script";
 import { Sign } from "./sign";
 
+/** Teller's decoded claim response; decoding does not make its claim trustworthy. */
 const Claim = Type.Object({
   addr: Type.String(),
   proof: Proof,
 });
 export type Claim = Static<typeof Claim>;
 
+/** Endpoints and credentials needed to claim and verify an address. */
 export type ClaimSource = {
   tellerUrl: string;
   rootsUrl: string;
@@ -22,6 +24,7 @@ export type ClaimSource = {
 
 export type SignedClaim = Claim & { script: string; sig: string };
 
+/** Claims an address, verifies its proof, and signs only the verified address. */
 export class Teller {
   private static async fetchClaim(tellerUrl: string): Promise<Claim> {
     const url = `${tellerUrl}/claim`;
@@ -48,6 +51,9 @@ export class Teller {
     }
   }
 
+  /** Claims and verifies the next address. A failed verification retries once
+   * with fresh roots because the cache may predate a newly pushed root.
+   * @throws If fetching, decoding, or verification fails. */
   static async claim(source: ClaimSource): Promise<Claim> {
     const claim = await Teller.fetchClaim(source.tellerUrl);
     const roots = () => RootsCache.get(source.rootsUrl, source.rootsPat);
@@ -63,6 +69,8 @@ export class Teller {
     return claim;
   }
 
+  /** Claims and clearsigns a verified address. Fetch, verify, then sign is the
+   * invariant; script and signature both derive from the verified address. */
   static async claimSigned(
     source: ClaimSource,
     armoredKey: string,

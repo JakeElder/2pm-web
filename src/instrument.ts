@@ -28,22 +28,30 @@ import { wrapFetch } from "./lib/otel";
 import { runtimeConfig } from "./lib/runtime-config";
 import { watchRuntimeConfigChanges } from "./lib/runtime-config-changes";
 
+// Preloaded before Waku so the SDK registers before Vite loads app modules.
+// Native fetch and Bun.serve cannot be auto-instrumented; wrapFetch supplies
+// client spans, and the provider, context manager, and propagator enable W3C propagation.
 let sdk: NodeSDK | undefined;
 if (config.OTEL_ENABLED) {
+  // Export failures are silent without a diagnostic logger.
   diag.setLogger(new DiagConsoleLogger(), DiagLogLevel.ERROR);
   wrapFetch({ allowsBaggageEgress: baggageEgressAllowed });
   sdk = new NodeSDK({
     resource: resourceFromAttributes({
       "service.name": config.OTEL_SERVICE_NAME,
       "deployment.environment.name": process.env.NODE_ENV ?? "development",
+      // ADR 0012 routes app logs by this attribute; unstamped signals use the catch-all.
       "oo.stream": "apps",
     }),
+    // Env runs last so OTEL_RESOURCE_ATTRIBUTES can override detected host.name.
     resourceDetectors: [hostDetector, processDetector, envDetector],
+    // Explicit readers/processors disable SDK exporter auto-configuration.
     metricReaders: [
       new PeriodicExportingMetricReader({
         exporter: new OTLPMetricExporter({
           url: `${config.OTEL_EXPORTER_OTLP_ENDPOINT}/v1/metrics`,
         }),
+        // Keep active-stream gauges live; the small metric family keeps volume low.
         exportIntervalMillis: 15_000,
       }),
     ],
@@ -63,6 +71,8 @@ if (config.OTEL_ENABLED) {
         }),
       }),
     ],
+    // Parented pg queries trace without background noise. Pino records gain trace
+    // context and ship through the logs SDK; its CJS patch needs lib/log's require seam.
     instrumentations: [
       new PgInstrumentation({
         requireParentSpan: true,
@@ -100,6 +110,7 @@ const fatal = (
   try {
     Logger.event(event, { err: String(err) });
   } catch {
+    // The fatal path must still exit when logging itself is broken.
   }
   if (sdk) {
     void sdk.shutdown().then(done, done);
@@ -127,6 +138,7 @@ watchRuntimeConfigChanges(runtimeConfig, ({ diff }) => {
   Logger.event("runtime.config.changed", { diff });
 });
 
+// Invalid env exits in lib/config before this masked boot summary can run.
 const report = buildEnvReport();
 Logger.info(
   {

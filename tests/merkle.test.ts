@@ -3,6 +3,8 @@ import { describe, expect, test } from "bun:test";
 
 import { Merkle } from "../src/lib/merkle";
 
+// Vector: pool idx 6800, partition 5000_10000. ROOT is that partition's
+// sctk-verify pin; script and packed proof are verbatim database values.
 const ADDR = "bc1qyfjuvt82x4c7yhe4vjf7cjgszn8336u7sfswvq9t5dkwhvln4pfqjevphh";
 const SCRIPT_HEX =
   "00202265c62cea3571e25f356493ec491014cf18eb9e8260e600aba36cebb3f3a852";

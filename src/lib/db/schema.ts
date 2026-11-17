@@ -13,23 +13,29 @@ import {
 
 import type { Locale } from "../i18n/messages";
 
+/** The hearts row seeds Valkey and serves as its potentially stale fallback mirror. */
 export const appState = pgTable("app_state", {
   id: text("id").primaryKey(),
   value: integer("value"),
 });
 
+/** Durable sessions are minted or adopted by session-requiring endpoints.
+ * Database-generated uuidv7 ids (Postgres 18) keep primary-key inserts append-mostly. */
 export const sessions = pgTable("sessions", {
   id: uuid("id")
     .primaryKey()
     .default(sql`uuidv7()`),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   locale: text("locale").$type<Locale>().notNull().default("en"),
+  /** Toggled only by Hearts.set; the Valkey tally tracks the aggregate. */
   heartGiven: boolean("heart_given").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
 });
 
+/** The identity artifact: this session controls this address. verifiedAt lives
+ * here rather than on a send because one send can fail while a later succeeds. */
 export const emailAddresses = pgTable(
   "email_addresses",
   {
@@ -54,6 +60,7 @@ export const emailAddresses = pgTable(
   ],
 );
 
+/** Delivery lifecycle of one send; transitions move forward by rank. */
 export const EMAIL_STATES = [
   "submitted",
   "sending",
@@ -63,6 +70,7 @@ export const EMAIL_STATES = [
 ] as const;
 export type EmailState = (typeof EMAIL_STATES)[number];
 
+/** Terminal provider outcomes outrank producer acceptance and are final. */
 export const STATE_RANK: Record<EmailState, number> = {
   submitted: 0,
   sending: 1,
@@ -76,6 +84,8 @@ export const TERMINAL: ReadonlySet<EmailState> = new Set([
   "failed",
 ]);
 
+/** One send attempt, including failure before producer acceptance. The id is
+ * the webhook handle; timestamps track confirmed transitions, not full history. */
 export const emails = pgTable(
   "emails",
   {
@@ -98,6 +108,8 @@ export const emails = pgTable(
   (t) => [index("emails_address_id_idx").on(t.addressId)],
 );
 
+/** Verification mechanics 1:1 with an emails row. Codes are credentials:
+ * only their SHA-256 hashes are stored, never plaintext. */
 export const verificationEmails = pgTable("verification_emails", {
   id: uuid("id")
     .primaryKey()

@@ -3,6 +3,7 @@ import { Valkey } from "iovalkey";
 import { config } from "./config";
 import { Logger } from "./log";
 
+/** Fleet identity map plus per-node TTL heartbeats hydrated from infra-kv. */
 const PREFIX = "infra-kv";
 const NAMESPACE = "stream-relay";
 const FLEET_KEY = `${PREFIX}:${NAMESPACE}:fleet`;
@@ -79,6 +80,7 @@ type FleetClient = {
 };
 
 const createFleetClient = (): FleetClient => {
+  // Without infra-kv there is no hydration or relay admission; the client stays empty.
   if (config.INFRA_KV_DSN === "") {
     return {
       get: () => [],
@@ -129,6 +131,7 @@ const createFleetClient = (): FleetClient => {
               ids.length === 0 ? [] : await reader.mget(...ids.map(nodeKey));
             nodes = ids.flatMap((id, index) => {
               const raw = counts[index];
+              // A missing TTL heartbeat means the relay is down and ineligible.
               if (raw === null || raw === undefined) {
                 return [];
               }
@@ -196,22 +199,27 @@ const globalForFleet = globalThis as typeof globalThis & {
 const fleet = (): FleetClient =>
   (globalForFleet.__2pmWebStreamFleet ??= createFleetClient());
 
+/** Resolves after the first hydration attempt, including an empty or failed one. */
 export const streamFleetReady = (): Promise<void> => fleet().ready();
 
+/** Forces a coalesced re-read of the fleet map from infra-kv. */
 export const hydrateStreamFleet = (): Promise<void> => fleet().hydrate();
 
 export const onStreamFleetChange = (listener: () => void): (() => void) =>
   fleet().onChange(listener);
 
+/** Nodes with valid heartbeats, including full relays and their audience counts. */
 export const liveStreamNodes = (): FleetNode[] => [...fleet().get()];
 
 const loadRatio = (node: FleetNode) => node.connections / node.limit;
 
+/** Heartbeated nodes with connection headroom, least relative load first. */
 export const healthyStreamNodes = (): FleetNode[] =>
   liveStreamNodes()
     .filter((node) => node.connections < node.limit)
     .sort((a, b) => loadRatio(a) - loadRatio(b));
 
+// Admission responses are restricted to this stage relay hostname pattern.
 const allowedHostname = /^s\d+\.stream\.stage\.2pm\.io$/;
 
 const toOrigin = (host: string): string | undefined => {
@@ -219,6 +227,7 @@ const toOrigin = (host: string): string | undefined => {
   return allowedHostname.test(hostname) ? `https://${hostname}` : undefined;
 };
 
+/** Least-loaded healthy node as an allowlisted origin, or undefined. */
 export const selectStreamHost = (): string | undefined => {
   for (const node of healthyStreamNodes()) {
     const origin = toOrigin(node.host);

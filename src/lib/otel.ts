@@ -8,6 +8,8 @@ import {
   type Tracer,
 } from "@opentelemetry/api";
 
+/** One app tracer. The API proxy is a no-op until the preloaded SDK registers,
+ * so callers never branch on OTEL_ENABLED. */
 export const tracer: Tracer = trace.getTracer("2pm-web");
 
 export const withOperationSpan = <T>(
@@ -32,12 +34,17 @@ export const withOperationSpan = <T>(
     },
   );
 
+/** Decides per request whether the baggage header may leave the process. */
 export type BaggageEgressPolicy = (url: URL) => boolean;
 
 export type WrapFetchOptions = {
+  /** Omitted policy denies baggage egress everywhere. */
   allowsBaggageEgress?: BaggageEgressPolicy;
 };
 
+/** Wraps native Bun fetch, which module instrumentation cannot see, to add CLIENT
+ * spans and traceparent. Baggage is removed unless the egress policy allows it.
+ * Called once by the preload when tracing is enabled. */
 export const wrapFetch = (options: WrapFetchOptions = {}): void => {
   const allowsBaggageEgress = options.allowsBaggageEgress ?? (() => false);
   const original = globalThis.fetch;
@@ -63,6 +70,7 @@ export const wrapFetch = (options: WrapFetchOptions = {}): void => {
         const headers = new Headers(
           input instanceof Request ? input.headers : init?.headers,
         );
+        // Headers needs set(); the default setter would assign a class property.
         propagation.inject(context.active(), headers, {
           set: (h, k, v) => h.set(k, v),
         });

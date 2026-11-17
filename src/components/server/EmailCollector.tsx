@@ -40,6 +40,7 @@ export const EmailCollector = (props: EmailCollectorProps) => {
   const initialStatePromise = loadInitialState();
   return (
     <div className={css["root"]}>
+      {/* The pending-message sibling hydrates while the collector is suspended. */}
       <EmailCollectorPendingMessage settled={initialStatePromise} />
       <Suspense fallback={<EmailCollectorLoading showMessage={false} />}>
         <ClientEmailCollector

@@ -8,16 +8,25 @@ import {
   spectrumLevels,
 } from "./spectrum-analyser";
 
+/** Decoded PCM retained for visual catch-up, in seconds. */
 const BUFFER_SECONDS = 45;
+/** Upper bound on emitted level frames per second. */
 const FRAME_INTERVAL_MS = 1000 / 30;
+/** Delay before reopening the decode-only MP3 fetch after failure. */
 const FETCH_RETRY_MS = 30_000;
+/** Audible playback is user-initiated, so fail after three quick attempts. */
 const PLAY_ATTEMPTS = 3;
 const PLAY_RETRY_MS = 1000;
+/** Interval between native element health checks. */
 const STALL_CHECK_MS = 2000;
+/** Frozen element position tolerated before recreating the element. */
 const STALL_RECREATE_MS = 4000;
+/** Some mobile browsers leave live-stream play() promises pending forever. */
 const PLAY_TIMEOUT_MS = 8000;
 const VOLUME_PROBE = 0.5;
 
+/** iOS echoes element volume writes while changing no output; volume control
+ * there is hardware buttons only. */
 const isAppleMobile = () =>
   /iP(hone|ad|od)/.test(navigator.userAgent) ||
   (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -27,15 +36,20 @@ export type StreamConnectionState = "connecting" | "live" | "retrying";
 export interface StreamSessionState {
   connectionState: StreamConnectionState;
   playing: boolean;
+  /** True between a play gesture and playback actually starting. */
   starting: boolean;
   volume: number;
+  /** Hardware mode means only device buttons change audible volume. */
   volumeMode: "software" | "hardware";
 }
 
 export interface StreamSession {
+  /** Subscribes to level frames from 0 to 1 per column, at most 30 per second. */
   onLevels(listener: (levels: number[]) => void): () => void;
   onState(listener: (state: StreamSessionState) => void): () => void;
+  /** Starts native audio playback; must be called from a user gesture. */
   play(): Promise<void>;
+  /** Stops audio while the decode-only level feed keeps running. */
   pause(): void;
   setVolume(volume: number): void;
   close(): void;
@@ -49,6 +63,7 @@ export interface ConnectStreamOptions {
 let sharedSession: StreamSession | undefined;
 let sharedStreamUrl: string | undefined;
 
+/** Returns the page-wide session, replacing it when the stream URL changes. */
 export const sharedStreamSession = (streamUrl: string): StreamSession => {
   if (!sharedSession || sharedStreamUrl !== streamUrl) {
     sharedSession?.close();
@@ -107,6 +122,9 @@ let zeroSpectrumCache: number[] | undefined;
 const zeroSpectrum = () =>
   (zeroSpectrumCache ??= Array<number>(ANALYSER_FFT_SIZE / 2).fill(0));
 
+/** Opens a decode-only MP3 feed for levels plus opt-in native audio playback.
+ * Playback stays outside Web Audio because iOS Safari silences MediaElementSource
+ * graphs for streaming sources; element volume is used where supported. */
 export const connectStream = ({
   streamUrl,
   columns = 24,
@@ -171,6 +189,7 @@ export const connectStream = ({
     filled = ANALYSER_FFT_SIZE - ANALYSER_HOP_SIZE;
   };
 
+  /** Skips ahead when decoding has run far past the wall-clock visual position. */
   const advanceTo = (target: number) => {
     const buffer = ring;
     if (!buffer) {
@@ -262,6 +281,7 @@ export const connectStream = ({
     scheduleRender();
   };
 
+  /** Reconnects the decode-only stream for the life of this decoder generation. */
   const runFetchLoop = async () => {
     const worker = decoder;
     const controller = fetchController;
@@ -356,6 +376,7 @@ export const connectStream = ({
     watchdog = undefined;
   };
 
+  /** Recreates a stalled native element while keeping audible playback alive. */
   const startWatchdogs = () => {
     stopWatchdogs();
     let frozenForMs = 0;
@@ -403,6 +424,7 @@ export const connectStream = ({
     startWatchdogs();
   };
 
+  /** Returns to paused when playback stops without an intentional user pause. */
   const onElementPause = (event: Event) => {
     const el = event.target as HTMLAudioElement;
     if (disposed || intentionalTeardown || !state.playing || el !== element) {
@@ -424,6 +446,8 @@ export const connectStream = ({
     intentionalTeardown = false;
   };
 
+  /** Probes volume support once. Echoing platforms were classified as hardware
+   * up front because this write test cannot detect their silent behavior. */
   const probeVolumeSupport = (el: HTMLAudioElement) => {
     el.volume = VOLUME_PROBE;
     state.volumeMode = el.volume === VOLUME_PROBE ? "software" : "hardware";

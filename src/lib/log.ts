@@ -6,6 +6,9 @@ import PinoPretty from "pino-pretty";
 import { config } from "./config";
 import { type EventName, type EventPayload, EVENTS } from "./events";
 
+// require leaves pino visible to OTel's CJS patch in Vite and rolldown.
+// Lazy creation guarantees the preload SDK registers before the logger exists.
+// Production emits NDJSON; development stays human-readable.
 const create = (): PinoLogger => {
   const { pino } = createRequire(import.meta.url)(
     "pino",
@@ -23,6 +26,7 @@ const create = (): PinoLogger => {
       ignore: "pid,hostname,event\\.name",
       customPrettifiers: {
         diff: (value) => `\n${String(value).trimEnd()}`,
+        // Aligned env lines distinguish explicit values from defaults by marker and color.
         env: (v) =>
           "\n" +
           Object.entries(v as Record<string, { value: string; source: string }>)
@@ -48,6 +52,9 @@ const getAbuseEvaluation = (): PinoLogger =>
 
 type LogFields = Record<string, unknown>;
 
+/** Process-wide logger using pino's fields-first contract; fields never carry secrets.
+ * Level methods cover operational lines, while named events use the ./events taxonomy.
+ * The static-only namespace favors cohesion over tree-shaking at this size. */
 export class Logger {
   static debug(fields: LogFields, msg: string): void {
     get().debug(fields, msg);
@@ -65,6 +72,7 @@ export class Logger {
     get().error(fields, msg);
   }
 
+  /** Emits provider diagnostics under their independent verbosity setting. */
   static abuseProtectionEvaluated(
     payload: EventPayload<"abuse.protection.evaluated">,
   ): void {
@@ -78,6 +86,7 @@ export class Logger {
     );
   }
 
+  /** Failed-closed is an error; failed-open retains the registry warning. */
   static abuseProtectionFailed(
     payload: EventPayload<"abuse.protection.failed">,
   ): void {
@@ -89,6 +98,7 @@ export class Logger {
     );
   }
 
+  /** Ships a registered event with its exact payload and configured level. */
   static event<K extends EventName>(name: K, payload: EventPayload<K>): void {
     const def = EVENTS[name];
     const fields: LogFields = { "event.name": name, ...payload };

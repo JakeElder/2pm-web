@@ -24,6 +24,7 @@ import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
 import { selectStreamHost } from "../lib/stream-fleet";
 
+/** Dynamic rendering streams the shell before email hydration resolves. */
 export const getConfig = () => ({ render: "dynamic" as const });
 
 export default async function HomePage() {

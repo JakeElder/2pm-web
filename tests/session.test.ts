@@ -30,6 +30,7 @@ mock.module("../src/lib/counter", () => ({
     },
   },
 }));
+// Stable module identity with per-test state; only Session.ensure's drizzle surface.
 mock.module("../src/lib/db", () => ({
   appDb: {
     select: () => ({
@@ -66,6 +67,7 @@ const app = new Hono<{
 app.use(sessionMiddleware());
 app.get("/", (c) => c.text("ok"));
 app.get("/probe", (c) => c.json({ sid: c.get("sessionId") ?? null }));
+// Echoes the request session that middleware shares with downstream handlers.
 app.get("/session", (c) => c.json(getRequestSession() ?? null));
 app.post("/email-addresses", (c) => c.text("ok"));
 app.post("/email-addresses/verify", (c) => c.text("ok"));

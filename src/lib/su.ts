@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
+/** Uses fixed-length hashes for timingSafeEqual and fails closed when either
+ * token is absent, avoiding comparisons of empty-input hashes. */
 export const tokenEquals = (
   configuredToken: string,
   presented: string | null,

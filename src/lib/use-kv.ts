@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+/** Subscribes to {"value": number} SSE frames. Invalid payloads never replace
+ * the last known good value. */
 export const useKv = (endpoint: string, initialValue: number | undefined) => {
   const [value, setValue] = useState(initialValue);
 

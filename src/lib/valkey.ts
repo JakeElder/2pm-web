@@ -3,10 +3,13 @@ import { Valkey } from "iovalkey";
 import { config } from "./config";
 import { Logger } from "./log";
 
+/** Vite reloads app modules but not preloads; globalThis retains the command
+ * client so module reloads do not churn connections. */
 const globalForValkey = globalThis as typeof globalThis & {
   __2pmWebAppValkey?: Valkey;
 };
 
+/** Shared command client for the chart-owned 2pm-web Valkey. */
 export const appValkey = (): Valkey =>
   (globalForValkey.__2pmWebAppValkey ??= new Valkey(config.APP_VALKEY_DSN, {
     lazyConnect: true,

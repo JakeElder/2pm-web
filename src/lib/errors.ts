@@ -1,5 +1,6 @@
 import { t } from "./i18n/t";
 
+/** Machine-readable failure codes used by {@link AppError}. */
 export const ErrorCode = {
   MAILER_POST_FAILED: "MAILER_POST_FAILED",
   CAP_VERIFY_FAILED: "CAP_VERIFY_FAILED",
@@ -18,12 +19,14 @@ export const isErrorCode = (value: unknown): value is ErrorCode =>
   typeof value === "string" &&
   Object.values(ErrorCode).includes(value as ErrorCode);
 
+/** Translates a pg failure without carrying SQL or parameter values forward. */
 export const databaseError = (operation: string, err: unknown): AppError =>
   new AppError(ErrorCode.DB_OPERATION_FAILED, {
     operation,
     cause: err instanceof Error ? err.name : String(err),
   });
 
+/** Non-secret operational facts attached to an AppError. */
 export type AppErrorContext = {
   operation?: string;
   url: string;
@@ -41,6 +44,8 @@ type ErrorDefinition = {
   context: object;
 };
 
+/** Known operational failures and their boundary contract: registered event,
+ * client-safe response, status, and exact non-secret context. */
 export const ERRORS = {
   [ErrorCode.MAILER_POST_FAILED]: {
     event: "email.submission.failed",
@@ -98,7 +103,10 @@ export const ERRORS = {
   },
 } as const satisfies Record<ErrorCode, ErrorDefinition>;
 
+/** Operational failure whose message is its greppable code. Context contains
+ * non-secret runtime facts only: never tokens or request payloads. */
 export class AppError<C extends ErrorCode = ErrorCode> extends Error {
+  /** @param context - Non-secret facts included in the failure event. */
   constructor(
     readonly code: C,
     readonly context: (typeof ERRORS)[C]["context"],

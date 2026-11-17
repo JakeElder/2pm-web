@@ -8,6 +8,8 @@ import { Logger } from "../log";
 
 export type Db = NodePgDatabase;
 
+// require lets OTel's CJS instrumentation patch pg; a static ESM import would
+// bypass that hook during both Vite pre-bundling and production bundling.
 const { Pool } = createRequire(import.meta.url)("pg") as typeof import("pg");
 
 const createPool = (
@@ -30,6 +32,7 @@ const createPool = (
   return pool;
 };
 
+// Preload and SSR inline separate module copies; globalThis keeps one pool per pod.
 const globalForDb = globalThis as typeof globalThis & {
   __2pmWebAppPool?: InstanceType<typeof Pool>;
 };

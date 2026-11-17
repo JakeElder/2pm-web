@@ -11,6 +11,8 @@ import {
 } from "../../../lib/session-endpoint";
 import { getRequestSession } from "../../../lib/session-request";
 
+// Cross-site posts are rejected; headerless non-browser clients remain bounded
+// by rate limiting and the one-heart-per-session marker.
 const crossSite = (req: Request): boolean => {
   const site = req.headers.get("sec-fetch-site");
   if (site !== null) {

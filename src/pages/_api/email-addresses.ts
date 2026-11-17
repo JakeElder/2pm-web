@@ -60,6 +60,7 @@ export const POST = async (req: Request) => {
           {
             resendInSeconds: Math.ceil(config.EMAIL_RESEND_COOLDOWN_MS / 1000),
           },
+          // Accepted means queued; delivery continues through the event stream.
           { status: 202 },
         );
       } catch (error) {

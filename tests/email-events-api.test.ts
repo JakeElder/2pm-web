@@ -43,11 +43,13 @@ mock.module("../src/lib/config", () => ({
     EMAIL_EVENTS_BEARER_AUTH_TOKEN: "test-token",
     MAIL_PRODUCER_URL: "http://test-mailer",
     MAIL_PRODUCER_BEARER_AUTH_TOKEN: "test-token",
+    // Fast safety reconciliation keeps the missed-notification test quick.
     EMAIL_EVENTS_RECONCILE_INTERVAL_MS: 200,
   }),
 }));
 mock.module("../src/lib/log", () => ({ Logger }));
 const { flushEmailEvents } = await import("../src/lib/email-delivery-batch");
+// Real Session and EmailDelivery run against this fake drizzle surface.
 const fakeDb = {
   execute: (statement: SQL) => {
     notifies.push(statement);
@@ -130,6 +132,7 @@ mock.module("../src/lib/email-events-bus", () => ({
   emailEventKey: eventKey,
   publishEmailEvent: () => Promise.resolve(),
   listenEmailEvent: async (_channel: string, cb: (payload: string) => void) => {
+    // Simulate one shared subscription fanning out to every live stream.
     streamListeners.add(cb);
     if (listenGate) {
       await listenGate;
@@ -204,6 +207,7 @@ describe("POST /api/email-events", () => {
     expect(transition.params).toContain("delivered");
     expect(transition.params).toContainEqual(new Date("2026-10-25T12:00:00Z"));
     expect(notifies).toHaveLength(1);
+    // Transition persistence is atomic; publication is the bus's post-commit job.
     expect(transition.sql).not.toContain("pg_notify");
     expect(transition.sql).toContain("AS session_id");
   });
@@ -366,6 +370,7 @@ describe("GET /api/email-events", () => {
     const res = await get();
     const reader = res.body!.getReader();
     const dec = new TextDecoder();
+    // The snapshot chunk proves LISTEN and hydration both completed.
     const first = await reader.read();
     expect(dec.decode(first.value)).toBe(
       'data: {"state":"sending","verificationState":"idle","address":"jake@example.com","resendInSeconds":0}\n\n',
@@ -453,6 +458,7 @@ describe("GET /api/email-events", () => {
     );
 
     snapshotRows = [{ ...snapshotRows[0], state: "delivered" }];
+    // One jittered reconcile cycle at a 200ms target.
     await Bun.sleep(400);
 
     expect(dec.decode((await reader.read()).value)).toBe(
@@ -510,6 +516,7 @@ describe("GET /api/email-events", () => {
     const ownReader = own.body!.getReader();
     const otherReader = other.body!.getReader();
     const dec = new TextDecoder();
+    // Both snapshots prove both streams subscribed and hydrated.
     await ownReader.read();
     await otherReader.read();
 

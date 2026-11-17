@@ -55,6 +55,7 @@ describe("forwardReelTarget", () => {
     expect(from).toBe(10);
     expect(forwardReelTarget(from, 0)).toBe(9);
     expect(Number(COUNTER_REEL_DIGITS[9])).toBe(0);
+    // Mid-flight still targets the adjacent row plus only the un-traveled fraction.
     expect(forwardReelTarget(10.4, 0)).toBe(9);
   });
 
@@ -110,6 +111,8 @@ describe("rebaseReelPosition", () => {
 });
 
 describe("reel update sequence", () => {
+  // Mirror the component: advance the spring, rebase its live position, then
+  // target the nearest lower row. Progress 0 models interrupted updates.
   const step = (
     state: { position: number; target: number },
     digit: number,
@@ -149,6 +152,7 @@ describe("reel update sequence", () => {
       state = step(state, digit, 1);
       expect(state.target).toBe(state.position - 1);
       const delta = state.target - previousRest;
+      // One row down, or an invisible +10 rebase that also lands one row down.
       expect([-1, 9]).toContain(delta);
       expect(Number(COUNTER_REEL_DIGITS[state.target])).toBe(digit);
     });
@@ -241,6 +245,7 @@ describe("isSpawningCounterElement", () => {
 
 describe("counter transition timing", () => {
   test("settles inside the counter poll interval", () => {
+    // The mock mirrors the default poll interval; overlapping scrolls hurt readability.
     expect(COUNTER_TRANSITION_MS).toBeLessThan(
       configWith().COUNTER_POLL_INTERVAL as number,
     );

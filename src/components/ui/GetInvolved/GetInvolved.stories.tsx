@@ -25,6 +25,8 @@ const TickingCounter = () => {
   return <GetInvolved.Counter value={value} />;
 };
 
+/** Crosses 999,999 to 1,000,000 with 300ms updates interrupting 450ms scrolls,
+ * exercising wheel rollover and new digit/comma mounts. */
 const RolloverCounter = () => {
   const [value, setValue] = useState(999_993);
 
@@ -36,6 +38,7 @@ const RolloverCounter = () => {
   return <GetInvolved.Counter value={value} />;
 };
 
+/** Story-only controls trigger individual reviewed transitions on demand. */
 const ControlledCounter = () => {
   const [value, setValue] = useState(1_245_132);
 
@@ -52,6 +55,7 @@ const ControlledCounter = () => {
       setTimeout(() => setValue((count) => count + 1), i * 120);
     }
   };
+  // One state update per click creates a large jump, not many small increments.
   const jump = (amount: number) => () => setValue((count) => count + amount);
 
   return (
