@@ -1,5 +1,5 @@
 import { SpanStatusCode } from "@opentelemetry/api";
-import { unstable_getRequest } from "waku/router/server";
+import { getRequest } from "waku/router/server";
 
 import { config } from "../lib/config";
 import { logFailure } from "../lib/failure";
@@ -12,10 +12,7 @@ import { type SignedClaim, Teller } from "../lib/teller";
 export const getConfig = () => ({ render: "dynamic" as const });
 
 export default async function HomePage() {
-  const su = isSu(
-    config.SU_AUTH_TOKEN,
-    unstable_getRequest().headers.get("x-su-token"),
-  );
+  const su = isSu(config.SU_AUTH_TOKEN, getRequest().headers.get("x-su-token"));
 
   if (!su) {
     return null;

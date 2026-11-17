@@ -1,7 +1,6 @@
 FROM oven/bun:1.4.3 AS build
 WORKDIR /src
 COPY package.json bun.lock bunfig.toml tsconfig.json ./
-COPY patches ./patches
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     --mount=type=secret,id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
     bun install --frozen-lockfile
