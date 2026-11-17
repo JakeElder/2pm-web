@@ -4,23 +4,23 @@ import { appDb } from "../../lib/db";
 import { EmailDelivery } from "../../lib/email-delivery";
 import { logFailure } from "../../lib/failure";
 import { getRequestSessionId } from "../../lib/session-request";
-import { EmailCollector as ClientEmailCollector } from "../client/EmailCollector";
+import { EmailCollectorContainer } from "../client/EmailCollectorContainer";
 import { EmailCollectorPendingMessage } from "../client/EmailCollectorPendingMessage";
-import css from "./EmailCollector.module.css";
 import {
-  EmailCollectorLoading,
+  type EmailCollectorInitialState,
   idleEmailCollectorState,
-} from "./EmailCollectorLoading";
+} from "../EmailCollectorState";
+import * as EmailCollectorUI from "../ui/EmailCollector";
 
-type ClientEmailCollectorProps = ComponentProps<typeof ClientEmailCollector>;
+type EmailCollectorContainerProps = ComponentProps<
+  typeof EmailCollectorContainer
+>;
 type EmailCollectorProps = Omit<
-  ClientEmailCollectorProps,
+  EmailCollectorContainerProps,
   "initialState" | "initialStatePromise"
 >;
 
-const loadInitialState = async (): Promise<
-  ClientEmailCollectorProps["initialState"]
-> => {
+const loadInitialState = async (): Promise<EmailCollectorInitialState> => {
   const sessionId = getRequestSessionId();
 
   let initialEmail: Awaited<ReturnType<typeof EmailDelivery.latestForSession>> =
@@ -39,16 +39,16 @@ const loadInitialState = async (): Promise<
 export const EmailCollector = (props: EmailCollectorProps) => {
   const initialStatePromise = loadInitialState();
   return (
-    <div className={css["root"]}>
+    <EmailCollectorUI.Root>
       {/* The pending-message sibling hydrates while the collector is suspended. */}
       <EmailCollectorPendingMessage settled={initialStatePromise} />
-      <Suspense fallback={<EmailCollectorLoading showMessage={false} />}>
-        <ClientEmailCollector
+      <Suspense fallback={<EmailCollectorUI.Loading showMessage={false} />}>
+        <EmailCollectorContainer
           {...props}
           initialState={idleEmailCollectorState}
           initialStatePromise={initialStatePromise}
         />
       </Suspense>
-    </div>
+    </EmailCollectorUI.Root>
   );
 };

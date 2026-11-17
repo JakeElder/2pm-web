@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ComponentProps, useState } from "react";
 
-import { EmailCollectorView } from "../../client/EmailCollectorView";
-import { EmailCollectorLoading } from "../../server/EmailCollectorLoading";
+import * as EmailCollector from "../EmailCollector";
 
 const noop = () => {};
 const noopAsync = async () => {};
@@ -23,8 +22,17 @@ const debugStates = [
 ] as const;
 type DebugState = (typeof debugStates)[number]["id"];
 
+const EmailCollectorStory = (
+  props: ComponentProps<typeof EmailCollector.Content>,
+) => (
+  <EmailCollector.Root>
+    <EmailCollector.Heading registered={props.verificationState === "valid"} />
+    <EmailCollector.Content {...props} />
+  </EmailCollector.Root>
+);
+
 const EmailCollectorLoadingStory = (
-  props: ComponentProps<typeof EmailCollectorView>,
+  props: ComponentProps<typeof EmailCollector.Content>,
 ) => {
   const [debugState, setDebugState] = useState<DebugState>("loading");
   const registered = debugState === "registered";
@@ -46,9 +54,9 @@ const EmailCollectorLoadingStory = (
         ))}
       </div>
       {debugState === "loading" ? (
-        <EmailCollectorLoading />
+        <EmailCollector.Loading />
       ) : (
-        <EmailCollectorView
+        <EmailCollectorStory
           {...props}
           state={registered ? "delivered" : "idle"}
           address={registered ? "name@example.com" : ""}
@@ -60,12 +68,13 @@ const EmailCollectorLoadingStory = (
   );
 };
 
-const meta: Meta<typeof EmailCollectorView> = {
+const meta: Meta<typeof EmailCollector.Content> = {
   title: "Components/EmailCollector",
-  component: EmailCollectorView,
+  component: EmailCollector.Content,
   parameters: {
     layout: "padded",
   },
+  render: (args) => <EmailCollectorStory {...args} />,
   args: {
     state: "idle",
     address: "",
@@ -100,7 +109,7 @@ const meta: Meta<typeof EmailCollectorView> = {
   },
 };
 
-type Story = StoryObj<typeof EmailCollectorView>;
+type Story = StoryObj<typeof EmailCollector.Content>;
 
 export const Idle: Story = {};
 

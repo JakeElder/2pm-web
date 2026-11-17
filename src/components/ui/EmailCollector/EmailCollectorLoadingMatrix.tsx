@@ -3,7 +3,7 @@
 import { DotMatrix } from "dot-anime-react";
 import { useSyncExternalStore } from "react";
 
-import css from "../server/EmailCollector.module.css";
+import css from "./EmailCollector.module.css";
 
 const loadingSequence = [
   [0, 1, 2],
@@ -25,7 +25,7 @@ const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const noReducedMotion = () => false;
 
-export const EmailCollectorLoadingMatrix = () => {
+export const LoadingMatrix = () => {
   const reduceMotion = useSyncExternalStore(
     subscribeToReducedMotion,
     prefersReducedMotion,

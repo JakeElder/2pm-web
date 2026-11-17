@@ -10,23 +10,18 @@ import {
   type VerificationState,
   VerifyEmail,
 } from "../../lib/schemas";
+import type { EmailCollectorInitialState } from "../EmailCollectorState";
+import type {
+  ClientVerificationState,
+  CollectorState,
+} from "../ui/EmailCollector";
+import * as EmailCollector from "../ui/EmailCollector";
 import { consumeCapToken } from "./cap";
-import {
-  type ClientVerificationState,
-  type CollectorState,
-  EmailCollectorView,
-} from "./EmailCollectorView";
 
 type EmailFormValues = { email: string };
 type CodeFormValues = { code: string };
-type EmailCollectorInitialState = {
-  state: CollectorState;
-  address: string;
-  verificationState: ClientVerificationState;
-  resendInSeconds: number;
-};
 
-export const EmailCollector = ({
+export const EmailCollectorContainer = ({
   initialState,
   initialStatePromise,
   capApiEndpoint,
@@ -234,27 +229,34 @@ export const EmailCollector = ({
     }
   };
 
+  const verified = verificationState === "valid";
   return (
-    <EmailCollectorView
-      state={state}
-      address={address}
-      emailField={emailField}
-      codeField={codeField}
-      emailInvalid={Boolean(emailErrors.email)}
-      emailServer={emailErrors.root?.server}
-      codeInvalid={Boolean(codeErrors.code)}
-      codeServer={codeErrors.root?.server}
-      verificationState={verificationState}
-      resendInSeconds={resendInSeconds}
-      resending={resending}
-      onSubmit={handleEmailSubmit((values) => onSubmit(values))}
-      onVerify={handleCodeSubmit(onVerify)}
-      onRequestCode={() => onSubmit({ email: address }, true)}
-      onEmailErrorClose={() => clearEmailErrors()}
-      onVerificationErrorClose={() => clearCodeErrors()}
-      disabled={disabled}
-      loading={loading}
-      showMessage={showMessage}
-    />
+    <EmailCollector.Root>
+      <EmailCollector.Heading
+        loading={loading}
+        registered={verified}
+        showMessage={showMessage}
+      />
+      <EmailCollector.Content
+        state={state}
+        address={address}
+        emailField={emailField}
+        codeField={codeField}
+        emailInvalid={Boolean(emailErrors.email)}
+        emailServer={emailErrors.root?.server}
+        codeInvalid={Boolean(codeErrors.code)}
+        codeServer={codeErrors.root?.server}
+        verificationState={verificationState}
+        resendInSeconds={resendInSeconds}
+        resending={resending}
+        onSubmit={handleEmailSubmit((values) => onSubmit(values))}
+        onVerify={handleCodeSubmit(onVerify)}
+        onRequestCode={() => onSubmit({ email: address }, true)}
+        onEmailErrorClose={() => clearEmailErrors()}
+        onVerificationErrorClose={() => clearCodeErrors()}
+        disabled={disabled}
+        loading={loading}
+      />
+    </EmailCollector.Root>
   );
 };

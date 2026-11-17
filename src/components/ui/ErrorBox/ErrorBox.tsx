@@ -1,3 +1,5 @@
+"use client";
+
 import { Close, Frown } from "pixelarticons/react";
 import { useTranslation } from "react-i18next";
 

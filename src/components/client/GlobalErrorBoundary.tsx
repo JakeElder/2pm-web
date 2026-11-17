@@ -5,7 +5,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { unstable_getErrorInfo } from "waku/minimal/client";
 
-import { AppError, ErrorCode } from "../../lib/errors";
+import { AppError, ErrorCode } from "../../lib/error-core";
 import { pageErrorCodeFromInfo } from "../../lib/page-error-code";
 import { ErrorPage } from "../ui/ErrorPage";
 import { Logo } from "../ui/Logo";

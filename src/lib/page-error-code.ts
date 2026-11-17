@@ -1,4 +1,4 @@
-import { type ErrorCode, isErrorCode } from "./errors";
+import { type ErrorCode, isErrorCode } from "./error-core";
 
 export const pageErrorCodeFromInfo = (info: unknown): ErrorCode | undefined => {
   if (typeof info !== "object" || info === null || !("code" in info)) {

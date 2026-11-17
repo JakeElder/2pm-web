@@ -9,5 +9,6 @@ export { Logo } from "./Logo";
 export { PixelartIcons } from "./PixelartIcons";
 export { PrivacyPolicy } from "./PrivacyPolicy";
 export { DesignLanguage } from "./DesignLanguage";
+export * as EmailCollector from "./EmailCollector";
 export { default as ThemeProvider } from "./ThemeProvider";
 export type { Theme } from "./ThemeProvider";

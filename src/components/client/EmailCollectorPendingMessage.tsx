@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { EmailCollectorLoadingMessage } from "./EmailCollectorFrame";
+import * as EmailCollector from "../ui/EmailCollector";
 
 export const EmailCollectorPendingMessage = ({
   settled,
@@ -24,5 +24,5 @@ export const EmailCollectorPendingMessage = ({
     };
   }, [settled]);
 
-  return pending ? <EmailCollectorLoadingMessage /> : null;
+  return pending ? <EmailCollector.Heading loading /> : null;
 };
