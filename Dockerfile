@@ -2,7 +2,6 @@ FROM oven/bun:1.4.3 AS dependencies
 # bunfig carries the @infra registry; the token is a build-time secret.
 WORKDIR /src
 COPY package.json bun.lock bunfig.toml ./
-COPY patches ./patches
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     --mount=type=secret,id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
     bun install --frozen-lockfile
@@ -42,7 +41,6 @@ FROM oven/bun:1.4.3-slim
 ARG BUILD_VERSION=development
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
-COPY patches ./patches
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     --mount=type=secret,id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
     bun install --frozen-lockfile --production
