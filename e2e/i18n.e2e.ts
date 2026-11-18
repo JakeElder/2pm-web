@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-import en from "../src/lib/i18n/messages/en.json";
-import th from "../src/lib/i18n/messages/th.json";
+import en from "../src/lib/i18n/messages/en.json" with { type: "json" };
+import th from "../src/lib/i18n/messages/th.json" with { type: "json" };
 
 const catalogs: Record<string, Record<string, string>> = { en, th };
 const text = (key: string, locale: "en" | "th" = "en") =>

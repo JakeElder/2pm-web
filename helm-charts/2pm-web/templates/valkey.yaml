@@ -96,7 +96,7 @@ spec:
               {
                 echo "user default off"
                 echo "user valkey-admin on #$(printf '%s' "$APP_VALKEY_ADMIN_PASSWORD" | sha256sum | cut -d' ' -f1) ~* &* +@all"
-                echo "user 2pm-web on #$(printf '%s' "$APP_VALKEY_PASSWORD" | sha256sum | cut -d' ' -f1) ~2pm-web:* &2pm-web:email-status +auth +hello +get +set +incrby +pttl +pexpire +multi +exec +subscribe +unsubscribe +publish +ping +info +client|setname +client|setinfo +client|getname +quit"
+                echo "user 2pm-web on #$(printf '%s' "$APP_VALKEY_PASSWORD" | sha256sum | cut -d' ' -f1) ~2pm-web:* &2pm-web:email-status +auth +hello +get +set +incrby +pttl +pexpire +multi +exec +subscribe +unsubscribe +publish +ping +info +client|setname +client|setinfo +client|getname +script|load +evalsha +eval +quit"
               } > {{ $aclPath }}/users.acl
               exec valkey-server {{ $confPath }}/valkey.conf --aclfile {{ $aclPath }}/users.acl
           env:

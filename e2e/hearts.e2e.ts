@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import messages from "../src/lib/i18n/messages/en.json";
+import messages from "../src/lib/i18n/messages/en.json" with { type: "json" };
 
 const copy = messages as Record<string, string>;
 

@@ -13,6 +13,18 @@ spec:
   hostnames:
     - {{ .Values.stage.host | quote }}
   rules:
+    - matches:
+        - method: GET
+        - method: HEAD
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: stage-2pm-io-security
+      backendRefs:
+        - name: x-2pm-web-svc
+          port: 80
     - filters:
         - type: ExtensionRef
           extensionRef:

@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 
 import { expect, test } from "@playwright/test";
 
-import messages from "../src/lib/i18n/messages/en.json";
+import messages from "../src/lib/i18n/messages/en.json" with { type: "json" };
 import { VERIFICATION_MAX_ATTEMPTS } from "../src/lib/schemas";
 import { EMAIL_EVENTS_PORT, PRODUCER_PORT } from "./constants";
 
@@ -82,7 +82,7 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
     );
     await page.goto("/");
     expect((await runtimeConfigResponse).status()).toBe(200);
-    await page.getByTestId("email-address").fill("jake@example.com");
+    await page.getByTestId("email-address").last().fill("jake@example.com");
 
     const submissionResponse = page.waitForResponse(
       (response) =>
@@ -94,15 +94,15 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
         new URL(response.url()).pathname === "/api/email-events" &&
         response.request().method() === "GET",
     );
-    const submit = page.getByTestId("email-submit");
+    const submit = page.getByTestId("email-submit").last();
     await submit.click();
 
-    const collector = page.getByTestId("email-collector");
+    const collector = page.getByTestId("email-collector").last();
     await expect(collector).toBeVisible();
     await expect(collector).toHaveAttribute("data-state", "sending");
     await expect(submit).toBeDisabled();
-    await expect(page.getByTestId("email-address")).toBeDisabled();
-    await expect(page.getByTestId("email-status")).toHaveText(
+    await expect(page.getByTestId("email-address").last()).toBeDisabled();
+    await expect(page.getByTestId("email-status").last()).toHaveText(
       copy["email-form.status.sending"],
     );
 
@@ -114,32 +114,31 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
     if (typeof html !== "string") {
       throw new Error("Producer request did not include the rendered email");
     }
-    const code = html.match(/>([0-9]{6})</)?.[1];
+    releaseProducer();
+    expect((await submissionResponse).status()).toBe(202);
+    expect((await eventsResponse).status()).toBe(200);
+    const code = html.match(/aria-label="Verification code ([0-9]{6})"/)?.[1];
     if (!code) {
       throw new Error("Rendered email did not include a code");
     }
 
-    releaseProducer();
-    expect((await submissionResponse).status()).toBe(202);
-    expect((await eventsResponse).status()).toBe(200);
-
     await expect(collector).toHaveAttribute("data-state", "sent");
-    await expect(page.getByTestId("email-status")).toHaveText(
+    await expect(page.getByTestId("email-status").last()).toHaveText(
       copy["email-form.status.sent"],
     );
-    await expect(page.getByTestId("verification-code")).toBeVisible();
+    await expect(page.getByTestId("verification-code").last()).toBeVisible();
 
     await page.reload();
     await expect(collector).toHaveAttribute("data-state", "sent");
-    await expect(page.getByTestId("email-address")).toBeDisabled();
-    await expect(page.getByTestId("email-address")).toHaveValue(
+    await expect(page.getByTestId("email-address").last()).toBeDisabled();
+    await expect(page.getByTestId("email-address").last()).toHaveValue(
       "jake@example.com",
     );
     await expect(submit).toBeDisabled();
-    await expect(page.getByTestId("email-status")).toHaveText(
+    await expect(page.getByTestId("email-status").last()).toHaveText(
       copy["email-form.status.sent"],
     );
-    await expect(page.getByTestId("verification-code")).toBeVisible();
+    await expect(page.getByTestId("verification-code").last()).toBeVisible();
 
     const delivered = await request.post(
       `http://127.0.0.1:${EMAIL_EVENTS_PORT}/api/email-events`,
@@ -152,30 +151,32 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
 
     await expect(collector).toBeVisible();
     await expect(collector).toHaveAttribute("data-state", "delivered");
-    await expect(page.getByTestId("email-status")).toHaveText(
+    await expect(page.getByTestId("email-status").last()).toHaveText(
       copy["email-form.status.delivered"],
     );
-    await expect(page.getByTestId("verification-code")).toBeVisible();
+    await expect(page.getByTestId("verification-code").last()).toBeVisible();
 
     await page.reload();
     await expect(collector).toHaveAttribute("data-state", "delivered");
-    await expect(page.getByTestId("email-address")).toHaveValue(
+    await expect(page.getByTestId("email-address").last()).toHaveValue(
       "jake@example.com",
     );
-    await expect(page.getByTestId("verification-code")).toBeVisible();
+    await expect(page.getByTestId("verification-code").last()).toBeVisible();
 
     await page.route("**/email-addresses/verify", async (route) => {
       await verificationGate;
       await route.continue();
     });
-    const codeInput = page.getByTestId("verification-code");
-    const codeSubmit = page.getByTestId("verification-submit");
-    const verificationStatus = page.getByTestId("verification-status");
+    const codeInput = page.getByTestId("verification-code").last();
+    const codeSubmit = page.getByTestId("verification-submit").last();
+    const verificationStatus = page.getByTestId("verification-status").last();
     await codeSubmit.click();
-    await expect(page.getByTestId("verification-error")).toBeVisible();
+    await expect(page.getByTestId("verification-error").last()).toBeVisible();
     await page
-      .getByTestId("verification-error")
-      .getByRole("button", { name: copy["language-selector.action.close"] })
+      .getByRole("button", {
+        name: copy["language-selector.action.close"],
+      })
+      .last()
       .click();
     const incorrect = code === "000000" ? "000001" : "000000";
     await codeInput.fill(incorrect);
@@ -213,7 +214,7 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
           : copy["verification-form.status.incorrect"],
       );
     }
-    const newCode = page.getByTestId("verification-new-code");
+    const newCode = page.getByTestId("verification-new-code").last();
     await expect(newCode).toBeVisible();
     await expect(codeInput).toBeDisabled();
     await expect(codeSubmit).toBeDisabled();
@@ -235,7 +236,9 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
     if (typeof second.html !== "string") {
       throw new Error("Producer request did not include the recovery email");
     }
-    const recoveredCode = second.html.match(/>([0-9]{6})</)?.[1];
+    const recoveredCode = second.html.match(
+      /aria-label="Verification code ([0-9]{6})"/,
+    )?.[1];
     if (!recoveredCode) {
       throw new Error("Recovery email did not include a code");
     }
@@ -244,21 +247,17 @@ test("email delivery, attempt locking, and code recovery survive refreshes", asy
 
     await codeInput.fill(recoveredCode);
     await codeSubmit.click();
-    await expect(page.getByTestId("email-address")).toBeVisible();
-    await expect(page.getByTestId("email-status")).toHaveText(
-      copy["verification-form.status.verified"],
-    );
-    await expect(page.getByTestId("verification-verified")).toHaveText(
+    await expect(page.getByTestId("email-address").last()).toBeVisible();
+    await expect(page.getByTestId("email-status")).toHaveCount(0);
+    await expect(page.getByTestId("verification-verified").last()).toHaveText(
       copy["email-collector.status.email-address-verified"],
     );
     await expect(codeInput).toHaveCount(0);
 
     await page.reload();
-    await expect(page.getByTestId("email-address")).toBeVisible();
-    await expect(page.getByTestId("email-status")).toHaveText(
-      copy["verification-form.status.verified"],
-    );
-    await expect(page.getByTestId("verification-verified")).toHaveText(
+    await expect(page.getByTestId("email-address").last()).toBeVisible();
+    await expect(page.getByTestId("email-status")).toHaveCount(0);
+    await expect(page.getByTestId("verification-verified").last()).toHaveText(
       copy["email-collector.status.email-address-verified"],
     );
     await expect(codeInput).toHaveCount(0);
