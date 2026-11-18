@@ -13,7 +13,13 @@ import {
 } from "../src/lib/db/schema";
 import { AppError, ErrorCode } from "../src/lib/errors";
 import { VERIFICATION_MAX_ATTEMPTS } from "../src/lib/schemas";
+import { runWithRequestRoot } from "../src/lib/session-request";
+import {
+  stampInteractiveSpan,
+  traceSampleBucket,
+} from "../src/lib/trace-sampling";
 import { configWith } from "./mocks/config";
+import { memory, provider } from "./tracing";
 
 const originalFetch = global.fetch;
 
@@ -144,6 +150,7 @@ afterAll(() => {
 });
 
 beforeEach(() => {
+  memory.reset();
   executed = [];
   executeResults = [{ rows: [{ email_id: EMAIL_ID }] }];
   stateSets = [];
@@ -192,6 +199,25 @@ describe("Verification.requestCode", () => {
     // recordEvent applies sent; the bus publishes after commit, not in this SQL.
     expect(record.sql).not.toContain("pg_notify");
     expect(record.params).toContain("sent");
+  });
+
+  test("restamps the owned request root with the minted email cohort", async () => {
+    await provider
+      .getTracer("test")
+      .startActiveSpan("request-root", async (root) => {
+        await runWithRequestRoot(root, async () => {
+          stampInteractiveSpan(root, SESSION_ID);
+          await Verification.requestCode(fakeDb, SESSION_ID, ADDRESS);
+        });
+        root.end();
+      });
+    const spans = memory.getFinishedSpans();
+    expect(spans.map((span) => span.name)).toContain("request-root");
+    const root = spans.find((span) => span.name === "request-root");
+    expect(root?.attributes).toMatchObject({
+      "telemetry.class": "interactive",
+      "telemetry.sample.bucket": traceSampleBucket(EMAIL_ID),
+    });
   });
 
   test("rejects a resend during the cooldown before inserting or sending", async () => {

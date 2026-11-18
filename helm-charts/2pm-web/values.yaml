@@ -51,11 +51,14 @@ env:
     value: "true"
   - name: OTEL_EXPORTER_OTLP_ENDPOINT
     value: "http://10.10.0.141:4318"
+  - name: TELEMETRY_TRACE_DOMAIN_PREFIX
+    value: "2pm-web-trace"
   - name: OTEL_PG_SQL_COMMENTER
     value: "true"
 
 otel:
-  resourceAttributes: {}
+  resourceAttributes:
+    deployment.environment: stage
 
 replicas: 2
 
@@ -122,7 +125,7 @@ stage:
 deliveryRelay:
   image:
     repository: 10.10.0.31:3000/infra/infra-mail-delivery-relay
-    tag: "ad8e14aa"
+    tag: "e1070015"
   acceptOrigin: "2pm-web"
   targetUrl: "http://x-2pm-web-svc:8081/api/email-events"
   clusterIP: "10.43.56.144"
@@ -136,6 +139,11 @@ deliveryRelay:
       value: "true"
     - name: OTEL_EXPORTER_OTLP_ENDPOINT
       value: "http://10.10.0.141:4318"
+    - name: TELEMETRY_TRACE_DOMAIN_PREFIX
+      value: "2pm-web-trace"
+  otel:
+    resourceAttributes:
+      deployment.environment: stage
   replicas: 1
   resources:
     requests:

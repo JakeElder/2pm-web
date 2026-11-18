@@ -42,6 +42,7 @@ const BASE = {
     "https://roots.test/repos/sctk-verify/contents/roots.json",
   STREAM_URL: "http://stream-relay.test/stream",
   SU_AUTH_TOKEN: "su-test",
+  TELEMETRY_TRACE_DOMAIN_PREFIX: "2pm-trace",
   TELLER_URL: "http://teller.test",
   APP_VALKEY_DSN:
     "valkey://2pm-web:test-password@x-2pm-web-valkey-svc.test:6379/0",

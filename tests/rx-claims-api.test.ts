@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { AppError, ErrorCode } from "../src/lib/errors";
 import { t } from "../src/lib/i18n/t";
 import type { RxClaimRequestDependencies } from "../src/lib/rx-claim-request";
+import { configWith } from "./mocks/config";
 import { expectLog, makeLogger } from "./mocks/log";
 import { memory } from "./tracing";
 
@@ -26,6 +27,7 @@ let deps: RxClaimRequestDependencies;
 
 const { Logger, logs } = makeLogger();
 
+mock.module("../src/lib/config", () => ({ config: configWith() }));
 mock.module("../src/lib/log", () => ({ Logger }));
 
 const { handleRxClaimRequest } = await import("../src/lib/rx-claim-request");

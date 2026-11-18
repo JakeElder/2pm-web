@@ -4,6 +4,7 @@ import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
 import { emails, type EmailState, STATE_RANK } from "../src/lib/db/schema";
+import { traceSampleBucket } from "../src/lib/trace-sampling";
 import { configWith } from "./mocks/config";
 import { makeLogger } from "./mocks/log";
 import { memory } from "./tracing";
@@ -234,6 +235,8 @@ describe("POST /api/email-events", () => {
       "url.path": "/api/email-events",
       "http.response.status_code": 204,
     });
+    expect(span!.attributes["telemetry.class"]).toBeUndefined();
+    expect(span!.attributes["telemetry.sample.bucket"]).toBeUndefined();
   });
 
   test("answers stale redeliveries 204 and unknown tags 204 after flush", async () => {
@@ -343,9 +346,12 @@ describe("GET /api/email-events", () => {
       'data: {"state":"delivered","verificationState":"idle","address":"jake@example.com","resendInSeconds":0}\n\n',
     );
     expect((await reader.read()).done).toBe(true);
-    const span = memory
-      .getFinishedSpans()
-      .find((s) => s.name === "GET /api/email-events");
+    const spans = memory.getFinishedSpans();
+    const span = spans.find((s) => s.name === "GET /api/email-events");
+    const stream = spans.find((s) => s.name === "email.stream");
+    const snapshot = spans.find(
+      (s) => s.name === "email.stream.initial_snapshot",
+    );
     expect(span).toBeDefined();
     expect(span!.kind).toBe(SpanKind.SERVER);
     expect(span!.attributes).toMatchObject({
@@ -353,6 +359,15 @@ describe("GET /api/email-events", () => {
       "http.route": "/api/email-events",
       "url.path": "/api/email-events",
       "http.response.status_code": 200,
+    });
+    expect(stream?.parentSpanContext).toBeUndefined();
+    expect(stream?.spanContext().traceId).not.toBe(span?.spanContext().traceId);
+    expect(snapshot?.parentSpanContext?.spanId).toBe(
+      stream?.spanContext().spanId,
+    );
+    expect(snapshot?.attributes).toMatchObject({
+      "telemetry.class": "interactive",
+      "telemetry.sample.bucket": traceSampleBucket(SESSION_ID),
     });
   });
 

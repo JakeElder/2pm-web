@@ -92,7 +92,21 @@ describe("buildEnvReport", () => {
       display: "",
       source: "default",
     });
+    expect(rows.TELEMETRY_TRACE_DOMAIN_PREFIX).toEqual({
+      key: "TELEMETRY_TRACE_DOMAIN_PREFIX",
+      display: "2pm-trace",
+      source: "default",
+    });
     expect(report.errors.join()).not.toContain("undefined");
+  });
+
+  test("rejects a blank trace domain prefix", () => {
+    const report = buildEnvReport({
+      ...VALID,
+      TELEMETRY_TRACE_DOMAIN_PREFIX: " \t",
+    });
+    expect(report.ok).toBe(false);
+    expect(report.errors.join("; ")).toContain("TELEMETRY_TRACE_DOMAIN_PREFIX");
   });
 
   test("requires endpoint settings when a Cap secret enables protection", () => {
