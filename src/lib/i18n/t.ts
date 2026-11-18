@@ -12,6 +12,6 @@ export const tParams = (
   params: Record<string, string | number>,
   locale: Locale = getLocale(),
 ): string =>
-  t(key, locale).replace(/\{(\w+)\}/g, (_, name) =>
-    params[name] === undefined ? `{${name}}` : String(params[name]),
+  t(key, locale).replace(/\{\{(\w+)\}\}/g, (_, name) =>
+    params[name] === undefined ? `{{${name}}}` : String(params[name]),
   );
