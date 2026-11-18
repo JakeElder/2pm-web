@@ -1,4 +1,8 @@
 {{- $tag := required "deliveryRelay.image.tag is required" .Values.deliveryRelay.image.tag -}}
+{{- $otelResourceAttributes := list -}}
+{{- range $key, $value := .Values.deliveryRelay.otel.resourceAttributes -}}
+{{- $otelResourceAttributes = append $otelResourceAttributes (printf "%s=%v" $key $value) -}}
+{{- end -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -52,6 +56,8 @@ spec:
             - name: MAILPACE_PUBLIC_KEY_B64
               value: {{ .Values.deliveryRelay.mailPacePublicKey | quote }}
             {{- with .Values.deliveryRelay.env }}{{ toYaml . | nindent 12 }}{{- end }}
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: {{ join "," $otelResourceAttributes | quote }}
           {{- with .Values.deliveryRelay.resources }}
           resources: {{- toYaml . | nindent 12 }}
           {{- end }}

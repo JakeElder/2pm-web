@@ -13,6 +13,7 @@ import { logFailure } from "./failure";
 import { Logger } from "./log";
 import { tracer, withOperationSpan } from "./otel";
 import type { VerificationState } from "./schemas";
+import { stampInteractiveSpan } from "./trace-sampling";
 
 /** Jitters reconciliation by +/-25% so stream cohorts do not poll snapshots
  * in lockstep. */
@@ -57,7 +58,17 @@ class SessionEmailStream {
     private readonly onClose: () => void,
   ) {
     this.sessionKey = emailEventKey(sessionId);
-    this.span = tracer.startSpan("email.stream");
+    this.span = tracer.startSpan(
+      "email.stream",
+      undefined,
+      trace.deleteSpan(context.active()),
+    );
+    // The distinct root name lets the collector exclude deliberate SSE lifetime.
+    stampInteractiveSpan(
+      this.span,
+      sessionId,
+      config.TELEMETRY_TRACE_DOMAIN_PREFIX,
+    );
     this.spanContext = trace.setSpan(context.active(), this.span);
   }
 
@@ -86,6 +97,14 @@ class SessionEmailStream {
       snapshot = await withOperationSpan(
         "email.stream.initial_snapshot",
         async () => {
+          const activeSpan = trace.getActiveSpan();
+          if (activeSpan) {
+            stampInteractiveSpan(
+              activeSpan,
+              this.sessionId,
+              config.TELEMETRY_TRACE_DOMAIN_PREFIX,
+            );
+          }
           const result = await EmailDelivery.latestForSession(
             appDb,
             this.sessionId,

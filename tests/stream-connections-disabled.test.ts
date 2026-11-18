@@ -1,8 +1,10 @@
 import { describe, expect, mock, test } from "bun:test";
 
+import { configWith } from "./mocks/config";
 import { makeLogger } from "./mocks/log";
 
 const { Logger } = makeLogger();
+mock.module("../src/lib/config", () => ({ config: configWith() }));
 mock.module("../src/lib/log", () => ({ Logger }));
 mock.module("../src/lib/stream-fleet", () => ({
   liveStreamNodes: () => [],

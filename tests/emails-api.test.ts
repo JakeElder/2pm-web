@@ -5,6 +5,7 @@ import { AppError, ErrorCode } from "../src/lib/errors";
 import { t } from "../src/lib/i18n/t";
 import type { VerificationResult } from "../src/lib/schemas";
 import { runWithSession } from "../src/lib/session-request";
+import { traceSampleBucket } from "../src/lib/trace-sampling";
 import { configWith } from "./mocks/config";
 import { expectLog, makeLogger } from "./mocks/log";
 import { memory, provider } from "./tracing";
@@ -362,6 +363,8 @@ describe("POST /email-addresses", () => {
     expect(span!.kind).toBe(SpanKind.SERVER);
     expect(span!.attributes).toMatchObject({
       "http.route": "/email-addresses",
+      "telemetry.class": "interactive",
+      "telemetry.sample.bucket": traceSampleBucket("test-session"),
       "e2e.suite": "2pm-web-mail-flow",
       "e2e.run_id": "01234567-89ab-cdef-0123-456789abcdef",
     });

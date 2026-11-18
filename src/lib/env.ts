@@ -1,4 +1,20 @@
-import { bool, cleanEnv, num, port, str, type ValidatorSpec } from "envalid";
+import {
+  bool,
+  cleanEnv,
+  EnvError,
+  makeValidator,
+  num,
+  port,
+  str,
+  type ValidatorSpec,
+} from "envalid";
+
+const traceDomainPrefix = makeValidator<string>((input) => {
+  if (!input.trim()) {
+    throw new EnvError("must not be empty");
+  }
+  return input;
+});
 
 // Mask a credentialed URL's password while keeping user, host, and path visible.
 const maskDsn = (v: string): string =>
@@ -57,6 +73,9 @@ export const SPEC = {
   SCTK_VERIFY_ROOT_JSON_URL: { validator: str() },
   STREAM_URL: { validator: str() },
   SU_AUTH_TOKEN: { validator: str(), mask: maskToken },
+  TELEMETRY_TRACE_DOMAIN_PREFIX: {
+    validator: traceDomainPrefix({ default: "2pm-trace" }),
+  },
   TELLER_URL: { validator: str() },
   WAKU_ALLOWED_HOSTS: { validator: str({ default: "" }) },
 } satisfies Record<

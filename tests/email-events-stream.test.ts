@@ -1,6 +1,8 @@
-import { describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 
+import { traceSampleBucket } from "../src/lib/trace-sampling";
 import { configWith } from "./mocks/config";
+import { memory, provider } from "./tracing";
 
 mock.module("../src/lib/config", () => ({ config: configWith({}) }));
 mock.module("../src/lib/db", () => ({ appDb: {} }));
@@ -45,6 +47,10 @@ const { createEmailEventStream, reconcileDelayMs } =
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
 const OTHER_EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5c";
+
+beforeEach(() => {
+  memory.reset();
+});
 
 const readChunks = async (
   reader: ReadableStreamDefaultReader<Uint8Array>,
@@ -108,7 +114,16 @@ describe("email stream startup", () => {
         verificationState: "idle",
       })}\n\n`,
     ]);
-    reader.cancel();
+    await reader.cancel();
+    await provider.forceFlush();
+    const span = memory
+      .getFinishedSpans()
+      .find((candidate) => candidate.name === "email.stream");
+    expect(span).toBeDefined();
+    expect(span!.attributes).toMatchObject({
+      "telemetry.class": "interactive",
+      "telemetry.sample.bucket": traceSampleBucket(SESSION_ID),
+    });
   });
 
   test("drops buffered notifications for a superseded send", async () => {

@@ -1,6 +1,7 @@
 import { SpanKind } from "@opentelemetry/api";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
+import { configWith } from "./mocks/config";
 import { makeLogger } from "./mocks/log";
 import { memory } from "./tracing";
 
@@ -9,6 +10,7 @@ let ready = Promise.resolve();
 const listeners = new Set<() => void>();
 
 const { Logger } = makeLogger();
+mock.module("../src/lib/config", () => ({ config: configWith() }));
 mock.module("../src/lib/log", () => ({ Logger }));
 mock.module("../src/lib/stream-fleet", () => ({
   liveStreamNodes: () => nodes,

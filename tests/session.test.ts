@@ -5,6 +5,7 @@ import type { LanguageVariables } from "hono/language";
 
 import { Session, type SessionVariables } from "../src/lib/session";
 import { getRequestSession } from "../src/lib/session-request";
+import { traceSampleBucket } from "../src/lib/trace-sampling";
 import { configWith } from "./mocks/config";
 import { memory } from "./tracing";
 
@@ -60,6 +61,8 @@ mock.module("../src/lib/db", () => ({
 const { appDb } = await import("../src/lib/db");
 const { default: sessionMiddleware } =
   await import("../src/middleware/03-session");
+const { withServerBoundary } = await import("../src/lib/failure");
+const { ensureRequestSession } = await import("../src/lib/session-endpoint");
 
 const app = new Hono<{
   Variables: SessionVariables & LanguageVariables;
@@ -70,6 +73,12 @@ app.get("/probe", (c) => c.json({ sid: c.get("sessionId") ?? null }));
 // Echoes the request session that middleware shares with downstream handlers.
 app.get("/session", (c) => c.json(getRequestSession() ?? null));
 app.post("/email-addresses", (c) => c.text("ok"));
+app.post("/session-mint", (c) =>
+  withServerBoundary("POST nested-session", c.req.raw, async () => {
+    await ensureRequestSession(c.req.raw);
+    return c.text("ok");
+  }),
+);
 app.post("/email-addresses/verify", (c) => c.text("ok"));
 app.get("/healthz", () => new Response(null, { status: 200 }));
 app.get("/statusz", () => new Response(null, { status: 200 }));
@@ -234,6 +243,13 @@ describe("session middleware", () => {
     expect(await res.json()).toEqual({ sid: VALID_ID });
     expect(res.headers.get("set-cookie")).toBeNull();
     expect(inserted).toHaveLength(0);
+    const root = memory
+      .getFinishedSpans()
+      .find((span) => span.name === "GET unmatched");
+    expect(root!.attributes).toMatchObject({
+      "telemetry.class": "interactive",
+      "telemetry.sample.bucket": traceSampleBucket(VALID_ID),
+    });
   });
 
   test("an unknown well-formed id is propagated without being adopted", async () => {
@@ -276,7 +292,44 @@ describe("session middleware", () => {
       "http.route": "/email-addresses",
       "url.path": "/email-addresses",
       "http.response.status_code": 200,
+      "telemetry.class": "interactive",
+      "telemetry.sample.bucket": traceSampleBucket(root!.spanContext().traceId),
     });
+  });
+
+  test("replaces only the request root bucket after durable session creation", async () => {
+    for (const scenario of ["minted", "expired"] as const) {
+      memory.reset();
+      selectResult =
+        scenario === "expired"
+          ? [{ id: VALID_ID, expiresAt: new Date(Date.now() - 1_000) }]
+          : [];
+      const response = await app.request("/session-mint", {
+        method: "POST",
+        headers:
+          scenario === "expired"
+            ? { cookie: `${Session.COOKIE}=${VALID_ID}` }
+            : {},
+      });
+      expect(response.status).toBe(200);
+      const spans = memory.getFinishedSpans();
+      const root = spans.find((span) => span.name === "POST unmatched");
+      const nested = spans.find((span) => span.name === "POST nested-session");
+      expect(root?.attributes).toMatchObject({
+        "telemetry.class": "interactive",
+        "telemetry.sample.bucket": traceSampleBucket(MINTED_ID),
+      });
+      expect(nested?.parentSpanContext?.spanId).toBe(
+        root?.spanContext().spanId,
+      );
+      expect(nested?.attributes["telemetry.class"]).toBeUndefined();
+      expect(nested?.attributes["telemetry.sample.bucket"]).toBeUndefined();
+      expect(
+        spans.filter(
+          (span) => span.attributes["telemetry.class"] !== undefined,
+        ),
+      ).toHaveLength(1);
+    }
   });
 
   test("carries validated e2e baggage into the session SERVER span", async () => {

@@ -10,13 +10,15 @@ import { getCookie } from "hono/cookie";
 import type { LanguageVariables } from "hono/language";
 import { validate as isUuid } from "uuid";
 
+import { config } from "../lib/config";
 import { Counter } from "../lib/counter";
 import { withE2EBaggage } from "../lib/e2e-baggage";
 import { withFailureBoundary } from "../lib/failure";
 import { detectLocale } from "../lib/i18n/detector";
 import type { Locale } from "../lib/i18n/messages";
 import { Session, type SessionVariables } from "../lib/session";
-import { runWithSession } from "../lib/session-request";
+import { runWithRequestRoot, runWithSession } from "../lib/session-request";
+import { stampInteractiveSpan } from "../lib/trace-sampling";
 
 // Health, SSE, and sessionless API routes skip propagation; email handlers
 // create durable sessions locally.
@@ -58,6 +60,11 @@ const session: MiddlewareHandler<{
     withFailureBoundary(
       `${c.req.method} ${route}`,
       async (span) => {
+        stampInteractiveSpan(
+          span,
+          presented,
+          config.TELEMETRY_TRACE_DOMAIN_PREFIX,
+        );
         const locale = c.get("language") as Locale;
         if (presented) {
           c.set("sessionId", presented);
@@ -65,7 +72,9 @@ const session: MiddlewareHandler<{
         if (c.req.method === "GET" && c.req.path === "/") {
           void Counter.increment();
         }
-        await runWithSession({ id: presented, locale }, next);
+        await runWithRequestRoot(span, () =>
+          runWithSession({ id: presented, locale }, next),
+        );
         span.setAttribute("http.response.status_code", c.res.status);
         if (c.res.status >= 500) {
           span.setStatus({ code: SpanStatusCode.ERROR });

@@ -2,6 +2,7 @@ import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
+import { config } from "./config";
 import type { Db } from "./db";
 import {
   emailAddresses,
@@ -14,6 +15,8 @@ import { EmailDelivery } from "./email-delivery";
 import { AppError, databaseError, ErrorCode } from "./errors";
 import { defaultLocale, type Locale } from "./i18n/messages";
 import { VERIFICATION_MAX_ATTEMPTS, type VerificationResult } from "./schemas";
+import { getRequestRootSpan } from "./session-request";
+import { stampInteractiveSpan } from "./trace-sampling";
 
 export class ResendCooldownError extends Error {
   constructor(readonly retryAfterSeconds: number) {
@@ -84,6 +87,15 @@ export class Verification {
       `);
       return rows[0]?.email_id;
     });
+
+    const requestRoot = getRequestRootSpan();
+    if (requestRoot) {
+      stampInteractiveSpan(
+        requestRoot,
+        emailId,
+        config.TELEMETRY_TRACE_DOMAIN_PREFIX,
+      );
+    }
 
     try {
       await Email.sendVerificationCode(
