@@ -55,6 +55,8 @@ spec:
                   key: RESEND_WEBHOOK_SECRET
             - name: MAILPACE_PUBLIC_KEY_B64
               value: {{ .Values.deliveryRelay.mailPacePublicKey | quote }}
+            - name: KING_SMTP_PUBLIC_KEY_PEM
+              value: {{ .Values.deliveryRelay.kingSmtpPublicKeyPemB64 | b64dec | quote }}
             {{- with .Values.deliveryRelay.env }}{{ toYaml . | nindent 12 }}{{- end }}
             - name: OTEL_RESOURCE_ATTRIBUTES
               value: {{ join "," $otelResourceAttributes | quote }}
