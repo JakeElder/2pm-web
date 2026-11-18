@@ -53,13 +53,6 @@
   gap: 8px;
 }
 
-.verified-box {
-  height: 40px;
-  background: color-mix(in srgb, var(--green) 8%, var(--base));
-  border-color: var(--green);
-  color: var(--green);
-}
-
 .input {
   box-sizing: border-box;
   flex: 0 1 210px;
