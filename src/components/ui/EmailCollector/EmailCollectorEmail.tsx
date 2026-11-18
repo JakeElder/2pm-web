@@ -4,7 +4,7 @@ import { InfoBox, MailRight } from "pixelarticons/react";
 import type { SubmitEventHandler } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ErrorBox } from "../ErrorBox";
+import { MessageBox } from "../MessageBox";
 import css from "./EmailCollector.module.css";
 import type { CollectorState, FieldProps, ServerFormError } from "./types";
 
@@ -131,13 +131,14 @@ export const EmailForm = ({
         </button>
         {!verified && <EmailStatus state={state} />}
       </div>
-      <ErrorBox
+      <MessageBox
         id="email-error"
-        errorKey={errorKey}
         testId="email-error"
         onClose={onErrorClose}
         icon={InfoBox}
-      />
+      >
+        {errorKey ? t(errorKey) : undefined}
+      </MessageBox>
     </form>
   );
 };

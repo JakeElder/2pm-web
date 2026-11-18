@@ -12,8 +12,7 @@ import type { SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { verificationMaskCharacter } from "../../../lib/verification-mask";
-import { ErrorBox } from "../ErrorBox";
-import errorBoxCss from "../ErrorBox/ErrorBox.module.css";
+import { MessageBox } from "../MessageBox";
 import css from "./EmailCollector.module.css";
 import type {
   ClientVerificationState,
@@ -176,14 +175,13 @@ export const VerificationResend = ({
 export const VerifiedMessage = () => {
   const { t } = useTranslation();
   return (
-    <div
-      className={`${errorBoxCss["error-box"]} ${css["verified-box"]}`}
-      role="status"
-      data-testid="verification-verified"
+    <MessageBox
+      testId="verification-verified"
+      icon={CheckDouble}
+      tone="success"
     >
-      <CheckDouble className={errorBoxCss["error-icon"]} aria-hidden="true" />
-      <span>{t("email-collector.status.email-address-verified")}</span>
-    </div>
+      {t("email-collector.status.email-address-verified")}
+    </MessageBox>
   );
 };
 
@@ -256,12 +254,13 @@ export const VerificationForm = ({
           onRequestCode={onRequestCode}
         />
       </div>
-      <ErrorBox
+      <MessageBox
         id="verification-error"
-        errorKey={errorKey}
         testId="verification-error"
         onClose={onErrorClose}
-      />
+      >
+        {errorKey ? t(errorKey) : undefined}
+      </MessageBox>
     </form>
   );
 };
