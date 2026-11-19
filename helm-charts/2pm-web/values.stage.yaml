@@ -1,0 +1,31 @@
+# Stage-only values layered over values.yaml. stage.yml owns web/Storybook tags.
+image:
+  tag: "7579ee62"
+
+extraEnv:
+  - name: STREAM_URL
+    value: "https://s0.stream.stage.2pm.io"
+
+otel:
+  resourceAttributes:
+    deployment.environment: stage
+
+storybook:
+  image:
+    tag: "7579ee62"
+
+ingress:
+  host: stage.2pm.io
+  wildcardHost: "*.stage.2pm.io"
+  clusterIssuer: letsencrypt-prod-dns01
+  gateway:
+    httpsListener: stage-https
+
+deliveryRelay:
+  image:
+    tag: "87f37c9f"
+  clusterIP: "10.43.56.144"
+  clusterIssuer: letsencrypt-prod
+  otel:
+    resourceAttributes:
+      deployment.environment: stage

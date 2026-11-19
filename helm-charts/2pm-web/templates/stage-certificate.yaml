@@ -6,9 +6,9 @@ metadata:
 spec:
   secretName: stage-2pm-io-tls
   dnsNames:
-    - {{ .Values.stage.host | quote }}
-    - {{ .Values.stage.wildcardHost | quote }}
+    - {{ .Values.ingress.host | quote }}
+    - {{ .Values.ingress.wildcardHost | quote }}
   issuerRef:
     group: cert-manager.io
     kind: ClusterIssuer
-    name: {{ .Values.stage.clusterIssuer }}
+    name: {{ .Values.ingress.clusterIssuer }}

@@ -7,11 +7,11 @@ metadata:
     app: "{{ .Chart.Name }}-depl"
 spec:
   parentRefs:
-    - name: {{ .Values.stage.gateway.name }}
-      namespace: {{ .Values.stage.gateway.namespace }}
-      sectionName: {{ .Values.stage.gateway.httpsListener }}
+    - name: {{ .Values.ingress.gateway.name }}
+      namespace: {{ .Values.ingress.gateway.namespace }}
+      sectionName: {{ .Values.ingress.gateway.httpsListener }}
   hostnames:
-    - {{ .Values.stage.host | quote }}
+    - {{ .Values.ingress.host | quote }}
   rules:
     - matches:
         - method: GET
@@ -49,7 +49,7 @@ spec:
   from:
     - group: gateway.networking.k8s.io
       kind: Gateway
-      namespace: {{ .Values.stage.gateway.namespace }}
+      namespace: {{ .Values.ingress.gateway.namespace }}
   to:
     - group: ""
       kind: Secret

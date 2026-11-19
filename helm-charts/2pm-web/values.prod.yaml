@@ -1,0 +1,33 @@
+# Prod-only values layered over values.yaml. prod.yml owns web/Storybook tags.
+image:
+  tag: "0.20.0"
+
+extraEnv:
+  - name: STREAM_URL
+    value: "https://s0.stream.stage.2pm.io"
+
+otel:
+  resourceAttributes:
+    deployment.environment: prod
+    deployment.environment.name: prod
+
+storybook:
+  image:
+    tag: "0.20.0"
+
+ingress:
+  host: 2pm.io
+  wildcardHost: "*.2pm.io"
+  clusterIssuer: letsencrypt-prod-dns01
+  gateway:
+    httpsListener: web-https
+
+deliveryRelay:
+  image:
+    tag: "87f37c9f@sha256:0117ccb650d23bf26b0db186c7210f8de2a894eca59a9c057fd679238e78d0f3"
+  clusterIP: "10.53.56.144"
+  clusterIssuer: letsencrypt-prod-dns01
+  otel:
+    resourceAttributes:
+      deployment.environment: prod
+      deployment.environment.name: prod
