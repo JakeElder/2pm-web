@@ -1,0 +1,152 @@
+name: prod
+
+# Verify -> version -> image/static -> chart -> Git tag. Images and assets are
+# published before their semver tags land on main; CI needs no cluster credentials.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: prod-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: self-hosted
+    environment: prod
+    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: configure git
+        run: |
+          git config user.name "ci"
+          git config user.email "ci@localhost"
+
+      - name: test + lint + typecheck
+        run: |
+          docker run --rm -v "$PWD":/src -w /src \
+            -e NPM_GITEA_READ_TOKEN="${{ secrets.NPM_GITEA_READ_TOKEN }}" \
+            oven/bun:1.4.3 \
+            sh -c "bun install --frozen-lockfile && bun test --isolate && bun run lint && bun run typecheck && bun run format:check"
+
+      - name: compute next version
+        id: ver
+        run: |
+          set -euo pipefail
+          CUR="$(svu current | sed 's/^v//')"
+          NEXT="$(svu next --always | sed 's/^v//')"
+          echo "current=$CUR next=$NEXT"
+          if [ "$CUR" = "$NEXT" ]; then
+            echo "no versionable commits since v$CUR - skipping release"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          echo "tag=v$NEXT" >> "$GITHUB_OUTPUT"
+          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
+
+      - name: build + push app image
+        if: steps.ver.outputs.release == 'true'
+        env:
+          DOCKER_BUILDKIT: "1"
+          BUILDKIT_PROGRESS: "plain"
+          NPM_GITEA_READ_TOKEN: ${{ secrets.NPM_GITEA_READ_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
+          IMG=10.10.0.31:3000/2pm/2pm-web:$VERSION
+          docker build \
+            --secret id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
+            --build-arg BUILD_VERSION="$VERSION" \
+            --build-arg ASSET_BASE_URL="https://infra.2pm.io/static/2pm-web/$VERSION/" \
+            -t "$IMG" .
+          docker push "$IMG"
+
+      - name: build + push Storybook image
+        if: steps.ver.outputs.release == 'true'
+        env:
+          DOCKER_BUILDKIT: "1"
+          BUILDKIT_PROGRESS: "plain"
+          NPM_GITEA_READ_TOKEN: ${{ secrets.NPM_GITEA_READ_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
+          IMG=10.10.0.31:3000/2pm/2pm-web-storybook:$VERSION
+          docker build \
+            --secret id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
+            -f Dockerfile.storybook \
+            -t "$IMG" .
+          docker push "$IMG"
+
+      - name: export static assets
+        if: steps.ver.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          IMG=10.10.0.31:3000/2pm/2pm-web:$VERSION
+          STATIC_DIR="$RUNNER_TEMP/static-public"
+          CONTAINER="$(docker create "$IMG")"
+          trap 'docker rm -f "$CONTAINER" >/dev/null 2>&1 || true' EXIT
+          mkdir -p "$STATIC_DIR/assets"
+          docker cp "$CONTAINER":/app/dist/public/assets/. "$STATIC_DIR/assets/"
+          cp -R public/. "$STATIC_DIR/"
+
+      - name: publish static assets atomically
+        if: steps.ver.outputs.release == 'true'
+        env:
+          PROD_STATIC_DEPLOY_SSH_PRIVATE_KEY_B64: ${{ secrets.PROD_STATIC_DEPLOY_SSH_PRIVATE_KEY_B64 }}
+          PROD_STATIC_DEPLOY_SSH_HOST_KEY: ${{ vars.PROD_STATIC_DEPLOY_SSH_HOST_KEY }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          KEY_DIR="$RUNNER_TEMP/static-deploy-ssh"
+          install -m 700 -d "$KEY_DIR"
+          printf '%s' "$PROD_STATIC_DEPLOY_SSH_PRIVATE_KEY_B64" | base64 -d > "$KEY_DIR/id_ed25519"
+          printf '%s\n' "$PROD_STATIC_DEPLOY_SSH_HOST_KEY" > "$KEY_DIR/known_hosts"
+          chmod 600 "$KEY_DIR/id_ed25519" "$KEY_DIR/known_hosts"
+          SSH_OPTS="-i $KEY_DIR/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KEY_DIR/known_hosts"
+          RELEASE="/srv/static/2pm-web/$VERSION"
+          TEMP_RELEASE="/srv/static/2pm-web/.$VERSION.tmp-$GITHUB_RUN_ID"
+          ssh $SSH_OPTS static-deploy@10.20.0.170 \
+            "mkdir -p /srv/static/2pm-web && test ! -e '$RELEASE'"
+          export RSYNC_RSH="ssh $SSH_OPTS"
+          rsync -a --delete --no-owner --no-group --human-readable --itemize-changes \
+            "$RUNNER_TEMP/static-public/" \
+            "static-deploy@10.20.0.170:$TEMP_RELEASE/"
+          ssh $SSH_OPTS static-deploy@10.20.0.170 \
+            "sync && mv '$TEMP_RELEASE' '$RELEASE'"
+
+      - name: bump prod image tags
+        if: steps.ver.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          VALUES=helm-charts/2pm-web/values.prod.yaml
+          sed -i "0,/^  tag: .*$/s//  tag: \"$VERSION\"/" "$VALUES"
+          sed -i "/^storybook:/,/^ingress:/s|^    tag: .*|    tag: \"$VERSION\"|" "$VALUES"
+          git diff --check
+          helm template 2pm-web helm-charts/2pm-web \
+            --namespace 2pm-web \
+            -f helm-charts/2pm-web/values.yaml \
+            -f "$VALUES" \
+            > "$RUNNER_TEMP/2pm-web-prod.yaml"
+
+      - name: commit, tag, push
+        if: steps.ver.outputs.release == 'true'
+        env:
+          GIT_TAG: ${{ steps.ver.outputs.tag }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          git add helm-charts/2pm-web/values.prod.yaml
+          git commit -m "chore: release $VERSION [skip ci]"
+          git tag "$GIT_TAG"
+          git push origin main
+          git push origin "$GIT_TAG"

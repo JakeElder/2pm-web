@@ -50,7 +50,7 @@ spec:
             - name: tmp
               mountPath: /tmp
           env:
-            {{- with .Values.env }}{{ toYaml . | nindent 12 }}{{- end }}
+            {{- with (concat .Values.env .Values.extraEnv) }}{{ toYaml . | nindent 12 }}{{- end }}
             - name: POD_NAME
               valueFrom:
                 fieldRef:

@@ -1,6 +1,6 @@
+# Shared chart values. Stage and prod supply only their differences in overlays.
 image:
   repository: 10.10.0.31:3000/2pm/2pm-web
-  tag: "7579ee62"
 
 imagePullSecrets:
   - name: gitea-registry
@@ -32,8 +32,6 @@ env:
     value: "20000"
   - name: TELLER_URL
     value: "http://teller-svc.teller.svc.cluster.local"
-  - name: STREAM_URL
-    value: "https://s0.stream.stage.2pm.io"
   - name: SCTK_VERIFY_ROOT_JSON_URL
     value: "https://api.github.com/repos/JakeElder/sctk-verify/contents/roots.json"
   - name: MAIL_PRODUCER_URL
@@ -56,9 +54,7 @@ env:
   - name: OTEL_PG_SQL_COMMENTER
     value: "true"
 
-otel:
-  resourceAttributes:
-    deployment.environment: stage
+extraEnv: []
 
 replicas: 2
 
@@ -80,7 +76,6 @@ tolerations:
 storybook:
   image:
     repository: 10.10.0.31:3000/2pm/2pm-web-storybook
-    tag: "7579ee62"
   replicas: 1
   resources:
     requests:
@@ -106,22 +101,16 @@ valkey:
       cpu: 250m
       memory: 256Mi
 
-stage:
-  host: stage.2pm.io
-  wildcardHost: "*.stage.2pm.io"
-  clusterIssuer: letsencrypt-prod-dns01
+ingress:
   gateway:
     name: traefik
     namespace: kube-system
-    httpsListener: stage-https
 
 deliveryRelay:
   image:
     repository: 10.10.0.31:3000/infra/infra-mail-delivery-relay
-    tag: "87f37c9f"
   acceptOrigin: "2pm-web"
   targetUrl: "http://x-2pm-web-svc:8081/api/email-events"
-  clusterIP: "10.43.56.144"
   mailPacePublicKey: "C16FscrMqeUoMF6EElNSdAF8UnIFcVKHs7mM6aPR7W4="
   kingSmtpPublicKeyPemB64: "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlHZk1BMEdDU3FHU0liM0RRRUJBUVVBQTRHTkFEQ0JpUUtCZ1FDblc2Z0ZRZkg0Q3RxSVgrVHp6SE9IdmpTOApFT1V6M0tjVlV0aEZlTFRLdXJzN1RwTnI0cS9FNDh4UkthcEZkb0swbTFWL051dG04R3FoRFVxVnpNTWxzakM0CkFsWkJ2dUdlU0g3WitLTlN3SzNRMzVzNXhOL2tFUnE5Q0lxb2sxc3pub2FUNVpPb3FUbE8wVWpKMFd1dlNzMGMKcFpwWi9YbjZPVWdJSVBEMUZRSURBUUFCCi0tLS0tRU5EIFBVQkxJQyBLRVktLS0tLQo="
   env:
@@ -135,9 +124,6 @@ deliveryRelay:
       value: "http://10.10.0.141:4318"
     - name: TELEMETRY_TRACE_DOMAIN_PREFIX
       value: "2pm-web-trace"
-  otel:
-    resourceAttributes:
-      deployment.environment: stage
   replicas: 1
   resources:
     requests:
@@ -154,4 +140,3 @@ deliveryRelay:
       - /webhooks/mailpace
       - /webhooks/maileroo
       - /webhooks/resend
-  clusterIssuer: letsencrypt-prod
