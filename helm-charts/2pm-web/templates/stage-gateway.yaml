@@ -22,6 +22,11 @@ spec:
             group: traefik.io
             kind: Middleware
             name: stage-2pm-io-security
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: stage-2pm-io-compress
       backendRefs:
         - name: x-2pm-web-svc
           port: 80
@@ -31,6 +36,11 @@ spec:
             group: traefik.io
             kind: Middleware
             name: stage-2pm-io-security
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: stage-2pm-io-compress
         - type: ExtensionRef
           extensionRef:
             group: traefik.io
