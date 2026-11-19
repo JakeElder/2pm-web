@@ -1,10 +1,10 @@
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: stage-2pm-io-tls
+  name: {{ .Values.ingress.secretName }}
   namespace: {{ .Release.Namespace }}
 spec:
-  secretName: stage-2pm-io-tls
+  secretName: {{ .Values.ingress.secretName }}
   dnsNames:
     - {{ .Values.ingress.host | quote }}
     - {{ .Values.ingress.wildcardHost | quote }}
