@@ -15,6 +15,23 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
+  name: stage-2pm-io-compress
+  namespace: {{ .Release.Namespace }}
+spec:
+  compress:
+    minResponseBodyBytes: 1024
+    includedContentTypes:
+      - text/html
+      - application/json
+      - text/plain
+      - text/css
+      - application/javascript
+      - image/svg+xml
+      - application/manifest+json
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
   name: stage-2pm-io-body-limit
   namespace: {{ .Release.Namespace }}
 spec:
