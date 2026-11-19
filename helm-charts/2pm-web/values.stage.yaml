@@ -18,6 +18,7 @@ ingress:
   host: stage.2pm.io
   wildcardHost: "*.stage.2pm.io"
   clusterIssuer: letsencrypt-prod-dns01
+  secretName: stage-2pm-io-tls
   gateway:
     httpsListener: stage-https
 

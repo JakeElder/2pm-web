@@ -19,6 +19,7 @@ ingress:
   host: 2pm.io
   wildcardHost: "*.2pm.io"
   clusterIssuer: letsencrypt-prod-dns01
+  secretName: 2pm-io-tls
   gateway:
     httpsListener: web-https
 
