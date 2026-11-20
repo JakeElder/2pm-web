@@ -36,7 +36,7 @@ test("switches between English and Thai and persists the choice", async ({
 }) => {
   await page.goto("/");
   await page.getByTestId("language-selector").click();
-  await expect(page.getByRole("option")).toHaveCount(2);
+  await expect(page.getByRole("option")).toHaveCount(24);
   await page.getByRole("option", { name: "Thai" }).click();
 
   await expect(page).toHaveURL(/\/$/);
@@ -72,7 +72,7 @@ test("loads language flags in the language popover", async ({ page }) => {
     name: text("language-selector.dialog.aria"),
   });
   const flags = dialog.locator("img");
-  await expect(flags).toHaveCount(2);
+  await expect(flags).toHaveCount(24);
   await expect(flags.first()).toBeVisible();
   await expect
     .poll(() =>

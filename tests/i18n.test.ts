@@ -98,7 +98,7 @@ describe("locale middleware", () => {
   });
 
   test("falls back to English for every unsupported preference", async () => {
-    for (const locale of ["fr", "ja", "de", "el"]) {
+    for (const locale of ["el", "sw", "la", "zu"]) {
       const res = await request("/probe", locale);
       expect(await res.json()).toMatchObject({
         locale: "en",
@@ -115,7 +115,7 @@ describe("locale middleware", () => {
 
   test("ignores an unsupported cookie", async () => {
     const res = await app.request("/probe", {
-      headers: { cookie: `${LOCALE_COOKIE}=fr`, "accept-language": "en" },
+      headers: { cookie: `${LOCALE_COOKIE}=el`, "accept-language": "en" },
     });
     expect(await res.json()).toMatchObject({ locale: "en" });
     expect(res.headers.get("set-cookie")).toBeNull();
@@ -146,7 +146,7 @@ describe("locale middleware", () => {
   });
 
   test("ignores an unsupported query selection", async () => {
-    const res = await request("/probe?lang=fr", "ja");
+    const res = await request("/probe?lang=el", "sw");
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ locale: "en" });
     expect(res.headers.get("set-cookie")).toBeNull();
