@@ -2,7 +2,7 @@
 image:
   tag: "0.21.0"
 
-replicas: 20
+replicas: 10
 
 extraEnv:
   - name: STREAM_URL
