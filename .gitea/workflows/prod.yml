@@ -114,7 +114,7 @@ jobs:
             -e BUNNY_STORAGE_ZONE \
             -e VERSION \
             --entrypoint /bin/sh \
-            curlimages/curl:8.23.0_2 \
+            curlimages/curl:8.23.0 \
             -c '
               set -eu
               find . -type f | sort | while IFS= read -r FILE; do
