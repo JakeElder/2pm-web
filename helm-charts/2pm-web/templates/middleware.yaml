@@ -1,7 +1,7 @@
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: stage-2pm-io-security
+  name: 2pm-web-security
   namespace: {{ .Release.Namespace }}
 spec:
   headers:
@@ -15,7 +15,7 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: stage-2pm-io-compress
+  name: 2pm-web-compress
   namespace: {{ .Release.Namespace }}
 spec:
   compress:
@@ -32,7 +32,7 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: stage-2pm-io-body-limit
+  name: 2pm-web-body-limit
   namespace: {{ .Release.Namespace }}
 spec:
   buffering:
