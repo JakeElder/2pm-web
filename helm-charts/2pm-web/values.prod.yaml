@@ -1,6 +1,6 @@
 # Prod-only values layered over values.yaml. prod.yml owns web/Storybook tags.
 image:
-  tag: "0.23.0"
+  tag: "0.24.0"
 
 replicas: 10
 
@@ -15,7 +15,7 @@ otel:
 
 storybook:
   image:
-    tag: "0.23.0"
+    tag: "0.24.0"
 
 ingress:
   host: 2pm.io
