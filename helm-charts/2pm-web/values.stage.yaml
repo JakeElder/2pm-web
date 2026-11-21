@@ -24,7 +24,7 @@ ingress:
 
 deliveryRelay:
   image:
-    tag: "87f37c9f"
+    tag: "6bbecee2"
   clusterIP: "10.43.56.144"
   clusterIssuer: letsencrypt-prod
   otel:
