@@ -11,6 +11,12 @@ type Subscription = { unlisten: () => Promise<void> };
 /** Valkey channel carrying { sessionKey, emailId, state } after applied transitions. */
 export const EMAIL_STATUS_CHANNEL = "2pm-web:email-status";
 
+/** Delivery events fan out on per-session channels so each pod receives only
+ * the events for streams it holds; fleet-wide rate no longer scales per-pod
+ * subscriber work. */
+export const keyedStatusChannel = (sessionKey: string): string =>
+  `${EMAIL_STATUS_CHANNEL}:k:${sessionKey}`;
+
 /** Keys event routing by an HMAC so raw session ids never enter payloads. */
 export const emailEventKey = (sessionId: string): string =>
   createHmac("sha256", config.EMAIL_EVENTS_BEARER_AUTH_TOKEN)
@@ -34,7 +40,16 @@ const CLIENT_OPTIONS = {
   maxRetriesPerRequest: 1,
 } as const;
 
-const channels = new Map<string, ReturnType<typeof createChannel>>();
+type ChannelState = {
+  subscribers: Set<Subscriber>;
+  keyedSubscribers: Map<string, Set<Subscriber>>;
+};
+
+const channels = new Map<string, ChannelState>();
+let subscriberClient: Valkey | undefined;
+let clientChannels = new Set<string>();
+let opening: Promise<void> | undefined;
+let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 let publisher: Valkey | undefined;
 
 const report = (err: unknown): void => {
@@ -45,142 +60,201 @@ const onClientError = (err: Error): void => {
   Logger.event("valkey.client.failed", { err: String(err) });
 };
 
-function createChannel(channel: string) {
-  const subscribers = new Set<Subscriber>();
-  const keyedSubscribers = new Map<string, Set<Subscriber>>();
-  let subscriberCount = 0;
-  let client: Valkey | undefined;
-  let opening: Promise<void> | undefined;
-  let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
-  let closing = false;
+const activeChannels = (): string[] => {
+  const active: string[] = [];
+  for (const [channel, state] of channels) {
+    if (state.subscribers.size > 0 || state.keyedSubscribers.size > 0) {
+      active.push(channel);
+    }
+  }
+  return active;
+};
 
-  const deliver = (payload: string) => {
-    const receive = (subscriber: Subscriber) => {
-      try {
-        subscriber(payload);
-      } catch {}
-    };
-    subscribers.forEach(receive);
-    const key = payloadKey(payload);
-    if (key !== undefined) {
-      keyedSubscribers.get(key)?.forEach(receive);
-    }
+const deliver = (channel: string, payload: string): void => {
+  const state = channels.get(channel);
+  if (!state) {
+    return;
+  }
+  const receive = (subscriber: Subscriber) => {
+    try {
+      subscriber(payload);
+    } catch {}
   };
-  const handler = (receivedChannel: string, payload: string) => {
-    if (receivedChannel === channel) {
-      deliver(payload);
-    }
-  };
-  const close = async () => {
-    closing = true;
-    const current = client;
-    client = undefined;
-    if (!current) {
-      return;
-    }
-    current.off("message", handler);
-    current.disconnect();
-  };
-  const schedule = () => {
-    if (reconnectTimer || subscriberCount === 0) {
-      return;
-    }
-    reconnectTimer = setTimeout(() => {
-      reconnectTimer = undefined;
-      void open();
-    }, 1_000);
-  };
-  const tryOpen = async () => {
-    closing = false;
+  state.subscribers.forEach(receive);
+  const key = payloadKey(payload);
+  if (key !== undefined) {
+    state.keyedSubscribers.get(key)?.forEach(receive);
+  }
+};
+
+const handler = (receivedChannel: string, payload: string): void => {
+  deliver(receivedChannel, payload);
+};
+
+const closeSubscriberClient = (): void => {
+  const current = subscriberClient;
+  subscriberClient = undefined;
+  clientChannels = new Set();
+  if (!current) {
+    return;
+  }
+  current.off("message", handler);
+  current.disconnect();
+};
+
+const scheduleReconnect = (): void => {
+  if (reconnectTimer || activeChannels().length === 0) {
+    return;
+  }
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = undefined;
+    void openSubscriberClient();
+  }, 1_000);
+};
+
+const cancelReconnect = (): void => {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = undefined;
+  }
+};
+
+const openSubscriberClient = async (): Promise<void> => {
+  if (subscriberClient) {
+    return;
+  }
+  if (activeChannels().length === 0) {
+    return;
+  }
+  if (opening) {
+    await opening;
+    return;
+  }
+  const connect = async (): Promise<void> => {
     const next = new Valkey(config.APP_VALKEY_DSN, CLIENT_OPTIONS);
-    client = next;
+    subscriberClient = next;
     next.on("message", handler);
-    next.on("error", onClientError);
+    next.on("error", (err: Error) => {
+      onClientError(err);
+      if (subscriberClient === next) {
+        closeSubscriberClient();
+        scheduleReconnect();
+      }
+    });
     try {
       await next.connect();
-      await next.subscribe(channel);
-      if (subscriberCount === 0) {
-        await close();
+      if (subscriberClient !== next) {
+        return;
+      }
+      // Membership is recomputed from current desired state after every
+      // await: an unlisten that raced this batch may have already queued an
+      // UNSUBSCRIBE, and stale membership would suppress a later resubscribe.
+      for (;;) {
+        const active = activeChannels();
+        if (active.length === 0) {
+          closeSubscriberClient();
+          return;
+        }
+        const missing = active.filter(
+          (channel) => !clientChannels.has(channel),
+        );
+        if (missing.length === 0) {
+          return;
+        }
+        await next.subscribe(...missing);
+        if (subscriberClient !== next) {
+          return;
+        }
+        for (const channel of missing) {
+          if (activeChannels().includes(channel)) {
+            clientChannels.add(channel);
+          }
+        }
       }
     } catch (err) {
-      const interrupted = closing;
-      await close();
-      if (!interrupted) {
+      if (subscriberClient === next) {
+        closeSubscriberClient();
         report(err);
-        schedule();
+        scheduleReconnect();
       }
     }
   };
-  const open = async (): Promise<void> => {
-    if (opening) {
-      await opening;
-    }
-    if (subscriberCount > 0 && !client && !reconnectTimer) {
-      opening = tryOpen().finally(() => {
-        opening = undefined;
-      });
-      await opening;
-    }
-  };
-  const release = async () => {
-    if (subscriberCount > 0) {
-      return;
-    }
-    if (reconnectTimer) {
-      clearTimeout(reconnectTimer);
-      reconnectTimer = undefined;
-    }
-    await close();
-  };
+  opening = connect().finally(() => {
+    opening = undefined;
+  });
+  await opening;
+};
 
-  return {
-    deliver,
-    open,
-    release,
-    add: (cb: Subscriber, key?: string) => {
-      let bucket = subscribers;
-      if (key !== undefined) {
-        let keyed = keyedSubscribers.get(key);
-        if (!keyed) {
-          keyed = new Set<Subscriber>();
-          keyedSubscribers.set(key, keyed);
-        }
-        bucket = keyed;
+const subscribeChannel = async (channel: string): Promise<void> => {
+  const client = subscriberClient;
+  if (client && !clientChannels.has(channel)) {
+    clientChannels.add(channel);
+    try {
+      await client.subscribe(channel);
+    } catch (err) {
+      clientChannels.delete(channel);
+      report(err);
+      if (subscriberClient === client) {
+        // Reconcile through a fresh connection rather than diverging from
+        // server state.
+        closeSubscriberClient();
+        scheduleReconnect();
       }
-      if (!bucket.has(cb)) {
-        subscriberCount++;
+    }
+  }
+};
+
+const unsubscribeChannel = async (channel: string): Promise<void> => {
+  clientChannels.delete(channel);
+  const client = subscriberClient;
+  if (client) {
+    try {
+      await client.unsubscribe(channel);
+    } catch (err) {
+      report(err);
+      if (subscriberClient === client) {
+        closeSubscriberClient();
+        scheduleReconnect();
       }
-      bucket.add(cb);
-      return { bucket, key };
-    },
-    remove: (
-      subscription: { bucket: Set<Subscriber>; key?: string },
-      cb: Subscriber,
-    ) => {
-      if (subscription.bucket.delete(cb)) {
-        subscriberCount--;
-      }
-      if (subscription.key !== undefined && subscription.bucket.size === 0) {
-        keyedSubscribers.delete(subscription.key);
-      }
-    },
-  };
-}
+    }
+  }
+};
+
+const stateFor = (channel: string): ChannelState => {
+  let state = channels.get(channel);
+  if (!state) {
+    state = { subscribers: new Set(), keyedSubscribers: new Map() };
+    channels.set(channel, state);
+  }
+  return state;
+};
 
 /** Subscribes before snapshot hydration; callers resubscribe after reconnects.
- * Keyed subscribers share one channel connection without cross-session fanout. */
+ * Keyed subscribers route by session HMAC without cross-session fanout. */
 export const listenEmailEvent = async (
   channel: string,
   cb: Subscriber,
   key?: string,
 ): Promise<Subscription> => {
-  let listener = channels.get(channel);
-  if (!listener) {
-    listener = createChannel(channel);
-    channels.set(channel, listener);
+  const state = stateFor(channel);
+  const wasActive =
+    state.subscribers.size > 0 || state.keyedSubscribers.size > 0;
+  let bucket: Set<Subscriber>;
+  if (key !== undefined) {
+    let keyed = state.keyedSubscribers.get(key);
+    if (!keyed) {
+      keyed = new Set<Subscriber>();
+      state.keyedSubscribers.set(key, keyed);
+    }
+    bucket = keyed;
+  } else {
+    bucket = state.subscribers;
   }
-  const subscription = listener.add(cb, key);
-  await listener.open();
+  bucket.add(cb);
+  if (!wasActive) {
+    await openSubscriberClient();
+    await subscribeChannel(channel);
+  }
   let done = false;
   return {
     unlisten: async () => {
@@ -188,8 +262,22 @@ export const listenEmailEvent = async (
         return;
       }
       done = true;
-      listener.remove(subscription, cb);
-      await listener.release();
+      bucket.delete(cb);
+      if (key !== undefined && bucket.size === 0) {
+        state.keyedSubscribers.delete(key);
+      }
+      if (
+        state.subscribers.size === 0 &&
+        state.keyedSubscribers.size === 0 &&
+        channels.get(channel) === state
+      ) {
+        channels.delete(channel);
+        await unsubscribeChannel(channel);
+        if (activeChannels().length === 0) {
+          cancelReconnect();
+          closeSubscriberClient();
+        }
+      }
     },
   };
 };
@@ -227,5 +315,7 @@ export const publishEmailEvent = async (
 
 export const resetEmailEventsBus = (): void => {
   channels.clear();
+  cancelReconnect();
+  closeSubscriberClient();
   publisher = undefined;
 };

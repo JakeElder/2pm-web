@@ -11,6 +11,7 @@ import { memory } from "./tracing";
 
 const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
+const OTHER_EMAIL_ID = "019a1f2e-4444-7e5f-8a9b-0c1d2e3f4a5b";
 const TAG = `2pm-web:verification:${EMAIL_ID}`;
 const eventKey = (sessionId: string) => `key-${sessionId}`;
 const LIVE = { expiresAt: new Date(Date.now() + 86_400_000) };
@@ -58,6 +59,28 @@ const fakeDb = {
     txWhereParams.push(query.params);
     if (transactionError) {
       return Promise.reject(transactionError);
+    }
+    const params = query.params;
+    if (Array.isArray(params[0])) {
+      const ids = params[0] as string[];
+      const states = params[1] as EmailState[];
+      return Promise.resolve({
+        rows: ids.map((id, index) => {
+          const incoming = states[index];
+          const current = txRows[0]?.state as EmailState | undefined;
+          const outcome = current
+            ? STATE_RANK[incoming] > STATE_RANK[current]
+              ? "applied"
+              : "stale"
+            : "unknown";
+          return {
+            id,
+            outcome,
+            sessionId:
+              outcome === "applied" ? (txRows[0]?.sessionId ?? null) : null,
+          };
+        }),
+      });
     }
     const incoming = query.params[1] as EmailState;
     const current = txRows[0]?.state as EmailState | undefined;
@@ -130,6 +153,8 @@ const fakeDb = {
 mock.module("../src/lib/db", () => ({ appDb: fakeDb }));
 mock.module("../src/lib/email-events-bus", () => ({
   EMAIL_STATUS_CHANNEL: "2pm-web:email-status",
+  keyedStatusChannel: (sessionKey: string) =>
+    `2pm-web:email-status:k:${sessionKey}`,
   emailEventKey: eventKey,
   publishEmailEvent: () => Promise.resolve(),
   listenEmailEvent: async (_channel: string, cb: (payload: string) => void) => {
@@ -203,14 +228,52 @@ describe("POST /api/email-events", () => {
     const res = await post(valid);
     expect(res.status).toBe(204);
     await flushEmailEvents();
-    expect(txWhereParams[0][0]).toBe(EMAIL_ID);
+    expect(txWhereParams[0][0]).toEqual([EMAIL_ID]);
     const transition = new PgDialect().sqlToQuery(notifies[0] as SQL);
-    expect(transition.params).toContain("delivered");
-    expect(transition.params).toContainEqual(new Date("2026-10-25T12:00:00Z"));
+    expect(transition.params[1]).toEqual(["delivered"]);
+    expect(transition.params[2]).toContainEqual(
+      new Date("2026-10-25T12:00:00Z"),
+    );
     expect(notifies).toHaveLength(1);
     // Transition persistence is atomic; publication is the bus's post-commit job.
     expect(transition.sql).not.toContain("pg_notify");
     expect(transition.sql).toContain("AS session_id");
+  });
+
+  test("batches distinct ids in one statement", async () => {
+    txRows = [{ state: "sending", sessionId: SESSION_ID }];
+    await post(valid);
+    await post({
+      ...valid,
+      tag: `2pm-web:verification:${OTHER_EMAIL_ID}`,
+    });
+    await flushEmailEvents();
+
+    expect(notifies).toHaveLength(1);
+    const transition = new PgDialect().sqlToQuery(notifies[0] as SQL);
+    expect(transition.params[0]).toEqual([EMAIL_ID, OTHER_EMAIL_ID]);
+    expect(transition.params[1]).toEqual(["delivered", "delivered"]);
+  });
+
+  test("preserves sequential ordering for repeated ids", async () => {
+    txRows = [{ state: "sending", sessionId: SESSION_ID }];
+    await post(valid);
+    await post({
+      ...valid,
+      event: "failed",
+      at: "2026-10-25T12:00:01Z",
+    });
+    await flushEmailEvents();
+
+    expect(notifies).toHaveLength(2);
+    const transitions = notifies.map(
+      (statement) => new PgDialect().sqlToQuery(statement as SQL).params,
+    );
+    expect(transitions.map((params) => params[1])).toEqual([
+      "delivered",
+      "failed",
+    ]);
+    expect(transitions[1]).toContainEqual(new Date("2026-10-25T12:00:01Z"));
   });
 
   test("continues traceparent in a SERVER span with correlated logs", async () => {

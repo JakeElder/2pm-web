@@ -11,6 +11,8 @@ import { configWith } from "./mocks/config";
 mock.module("../src/lib/config", () => ({ config: configWith({}) }));
 
 const EMAIL_STATUS_CHANNEL = "2pm-web:email-status";
+const keyedStatusChannel = (sessionKey: string): string =>
+  `${EMAIL_STATUS_CHANNEL}:k:${sessionKey}`;
 const emailEventKey = (sessionId: string): string =>
   createHmac("sha256", "test-token").update(sessionId).digest("hex");
 
@@ -19,6 +21,7 @@ let failPublish: boolean;
 
 mock.module("../src/lib/email-events-bus", () => ({
   EMAIL_STATUS_CHANNEL,
+  keyedStatusChannel,
   emailEventKey,
   publishEmailEvent: (channel: string, payload: string): Promise<void> => {
     if (failPublish) {
@@ -111,7 +114,9 @@ describe("EmailDelivery.recordEvent", () => {
     );
 
     expect(published).toHaveLength(1);
-    expect(published[0].channel).toBe(EMAIL_STATUS_CHANNEL);
+    expect(published[0].channel).toBe(
+      keyedStatusChannel(emailEventKey(SESSION_ID)),
+    );
     const payload = JSON.parse(published[0].payload) as {
       sessionKey: string;
       emailId: string;

@@ -21,12 +21,16 @@ let subscriptionKey: string | undefined;
 let hydrate: ((snapshot: Snapshot) => void) | undefined;
 let snapshot: Snapshot;
 
+let subscriptionChannel: string | undefined;
 mock.module("../src/lib/email-events-bus", () => ({
   EMAIL_STATUS_CHANNEL: "2pm-web:email-status",
+  keyedStatusChannel: (sessionKey: string) =>
+    `2pm-web:email-status:k:${sessionKey}`,
   emailEventKey: (sessionId: string) => `key-${sessionId}`,
-  listenEmailEvent: async (_channel: string, cb: Notify, key?: string) => {
+  listenEmailEvent: async (channel: string, cb: Notify, key?: string) => {
     subscriber = cb;
     subscriptionKey = key;
+    subscriptionChannel = channel;
     return { unlisten: async () => {} };
   },
 }));
@@ -101,6 +105,9 @@ describe("email stream startup", () => {
     const chunks = await readChunks(reader, 2);
 
     expect(subscriptionKey).toBe(`key-${SESSION_ID}`);
+    expect(subscriptionChannel).toBe(
+      `2pm-web:email-status:k:key-${SESSION_ID}`,
+    );
     // Buffered replay carries the transition rank without reverting the snapshot.
     expect(chunks).toEqual([
       `data: ${JSON.stringify({

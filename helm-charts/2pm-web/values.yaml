@@ -58,13 +58,55 @@ extraEnv: []
 
 replicas: 2
 
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 2
+    maxSurge: 1
+
+terminationGracePeriodSeconds: 45
+
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: DoNotSchedule
+    labelSelector:
+      matchLabels:
+        app: 2pm-web-depl
+
+lifecycle:
+  preStop:
+    exec:
+      command:
+        - sh
+        - -c
+        - sleep 5
+
+readinessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  initialDelaySeconds: 2
+  periodSeconds: 5
+  timeoutSeconds: 2
+  failureThreshold: 2
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  initialDelaySeconds: 2
+  periodSeconds: 20
+  timeoutSeconds: 5
+  failureThreshold: 3
+
 resources:
   requests:
     cpu: "1"
     memory: 512Mi
   limits:
     cpu: "1.5"
-    memory: 1792Mi
+    memory: 2048Mi
 
 nodeSelector:
   nodepool: workloads
@@ -98,7 +140,7 @@ valkey:
       cpu: 50m
       memory: 64Mi
     limits:
-      cpu: 250m
+      cpu: 500m
       memory: 256Mi
 
 ingress:

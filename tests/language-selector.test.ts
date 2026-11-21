@@ -7,7 +7,32 @@ import { locales, messages } from "../src/lib/i18n/messages";
 
 describe("language selector locales", () => {
   test("aligns every supported locale with a selector option", () => {
-    expect(locales).toEqual(["en", "th"]);
+    expect(locales).toEqual([
+      "en",
+      "th",
+      "fr",
+      "ja",
+      "ar",
+      "de",
+      "es",
+      "it",
+      "pt",
+      "nl",
+      "ko",
+      "zh",
+      "vi",
+      "id",
+      "ms",
+      "hi",
+      "bn",
+      "ru",
+      "tr",
+      "pl",
+      "sv",
+      "da",
+      "no",
+      "fi",
+    ]);
     expect(defaultLanguages.map((language) => language.code)).toEqual(
       expect.arrayContaining(locales),
     );

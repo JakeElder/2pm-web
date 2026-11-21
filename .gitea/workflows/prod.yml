@@ -14,6 +14,10 @@ jobs:
   release:
     runs-on: self-hosted
     environment: prod
+    # true builds root-relative assets served by Waku and omits Bunny
+    # publication. Set false to restore versioned Bunny URLs and publication.
+    env:
+      SKIP_CDN: "true"
     if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
     steps:
       - uses: actions/checkout@v4
@@ -59,10 +63,15 @@ jobs:
           set -euo pipefail
           printf '%s' "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
           IMG=10.10.0.31:3000/2pm/2pm-web:$VERSION
+          ASSET_BASE_URL="${{ vars.BUNNY_ASSET_BASE_URL }}$VERSION/"
+          if [ "$SKIP_CDN" = "true" ]; then
+            ASSET_BASE_URL="/"
+          fi
+          printf 'asset base URL: %s\n' "$ASSET_BASE_URL"
           docker build \
             --secret id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
             --build-arg BUILD_VERSION="$VERSION" \
-            --build-arg ASSET_BASE_URL="https://infra.2pm.io/static/2pm-web/$VERSION/" \
+            --build-arg ASSET_BASE_URL="$ASSET_BASE_URL" \
             -t "$IMG" .
           docker push "$IMG"
 
@@ -84,7 +93,7 @@ jobs:
           docker push "$IMG"
 
       - name: export static assets
-        if: steps.ver.outputs.release == 'true'
+        if: steps.ver.outputs.release == 'true' && env.SKIP_CDN != 'true'
         env:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
@@ -97,30 +106,36 @@ jobs:
           docker cp "$CONTAINER":/app/dist/public/assets/. "$STATIC_DIR/assets/"
           cp -R public/. "$STATIC_DIR/"
 
-      - name: publish static assets atomically
-        if: steps.ver.outputs.release == 'true'
+      - name: publish static assets to Bunny
+        if: steps.ver.outputs.release == 'true' && env.SKIP_CDN != 'true'
         env:
-          PROD_STATIC_DEPLOY_SSH_PRIVATE_KEY_B64: ${{ secrets.PROD_STATIC_DEPLOY_SSH_PRIVATE_KEY_B64 }}
-          PROD_STATIC_DEPLOY_SSH_HOST_KEY: ${{ vars.PROD_STATIC_DEPLOY_SSH_HOST_KEY }}
+          BUNNY_STORAGE_ACCESS_KEY: ${{ secrets.BUNNY_STORAGE_ACCESS_KEY }}
+          BUNNY_STORAGE_API_HOSTNAME: ${{ vars.BUNNY_STORAGE_API_HOSTNAME }}
+          BUNNY_STORAGE_ZONE: ${{ vars.BUNNY_STORAGE_ZONE }}
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
           set -euo pipefail
-          KEY_DIR="$RUNNER_TEMP/static-deploy-ssh"
-          install -m 700 -d "$KEY_DIR"
-          printf '%s' "$PROD_STATIC_DEPLOY_SSH_PRIVATE_KEY_B64" | base64 -d > "$KEY_DIR/id_ed25519"
-          printf '%s\n' "$PROD_STATIC_DEPLOY_SSH_HOST_KEY" > "$KEY_DIR/known_hosts"
-          chmod 600 "$KEY_DIR/id_ed25519" "$KEY_DIR/known_hosts"
-          SSH_OPTS="-i $KEY_DIR/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KEY_DIR/known_hosts"
-          RELEASE="/srv/static/2pm-web/$VERSION"
-          TEMP_RELEASE="/srv/static/2pm-web/.$VERSION.tmp-$GITHUB_RUN_ID"
-          ssh $SSH_OPTS static-deploy@10.20.0.170 \
-            "mkdir -p /srv/static/2pm-web && test ! -e '$RELEASE'"
-          export RSYNC_RSH="ssh $SSH_OPTS"
-          rsync -a --delete --no-owner --no-group --human-readable --itemize-changes \
-            "$RUNNER_TEMP/static-public/" \
-            "static-deploy@10.20.0.170:$TEMP_RELEASE/"
-          ssh $SSH_OPTS static-deploy@10.20.0.170 \
-            "sync && mv '$TEMP_RELEASE' '$RELEASE'"
+          docker run --rm \
+            -v "$RUNNER_TEMP/static-public":/static:ro \
+            -w /static \
+            -e BUNNY_STORAGE_ACCESS_KEY \
+            -e BUNNY_STORAGE_API_HOSTNAME \
+            -e BUNNY_STORAGE_ZONE \
+            -e VERSION \
+            --entrypoint /bin/sh \
+            curlimages/curl:8.23.0 \
+            -c '
+              set -eu
+              find . -type f | sort | while IFS= read -r FILE; do
+                CHECKSUM="$(sha256sum "$FILE" | cut -d" " -f1 | tr "[:lower:]" "[:upper:]")"
+                printf "uploading %s\n" "${FILE#./}"
+                curl --fail --silent --show-error --retry 3 --output /dev/null \
+                  -H "AccessKey: $BUNNY_STORAGE_ACCESS_KEY" \
+                  -H "Checksum: $CHECKSUM" \
+                  --upload-file "$FILE" \
+                  "https://$BUNNY_STORAGE_API_HOSTNAME/$BUNNY_STORAGE_ZONE/2pm-web/$VERSION/${FILE#./}"
+              done
+            '
 
       - name: bump prod image tags
         if: steps.ver.outputs.release == 'true'

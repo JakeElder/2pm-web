@@ -9,7 +9,7 @@ import type { Locale, Messages } from "../lib/i18n/messages";
 type I18nProviderProps = {
   children: ReactNode;
   locale: Locale;
-  resources: Record<Locale, Messages>;
+  resources: Partial<Record<Locale, Messages>>;
 };
 
 export const I18nProvider = ({
