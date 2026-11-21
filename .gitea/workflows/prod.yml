@@ -14,6 +14,10 @@ jobs:
   release:
     runs-on: self-hosted
     environment: prod
+    # true builds root-relative assets served by Waku and omits Bunny
+    # publication. Set false to restore versioned Bunny URLs and publication.
+    env:
+      SKIP_CDN: "true"
     if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
     steps:
       - uses: actions/checkout@v4
@@ -59,10 +63,15 @@ jobs:
           set -euo pipefail
           printf '%s' "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
           IMG=10.10.0.31:3000/2pm/2pm-web:$VERSION
+          ASSET_BASE_URL="${{ vars.BUNNY_ASSET_BASE_URL }}$VERSION/"
+          if [ "$SKIP_CDN" = "true" ]; then
+            ASSET_BASE_URL="/"
+          fi
+          printf 'asset base URL: %s\n' "$ASSET_BASE_URL"
           docker build \
             --secret id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
             --build-arg BUILD_VERSION="$VERSION" \
-            --build-arg ASSET_BASE_URL="${{ vars.BUNNY_ASSET_BASE_URL }}$VERSION/" \
+            --build-arg ASSET_BASE_URL="$ASSET_BASE_URL" \
             -t "$IMG" .
           docker push "$IMG"
 
@@ -84,7 +93,7 @@ jobs:
           docker push "$IMG"
 
       - name: export static assets
-        if: steps.ver.outputs.release == 'true'
+        if: steps.ver.outputs.release == 'true' && env.SKIP_CDN != 'true'
         env:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
@@ -98,7 +107,7 @@ jobs:
           cp -R public/. "$STATIC_DIR/"
 
       - name: publish static assets to Bunny
-        if: steps.ver.outputs.release == 'true'
+        if: steps.ver.outputs.release == 'true' && env.SKIP_CDN != 'true'
         env:
           BUNNY_STORAGE_ACCESS_KEY: ${{ secrets.BUNNY_STORAGE_ACCESS_KEY }}
           BUNNY_STORAGE_API_HOSTNAME: ${{ vars.BUNNY_STORAGE_API_HOSTNAME }}
