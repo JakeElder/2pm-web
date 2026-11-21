@@ -6,7 +6,6 @@ import {
   StreamChannelProvider,
   StreamDotEq,
 } from "../components/client/StreamChannel";
-import { I18nProvider } from "../components/I18nProvider";
 import { EmailCollector } from "../components/server/EmailCollector";
 import { GetInvolved } from "../components/server/GetInvolved";
 import { HeartCounter } from "../components/server/HeartCounter";
@@ -20,7 +19,6 @@ import { Logo } from "../components/ui/Logo";
 import { MakeItLoud } from "../components/ui/MakeItLoud";
 import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
 import { config } from "../lib/config";
-import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
 import { selectStreamHost } from "../lib/stream-fleet";
 
@@ -32,10 +30,7 @@ export default async function HomePage() {
   const streamSeed = selectStreamHost() ?? config.STREAM_URL;
 
   return (
-    <I18nProvider
-      locale={locale}
-      resources={{ en: messages.en, [locale]: messages[locale] }}
-    >
+    <>
       <StreamChannelProvider baseUrl={streamSeed}>
         <Layout>
           <Header>
@@ -83,6 +78,6 @@ export default async function HomePage() {
           </Footer>
         </Layout>
       </StreamChannelProvider>
-    </I18nProvider>
+    </>
   );
 }
