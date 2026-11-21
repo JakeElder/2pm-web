@@ -32,7 +32,10 @@ export default async function HomePage() {
   const streamSeed = selectStreamHost() ?? config.STREAM_URL;
 
   return (
-    <I18nProvider locale={locale} resources={{ en: messages.en, [locale]: messages[locale] }}>
+    <I18nProvider
+      locale={locale}
+      resources={{ en: messages.en, [locale]: messages[locale] }}
+    >
       <StreamChannelProvider baseUrl={streamSeed}>
         <Layout>
           <Header>
