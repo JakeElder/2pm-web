@@ -9,8 +9,8 @@ import {
 } from "./db/schema";
 import { EmailDelivery } from "./email-delivery";
 import {
-  EMAIL_STATUS_CHANNEL,
   emailEventKey,
+  keyedStatusChannel,
   publishEmailEvent,
 } from "./email-events-bus";
 import { logFailure } from "./failure";
@@ -172,7 +172,7 @@ export const flushEmailEvents = async (): Promise<void> => {
         if (row.outcome === "applied" && row.sessionId) {
           try {
             await publishEmailEvent(
-              EMAIL_STATUS_CHANNEL,
+              keyedStatusChannel(emailEventKey(row.sessionId)),
               JSON.stringify({
                 sessionKey: emailEventKey(row.sessionId),
                 emailId: row.id,

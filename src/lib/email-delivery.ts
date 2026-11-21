@@ -11,8 +11,8 @@ import {
   verificationEmails,
 } from "./db/schema";
 import {
-  EMAIL_STATUS_CHANNEL,
   emailEventKey,
+  keyedStatusChannel,
   publishEmailEvent,
 } from "./email-events-bus";
 import { databaseError } from "./errors";
@@ -107,7 +107,7 @@ export class EmailDelivery {
       // be allowed to fail an already-applied database transition.
       try {
         await publishEmailEvent(
-          EMAIL_STATUS_CHANNEL,
+          keyedStatusChannel(emailEventKey(sessionId)),
           JSON.stringify({
             sessionKey: emailEventKey(sessionId),
             emailId: id,

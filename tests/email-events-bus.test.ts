@@ -25,6 +25,9 @@ class FakeValkey extends EventEmitter {
   async subscribe(channel: string) {
     this.subscribed.push(channel);
   }
+  async unsubscribe(channel: string) {
+    this.subscribed = this.subscribed.filter((c) => c !== channel);
+  }
   async publish(channel: string, payload: string) {
     if (FakeValkey.failPublish) {
       throw new Error("test publish failure");

@@ -5,8 +5,8 @@ import { appDb } from "./db";
 import { type EmailState, STATE_RANK, TERMINAL } from "./db/schema";
 import { EmailDelivery } from "./email-delivery";
 import {
-  EMAIL_STATUS_CHANNEL,
   emailEventKey,
+  keyedStatusChannel,
   listenEmailEvent,
 } from "./email-events-bus";
 import { logFailure } from "./failure";
@@ -81,7 +81,7 @@ class SessionEmailStream {
     }
     this.signal.addEventListener("abort", this.onAbort, { once: true });
     this.subscription = await listenEmailEvent(
-      EMAIL_STATUS_CHANNEL,
+      keyedStatusChannel(this.sessionKey),
       this.onNotify,
       this.sessionKey,
     );

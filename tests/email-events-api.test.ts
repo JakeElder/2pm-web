@@ -153,6 +153,8 @@ const fakeDb = {
 mock.module("../src/lib/db", () => ({ appDb: fakeDb }));
 mock.module("../src/lib/email-events-bus", () => ({
   EMAIL_STATUS_CHANNEL: "2pm-web:email-status",
+  keyedStatusChannel: (sessionKey: string) =>
+    `2pm-web:email-status:k:${sessionKey}`,
   emailEventKey: eventKey,
   publishEmailEvent: () => Promise.resolve(),
   listenEmailEvent: async (_channel: string, cb: (payload: string) => void) => {
