@@ -9,6 +9,7 @@ import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
 
 export default function RootElement({ children }: { children: ReactNode }) {
+  const locale = getLocale();
   return (
     <html lang="en">
       <head>
@@ -33,7 +34,10 @@ export default function RootElement({ children }: { children: ReactNode }) {
       </head>
       <body>
         <ThemeProvider>
-          <I18nProvider locale={getLocale()} resources={messages}>
+          <I18nProvider
+            locale={locale}
+            resources={{ en: messages.en, [locale]: messages[locale] }}
+          >
             <GlobalErrorBoundary>{children}</GlobalErrorBoundary>
           </I18nProvider>
         </ThemeProvider>
