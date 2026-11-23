@@ -20,13 +20,12 @@ import { Session, type SessionVariables } from "../lib/session";
 import { runWithRequestRoot, runWithSession } from "../lib/session-request";
 import { stampInteractiveSpan } from "../lib/trace-sampling";
 
-// Health, SSE, and sessionless API routes skip propagation; email handlers
-// create durable sessions locally.
+// Health and sessionless API routes skip propagation; email handlers create
+// durable sessions locally.
 const OPEN_PATHS = new Set([
   "/healthz",
   "/statusz",
   "/api/counter",
-  "/api/email-events",
   "/api/runtime-config",
   "/api/rx-claims",
 ]);
@@ -49,6 +48,13 @@ const session: MiddlewareHandler<{
   const cookie = getCookie(c, Session.COOKIE);
   const presented = cookie && isUuid(cookie) ? cookie : undefined;
   const route = ROUTES.has(c.req.path) ? c.req.path : "unmatched";
+  const locale = c.get("language") as Locale;
+  if (c.req.path === "/api/email-events") {
+    if (presented) {
+      c.set("sessionId", presented);
+    }
+    return runWithSession({ id: presented, locale }, next);
+  }
   // Join caller W3C context and retain only validated e2e baggage.
   const inbound = withE2EBaggage(
     propagation.extract(
@@ -65,7 +71,6 @@ const session: MiddlewareHandler<{
           presented,
           config.TELEMETRY_TRACE_DOMAIN_PREFIX,
         );
-        const locale = c.get("language") as Locale;
         if (presented) {
           c.set("sessionId", presented);
         }

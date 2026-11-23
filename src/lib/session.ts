@@ -106,7 +106,11 @@ export class Session {
           : null;
       const decision = Session.decide(presented, existing);
       if (existing && decision.kind === "reuse") {
-        return { id: decision.id, locale: existing.locale };
+        const locale = initialLocale ?? existing.locale;
+        if (locale !== existing.locale) {
+          await Session.setLocale(db, decision.id, locale);
+        }
+        return { id: decision.id, locale };
       }
       const expiresAt = new Date(Date.now() + Session.TTL_MS);
       const id = await Session.insert(db, {

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ComponentProps, useState } from "react";
 
-import * as EmailCollector from "../EmailCollector";
+import * as EmailCollector from "./index";
 
 const noop = () => {};
 const noopAsync = async () => {};
@@ -149,6 +149,16 @@ export const ResendReady: Story = {
     address: "name@example.com",
     emailField: emailField("name@example.com"),
     resendInSeconds: 0,
+  },
+};
+
+export const Resending: Story = {
+  args: {
+    state: "delivered",
+    address: "name@example.com",
+    emailField: emailField("name@example.com"),
+    resendInSeconds: 0,
+    resending: true,
   },
 };
 

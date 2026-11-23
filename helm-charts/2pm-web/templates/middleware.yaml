@@ -25,6 +25,7 @@ spec:
       - application/json
       - text/plain
       - text/css
+      - text/javascript
       - application/javascript
       - image/svg+xml
       - application/manifest+json

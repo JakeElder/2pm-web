@@ -36,8 +36,8 @@ test("switches between English and Thai and persists the choice", async ({
 }) => {
   await page.goto("/");
   await page.getByTestId("language-selector").click();
-  await expect(page.getByRole("option")).toHaveCount(24);
-  await page.getByRole("option", { name: "Thai" }).click();
+  await expect(page.getByRole("link")).toHaveCount(24);
+  await page.getByRole("link", { name: "Thai" }).click();
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("email-submit")).toHaveText(
@@ -54,7 +54,7 @@ test("switches between English and Thai and persists the choice", async ({
   );
 
   await page.getByTestId("language-selector").click();
-  await page.getByRole("option", { name: "English" }).click();
+  await page.getByRole("link", { name: "English" }).click();
   await expect(page.getByTestId("email-submit")).toHaveText(
     text("email-form.action.submit"),
   );

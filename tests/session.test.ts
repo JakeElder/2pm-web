@@ -18,6 +18,7 @@ const EXPIRED = { expiresAt: new Date("2026-10-01T00:00:00Z") };
 let selectResult: unknown[];
 let selectError: Error | null;
 let inserted: Record<string, unknown>[];
+let updatedLocales: string[];
 let hitCounterIncrements: number;
 
 mock.module("../src/lib/config", () => ({
@@ -40,6 +41,14 @@ mock.module("../src/lib/db", () => ({
           selectError
             ? Promise.reject(selectError)
             : Promise.resolve(selectResult),
+      }),
+    }),
+    update: () => ({
+      set: (values: { locale: string }) => ({
+        where: () => {
+          updatedLocales.push(values.locale);
+          return Promise.resolve();
+        },
       }),
     }),
     insert: () => ({
@@ -83,7 +92,7 @@ app.post("/email-addresses/verify", (c) => c.text("ok"));
 app.get("/healthz", () => new Response(null, { status: 200 }));
 app.get("/statusz", () => new Response(null, { status: 200 }));
 app.post("/api/rx-claims", () => new Response(null, { status: 200 }));
-app.get("/api/email-events", () => new Response(null, { status: 200 }));
+app.get("/api/email-events", (c) => c.json(getRequestSession() ?? null));
 app.get("/api/runtime-config", () => new Response(null, { status: 200 }));
 app.get("/api/stream", () => new Response(null, { status: 200 }));
 
@@ -160,6 +169,7 @@ describe("Session.ensure", () => {
     selectResult = [];
     selectError = null;
     inserted = [];
+    updatedLocales = [];
   });
 
   test("reuse returns the durable row locale", async () => {
@@ -170,6 +180,18 @@ describe("Session.ensure", () => {
       id: VALID_ID,
       locale: "th",
     });
+    expect(inserted).toHaveLength(0);
+  });
+
+  test("reuse synchronizes a changed request locale before returning", async () => {
+    selectResult = [
+      { id: VALID_ID, expiresAt: new Date(Date.now() + 60_000), locale: "en" },
+    ];
+    expect(await Session.ensure(appDb, VALID_ID, "th")).toEqual({
+      id: VALID_ID,
+      locale: "th",
+    });
+    expect(updatedLocales).toEqual(["th"]);
     expect(inserted).toHaveLength(0);
   });
 
@@ -199,7 +221,6 @@ describe("session middleware", () => {
       new Request("http://test/healthz"),
       new Request("http://test/statusz"),
       new Request("http://test/api/rx-claims", { method: "POST" }),
-      new Request("http://test/api/email-events"),
       new Request("http://test/api/runtime-config"),
       new Request("http://test/api/stream"),
     ]) {
@@ -208,6 +229,26 @@ describe("session middleware", () => {
       expect(res.headers.get("set-cookie")).toBeNull();
     }
     expect(inserted).toHaveLength(0);
+  });
+
+  test("email events shares detected locales without adding a root span", async () => {
+    const fromCookie = await app.request("/api/email-events", {
+      headers: {
+        cookie: `2pm_locale=th; ${Session.COOKIE}=${VALID_ID}`,
+      },
+    });
+    expect(await fromCookie.json()).toEqual({ id: VALID_ID, locale: "th" });
+
+    const fromHeader = await app.request("/api/email-events", {
+      headers: { "accept-language": "th-TH,th;q=0.9" },
+    });
+    expect(await fromHeader.json()).toEqual({ locale: "th" });
+    expect(inserted).toHaveLength(0);
+    expect(
+      memory
+        .getFinishedSpans()
+        .filter((span) => span.name === "GET /api/email-events"),
+    ).toHaveLength(0);
   });
 
   test("increments the hit counter on each home page hit", async () => {

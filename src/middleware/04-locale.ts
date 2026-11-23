@@ -3,11 +3,10 @@ import { generateCookie } from "hono/cookie";
 import type { LanguageVariables } from "hono/language";
 
 import { config } from "../lib/config";
-import { appDb } from "../lib/db";
 import { LOCALE_COOKIE } from "../lib/i18n/detector";
 import { type Locale, locales } from "../lib/i18n/messages";
 import { runWithLocale } from "../lib/i18n/request";
-import { Session, type SessionVariables } from "../lib/session";
+import type { SessionVariables } from "../lib/session";
 import {
   ensureRequestSession,
   withSessionCookie,
@@ -22,7 +21,6 @@ const locale: MiddlewareHandler<{
   const selected = c.req.query(LOCALE_QUERY);
   if (locales.includes(selected as Locale)) {
     const session = await ensureRequestSession(c.req.raw, selected as Locale);
-    await Session.setLocale(appDb, session.id, selected as Locale);
     const url = new URL(c.req.url);
     url.searchParams.delete(LOCALE_QUERY);
     const redirect = c.redirect(`${url.pathname}${url.search}`, 303);

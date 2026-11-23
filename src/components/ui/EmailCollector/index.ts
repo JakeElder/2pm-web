@@ -1,20 +1,27 @@
-export { Body, Content, Heading, Root } from "./EmailCollector";
-export type { ContentProps } from "./EmailCollector";
-export { EmailForm, EmailInput, EmailStatus } from "./EmailCollectorEmail";
-export type { EmailFormProps } from "./EmailCollectorEmail";
-export { Loading } from "./EmailCollectorLoading";
-export { LoadingMatrix } from "./EmailCollectorLoadingMatrix";
 export {
+  Body,
+  Content,
+  EmailForm,
+  Heading,
+  Loading,
+  Root,
   VerificationForm,
-  VerificationInput,
-  VerificationResend,
-  VerificationStatus,
   VerifiedMessage,
-} from "./EmailCollectorVerification";
-export type { VerificationFormProps } from "./EmailCollectorVerification";
+} from "./EmailCollector";
 export type {
-  ClientVerificationState,
-  CollectorState,
+  ContentProps,
+  EmailFormProps,
   FieldProps,
   ServerFormError,
-} from "./types";
+  VerificationFormProps,
+} from "./EmailCollector";
+export { LoadingMatrix } from "./EmailCollectorLoadingMatrix";
+export type {
+  ClientVerificationState,
+  CollectorDisplayState,
+  CollectorState,
+} from "./status";
+export { CollectorStatus } from "../CollectorStatus";
+export { EmailInput } from "../EmailInput";
+export { VerificationInput } from "../VerificationInput";
+export { VerificationResend } from "../VerificationResend";

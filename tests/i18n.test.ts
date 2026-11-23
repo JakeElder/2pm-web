@@ -14,13 +14,17 @@ mock.module("../src/lib/config", () => ({
 }));
 
 let updatedLocales: string[];
+let insertedLocales: (string | undefined)[];
 mock.module("../src/lib/db", () => ({
   appDb: {
     insert: () => ({
-      values: () => ({
-        onConflictDoNothing: () => Promise.resolve(),
-        returning: () => Promise.resolve([{ id: "test-session" }]),
-      }),
+      values: (values: { locale?: string }) => {
+        insertedLocales.push(values.locale);
+        return {
+          onConflictDoNothing: () => Promise.resolve(),
+          returning: () => Promise.resolve([{ id: "test-session" }]),
+        };
+      },
     }),
     select: () => ({
       from: () => ({ where: () => Promise.resolve([]) }),
@@ -70,6 +74,7 @@ describe("server key lookup", () => {
 describe("locale middleware", () => {
   beforeEach(() => {
     updatedLocales = [];
+    insertedLocales = [];
     expect(getLocale()).toBe("en");
   });
 
@@ -133,7 +138,8 @@ describe("locale middleware", () => {
     expect(cookie).toContain("Path=/");
     expect(cookie).toContain("Max-Age=31536000");
     expect(cookie).toContain("2pm_session_id=test-session");
-    expect(updatedLocales).toEqual(["th"]);
+    expect(insertedLocales).toEqual(["th"]);
+    expect(updatedLocales).toEqual([]);
   });
 
   test("persists English over an existing Thai cookie", async () => {
@@ -142,7 +148,8 @@ describe("locale middleware", () => {
     });
     expect(res.status).toBe(303);
     expect(res.headers.get("set-cookie")).toContain(`${LOCALE_COOKIE}=en`);
-    expect(updatedLocales).toEqual(["en"]);
+    expect(insertedLocales).toEqual(["en"]);
+    expect(updatedLocales).toEqual([]);
   });
 
   test("ignores an unsupported query selection", async () => {

@@ -4,6 +4,7 @@ import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
 import { emails, type EmailState, STATE_RANK } from "../src/lib/db/schema";
+import { runWithSession } from "../src/lib/session-request";
 import { traceSampleBucket } from "../src/lib/trace-sampling";
 import { configWith } from "./mocks/config";
 import { makeLogger } from "./mocks/log";
@@ -16,6 +17,7 @@ const TAG = `2pm-web:verification:${EMAIL_ID}`;
 const eventKey = (sessionId: string) => `key-${sessionId}`;
 const LIVE = { expiresAt: new Date(Date.now() + 86_400_000) };
 
+let sessionInserts: Record<string, unknown>[];
 let txRows: { state: string; sessionId: string }[];
 let txWhereParams: unknown[][];
 let updateSets: Record<string, unknown>[];
@@ -99,10 +101,13 @@ const fakeDb = {
     });
   },
   insert: () => ({
-    values: () => ({
-      onConflictDoNothing: () => Promise.resolve(),
-      returning: () => Promise.resolve([{ id: SESSION_ID }]),
-    }),
+    values: (values: Record<string, unknown>) => {
+      sessionInserts.push(values);
+      return {
+        onConflictDoNothing: () => Promise.resolve(),
+        returning: () => Promise.resolve([{ id: SESSION_ID }]),
+      };
+    },
   }),
   select: () => ({
     from: (table: unknown) =>
@@ -193,6 +198,7 @@ const post = (body: unknown, token = "test-token", traceparent?: string) =>
 const valid = { tag: TAG, event: "sent", at: "2026-10-25T12:00:00Z" };
 
 beforeEach(() => {
+  sessionInserts = [];
   txRows = [];
   txWhereParams = [];
   updateSets = [];
@@ -387,6 +393,16 @@ describe("GET /api/email-events", () => {
       'data: {"state":"idle","verificationState":"idle","resendInSeconds":0}\n\n',
     );
     expect((await reader.read()).done).toBe(true);
+  });
+
+  test("creates a missing session with the detected request locale", async () => {
+    const res = await runWithSession({ id: undefined, locale: "th" }, () =>
+      GET(new Request("http://test/api/email-events")),
+    );
+    expect(res.status).toBe(200);
+    expect(sessionInserts).toHaveLength(1);
+    expect(sessionInserts[0]).toMatchObject({ locale: "th" });
+    await res.body?.cancel();
   });
 
   test("streams the snapshot and closes on a terminal state", async () => {

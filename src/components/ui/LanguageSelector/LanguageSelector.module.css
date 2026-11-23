@@ -159,6 +159,7 @@
   background: transparent;
   color: var(--subtext0);
   text-align: left;
+  text-decoration: none;
   outline: none;
   cursor: pointer;
   user-select: none;

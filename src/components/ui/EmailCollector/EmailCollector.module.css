@@ -53,25 +53,6 @@
   gap: 8px;
 }
 
-.input {
-  box-sizing: border-box;
-  flex: 0 1 210px;
-  min-width: 180px;
-  height: 40px;
-  padding: 0 12px;
-  background: var(--base);
-  border: 1px solid var(--surface2);
-  border-radius: 4px;
-  color: var(--text);
-  font-size: 16px;
-}
-
-.input::placeholder {
-  color: color-mix(in srgb, var(--surface2) 50%, var(--base));
-  font-size: 13px;
-  opacity: 1;
-}
-
 .button {
   min-height: 40px;
   padding: 0 12px;
@@ -86,115 +67,13 @@
   cursor: pointer;
 }
 
-.input[aria-invalid="true"] {
-  border-color: var(--red);
-}
-
-.input:focus,
-.input:focus-visible {
-  outline: none;
-}
-
 .button:hover:not(:disabled) {
   background: var(--surface1);
 }
 
-.button:disabled,
-.input:disabled {
+.button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
-}
-
-.input[data-loading="true"] {
-  background: var(--mantle);
-  border-color: transparent;
-  color: var(--overlay0);
-}
-
-.resend-button {
-  flex-shrink: 0;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--overlay1);
-  font: inherit;
-  font-size: 10px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.5;
-  text-transform: uppercase;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.resend-separator {
-  color: var(--overlay0);
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.resend-button:hover:not(:disabled) {
-  color: var(--subtext0);
-}
-
-.resend-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.status {
-  color: var(--subtext0);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
-.status-icon {
-  width: 12px;
-  height: 12px;
-  margin-right: 4px;
-  vertical-align: -2px;
-}
-
-.pending {
-  color: var(--teal);
-}
-
-.negative {
-  color: var(--red);
-}
-
-.success {
-}
-
-.success::before {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 4px;
-  background: currentColor;
-  content: "";
-  vertical-align: -2px;
-  -webkit-mask: url("../../../assets/icons/checkbox-on-sharp.svg") center /
-    contain no-repeat;
-  mask: url("../../../assets/icons/checkbox-on-sharp.svg") center / contain
-    no-repeat;
-}
-
-.sent::before {
-  -webkit-mask-image: url("../../../assets/icons/check.svg");
-  mask-image: url("../../../assets/icons/check.svg");
-}
-
-.delivered::before {
-  -webkit-mask-image: url("../../../assets/icons/check-double.svg");
-  mask-image: url("../../../assets/icons/check-double.svg");
-}
-
-.verified::before {
-  -webkit-mask-image: url("../../../assets/icons/checkbox-on-sharp.svg");
-  mask-image: url("../../../assets/icons/checkbox-on-sharp.svg");
 }
 
 .verification-row {
@@ -202,62 +81,4 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.otp {
-  display: flex;
-  gap: 6px;
-  font-size: 16px;
-}
-
-.otp [data-input-otp] {
-  box-sizing: border-box;
-  max-width: 100%;
-}
-
-.otp-error .slot {
-  border-color: var(--red);
-}
-
-.otp-error .slot[data-active="true"] {
-  border-color: var(--red);
-  box-shadow: 0 0 0 1px var(--red);
-}
-
-.verification-form[data-disabled="true"] .otp,
-.verification-form[data-disabled="true"] .otp * {
-  cursor: not-allowed !important;
-}
-
-.verification-form[data-disabled="true"] .otp {
-  opacity: 0.6;
-}
-
-.slot {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 36px;
-  background: var(--base);
-  border: 1px solid var(--surface2);
-  border-radius: 4px;
-  color: var(--text);
-  font-family:
-    "GT Cinetype Mono",
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    "Helvetica Neue",
-    Arial,
-    "Sarabun",
-    monospace;
-  font-size: 16px;
-}
-
-.slot[data-active="true"] {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 1px var(--blue);
 }

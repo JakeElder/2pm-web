@@ -4,6 +4,7 @@ import {
   ensureRequestSession,
   withSessionCookie,
 } from "../../../lib/session-endpoint";
+import { getRequestSession } from "../../../lib/session-request";
 
 export const POST = (_req: Request) =>
   new Response("not found", { status: 404 });
@@ -15,7 +16,10 @@ export const GET = async (req: Request) => {
     "GET /api/email-events",
     req,
     async () => {
-      const session = await ensureRequestSession(req);
+      const session = await ensureRequestSession(
+        req,
+        getRequestSession()?.locale,
+      );
       setCookie = session.setCookie;
       const stream = createEmailEventStream(session.id, req.signal);
       if (!stream) {

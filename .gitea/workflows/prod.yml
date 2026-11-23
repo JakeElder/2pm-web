@@ -72,6 +72,7 @@ jobs:
             --secret id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
             --build-arg BUILD_VERSION="$VERSION" \
             --build-arg ASSET_BASE_URL="$ASSET_BASE_URL" \
+            --build-arg VITE_SITE_ORIGIN=https://2pm.io \
             -t "$IMG" .
           docker push "$IMG"
 

@@ -1,35 +1,42 @@
 "use client";
 
 import { typeboxResolver } from "@hookform/resolvers/typebox";
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { useController, useForm } from "react-hook-form";
 
 import {
   CreateEmail,
   type VerificationResult,
-  type VerificationState,
   VerifyEmail,
 } from "../../lib/schemas";
-import type { EmailCollectorInitialState } from "../EmailCollectorState";
+import {
+  type EmailCollectorInitialState,
+  idleEmailCollectorState,
+} from "../EmailCollectorState";
 import type {
   ClientVerificationState,
   CollectorState,
 } from "../ui/EmailCollector";
 import * as EmailCollector from "../ui/EmailCollector";
 import { consumeCapToken } from "./cap";
+import {
+  type EmailEventSnapshot,
+  useEmailEventStream,
+} from "./useEmailEventStream";
+import { useResendCooldown } from "./useResendCooldown";
 
 type EmailFormValues = { email: string };
 type CodeFormValues = { code: string };
 
 export const EmailCollectorContainer = ({
-  initialState,
+  initialState = idleEmailCollectorState,
   initialStatePromise,
   capApiEndpoint,
   disabled = false,
   loading = false,
   showMessage = true,
 }: {
-  initialState: EmailCollectorInitialState;
+  initialState?: EmailCollectorInitialState;
   initialStatePromise?: Promise<EmailCollectorInitialState>;
   capApiEndpoint?: string;
   disabled?: boolean;
@@ -45,14 +52,7 @@ export const EmailCollectorContainer = ({
   const [address, setAddress] = useState(resolvedInitialState.address);
   const [verificationState, setVerificationState] =
     useState<ClientVerificationState>(resolvedInitialState.verificationState);
-  const [resendInSeconds, setResendInSeconds] = useState(
-    resolvedInitialState.resendInSeconds,
-  );
   const [resending, setResending] = useState(false);
-  const resendAvailableAt = useRef(
-    Date.now() + resolvedInitialState.resendInSeconds * 1000,
-  );
-  const events = useRef<EventSource | null>(null);
   const {
     control: emailControl,
     handleSubmit: handleEmailSubmit,
@@ -84,24 +84,9 @@ export const EmailCollectorContainer = ({
     control: codeControl,
   });
 
-  const updateResendCooldown = useCallback((seconds: number) => {
-    const remaining = Math.max(0, Math.ceil(seconds));
-    resendAvailableAt.current = Date.now() + remaining * 1000;
-    setResendInSeconds(remaining);
-  }, []);
-  const resendPending = resendInSeconds > 0;
-
-  useEffect(() => {
-    if (!resendPending) {
-      return;
-    }
-    const timer = setInterval(() => {
-      setResendInSeconds(
-        Math.max(0, Math.ceil((resendAvailableAt.current - Date.now()) / 1000)),
-      );
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [resendPending]);
+  const { resendInSeconds, updateResendCooldown } = useResendCooldown(
+    resolvedInitialState.resendInSeconds,
+  );
 
   useEffect(() => {
     if (resolvedInitialState.state === "failed") {
@@ -109,17 +94,8 @@ export const EmailCollectorContainer = ({
     }
   }, [resolvedInitialState.state, setEmailError]);
 
-  const subscribe = useCallback(() => {
-    events.current?.close();
-    const es = new EventSource("/api/email-events");
-    events.current = es;
-    es.onmessage = (e: MessageEvent) => {
-      const snapshot = JSON.parse(e.data as string) as {
-        state: CollectorState;
-        verificationState: VerificationState;
-        address?: string;
-        resendInSeconds?: number;
-      };
+  const onSnapshot = useCallback(
+    (snapshot: EmailEventSnapshot) => {
       setState(snapshot.state);
       if (snapshot.address) {
         setAddress(snapshot.address);
@@ -129,26 +105,17 @@ export const EmailCollectorContainer = ({
       if (snapshot.resendInSeconds !== undefined) {
         updateResendCooldown(snapshot.resendInSeconds);
       }
-      if (snapshot.state === "failed") {
-        setEmailError("root.server", { type: "delivery" });
-      }
-      if (
-        snapshot.state === "idle" ||
-        snapshot.state === "delivered" ||
-        snapshot.state === "failed"
-      ) {
-        es.close();
-      }
-    };
-  }, [resetEmail, setEmailError, updateResendCooldown]);
-
-  useEffect(() => {
-    if (disabled) {
-      return;
-    }
-    subscribe();
-    return () => events.current?.close();
-  }, [disabled, subscribe]);
+    },
+    [resetEmail, updateResendCooldown],
+  );
+  const onFailure = useCallback(() => {
+    setEmailError("root.server", { type: "delivery" });
+  }, [setEmailError]);
+  const { close, subscribe } = useEmailEventStream({
+    disabled,
+    onSnapshot,
+    onFailure,
+  });
 
   const onSubmit = async (values: EmailFormValues, resend = false) => {
     const previousState = state;
@@ -159,7 +126,7 @@ export const EmailCollectorContainer = ({
     clearEmailErrors();
     resetCode({ code: "" });
     setVerificationState("idle");
-    events.current?.close();
+    close();
     try {
       let submission: EmailFormValues & { capToken?: string } = values;
       const capToken = await consumeCapToken(capApiEndpoint);
