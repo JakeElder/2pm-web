@@ -46,21 +46,10 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
     --mount=type=secret,id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
     bun install --frozen-lockfile --production
 COPY --from=build /src/dist ./dist
-# The OTel preload runs from source, outside the bundle.
+# The OTel preload and its dependency graph run from source, outside the bundle.
 COPY src/instrument.ts ./src/instrument.ts
 COPY src/profile-inspector.ts ./src/profile-inspector.ts
-COPY src/lib/config.ts ./src/lib/config.ts
-COPY src/lib/env.ts ./src/lib/env.ts
-COPY src/lib/runtime-config.ts ./src/lib/runtime-config.ts
-COPY src/lib/runtime-config-changes.ts ./src/lib/runtime-config-changes.ts
-COPY src/lib/runtime-config-keys.ts ./src/lib/runtime-config-keys.ts
-COPY src/lib/events.ts ./src/lib/events.ts
-COPY src/lib/log.ts ./src/lib/log.ts
-COPY src/lib/otel.ts ./src/lib/otel.ts
-COPY src/lib/db-telemetry.ts ./src/lib/db-telemetry.ts
-COPY src/lib/event-loop-metrics.ts ./src/lib/event-loop-metrics.ts
-COPY src/lib/baggage-egress.ts ./src/lib/baggage-egress.ts
-COPY src/lib/e2e-baggage.ts ./src/lib/e2e-baggage.ts
+COPY src/lib ./src/lib
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod 0755 /usr/local/bin/docker-entrypoint.sh
 USER bun
