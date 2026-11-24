@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "försök igen snart",
   "email-collector.status.email-address-verified": "e-postadress verifierad",
   "make-it-loud.error.stream-capacity": "strömmen är full. kom tillbaka snart",
-  "video-loop.status.loading": "laddar videoströmmen",
-  "video-loop.error.capacity": "videoströmmarna är fulla",
-  "video-loop.error.unavailable-status": "videoström inte tillgänglig ({{status}})",
-  "video-loop.error.unavailable": "videoström inte tillgänglig",
-  "video-loop.iframe.title": "video-loop",
   "email-collector.status.loading": "laddar",
   "email-collector.status.loading-label": "Laddar",
   "email-collector.status.registered": "anmäld. kör 🚀"

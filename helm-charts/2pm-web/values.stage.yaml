@@ -2,10 +2,6 @@
 image:
   tag: "cfd639fd"
 
-extraEnv:
-  - name: STREAM_URL
-    value: "https://s0.stream.stage.2pm.io"
-
 otel:
   resourceAttributes:
     deployment.environment: stage

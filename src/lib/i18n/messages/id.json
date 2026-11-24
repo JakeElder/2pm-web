@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "coba lagi nanti ya",
   "email-collector.status.email-address-verified": "alamat email terverifikasi",
   "make-it-loud.error.stream-capacity": "siaran penuh. kembali lagi nanti ya",
-  "video-loop.status.loading": "memuat siaran video",
-  "video-loop.error.capacity": "siaran video penuh",
-  "video-loop.error.unavailable-status": "siaran video tidak tersedia ({{status}})",
-  "video-loop.error.unavailable": "siaran video tidak tersedia",
-  "video-loop.iframe.title": "video berulang",
   "email-collector.status.loading": "memuat",
   "email-collector.status.loading-label": "Memuat",
   "email-collector.status.registered": "sudah daftar. ayo 🚀"

@@ -8,7 +8,6 @@ mock.module("../src/lib/config", () => ({
   config: configWith({
     MAIL_PRODUCER_URL: "http://producer.svc.cluster.local",
     TELLER_URL: "http://teller.svc.cluster.local",
-    STREAM_URL: "http://stream.svc.cluster.local/stream",
     OTEL_BAGGAGE_EGRESS_HOSTS: "mail-test.ovh-sg-1.wg",
   }),
 }));

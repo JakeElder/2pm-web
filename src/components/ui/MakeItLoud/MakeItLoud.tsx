@@ -41,6 +41,9 @@ export const MakeItLoud = ({
   const volumeRef = useRef(0);
 
   useEffect(() => {
+    if (!streamUrl) {
+      return;
+    }
     const session = sharedStreamSession(streamUrl);
     return session.onState((state) => {
       playbackStateRef.current = {
@@ -190,6 +193,9 @@ export const MakeItLoud = ({
   const pausePlayback = () => {
     playRequestRef.current += 1;
     admissionPendingRef.current = false;
+    if (!streamUrl) {
+      return;
+    }
     const session = sharedStreamSession(streamUrl);
     session.pause();
     session.setVolume(0);
@@ -261,8 +267,9 @@ export const MakeItLoud = ({
   };
 
   const applyVolume = (column: number) => {
-    const session = sharedStreamSession(streamUrl);
-    session.setVolume(column / COLUMN_COUNT);
+    if (streamUrl) {
+      sharedStreamSession(streamUrl).setVolume(column / COLUMN_COUNT);
+    }
     const { playing, starting } = playbackStateRef.current;
     if (!playing && !starting && !admissionPendingRef.current) {
       void startPlayback();

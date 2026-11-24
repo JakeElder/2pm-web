@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "prøv igjen snart",
   "email-collector.status.email-address-verified": "e-postadresse verifisert",
   "make-it-loud.error.stream-capacity": "strømmen er full. kom tilbake snart",
-  "video-loop.status.loading": "laster videostreamen",
-  "video-loop.error.capacity": "videostreamene er fulle",
-  "video-loop.error.unavailable-status": "videostream utilgjengelig ({{status}})",
-  "video-loop.error.unavailable": "videostream utilgjengelig",
-  "video-loop.iframe.title": "video-loop",
   "email-collector.status.loading": "laster",
   "email-collector.status.loading-label": "Laster",
   "email-collector.status.registered": "påmeldt. vi kjører 🚀"

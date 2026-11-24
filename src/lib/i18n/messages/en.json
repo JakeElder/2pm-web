@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "try again soon",
   "email-collector.status.email-address-verified": "email address verified",
   "make-it-loud.error.stream-capacity": "stream at capacity. check back soon",
-  "video-loop.status.loading": "loading video stream",
-  "video-loop.error.capacity": "video streams at capacity",
-  "video-loop.error.unavailable-status": "video stream unavailable ({{status}})",
-  "video-loop.error.unavailable": "video stream unavailable",
-  "video-loop.iframe.title": "Video loop",
   "email-collector.status.loading": "loading",
   "email-collector.status.loading-label": "Loading",
   "email-collector.status.registered": "signed up. let's go 🚀"

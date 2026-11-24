@@ -8,10 +8,10 @@ import { DotEq } from "./DotEq";
 export type StreamChannel = "jungle" | "classical";
 
 type StreamChannelValue = {
-  baseUrl: string;
+  baseUrl?: string;
   setBaseUrl: (url: string) => void;
   channel: StreamChannel;
-  streamUrl: string;
+  streamUrl?: string;
   selectChannel: (channel: StreamChannel) => void;
 };
 
@@ -26,7 +26,7 @@ export const StreamChannelProvider = ({
   baseUrl,
   children,
 }: {
-  baseUrl: string;
+  baseUrl?: string;
   children: ReactNode;
 }) => {
   const [channel, selectChannel] = useState<StreamChannel>("jungle");
@@ -37,7 +37,7 @@ export const StreamChannelProvider = ({
       baseUrl: base,
       setBaseUrl,
       channel,
-      streamUrl: channelStreamUrl(base, channel),
+      streamUrl: base ? channelStreamUrl(base, channel) : undefined,
       selectChannel,
     }),
     [base, channel],

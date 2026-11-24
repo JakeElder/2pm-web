@@ -40,7 +40,7 @@ beforeEach(() => {
   capResponse = null;
   capCalls = [];
   readyCalls = 0;
-  host = "https://s0.stream.stage.2pm.io";
+  host = "https://s0.stream.2pm.io";
 });
 
 describe("GET /api/stream-slot", () => {

@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "versuch es bald nochmal",
   "email-collector.status.email-address-verified": "e-mail-adresse verifiziert",
   "make-it-loud.error.stream-capacity": "stream ist voll. komm bald wieder",
-  "video-loop.status.loading": "video-stream lädt",
-  "video-loop.error.capacity": "video-streams sind voll",
-  "video-loop.error.unavailable-status": "video-stream nicht verfügbar ({{status}})",
-  "video-loop.error.unavailable": "video-stream nicht verfügbar",
-  "video-loop.iframe.title": "video-loop",
   "email-collector.status.loading": "lädt",
   "email-collector.status.loading-label": "Lädt",
   "email-collector.status.registered": "angemeldet. los geht's 🚀"

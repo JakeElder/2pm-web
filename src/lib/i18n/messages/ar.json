@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "حاول مجدداً قريباً",
   "email-collector.status.email-address-verified": "تم التحقق من البريد الإلكتروني",
   "make-it-loud.error.stream-capacity": "البث ممتلئ. عد قريباً",
-  "video-loop.status.loading": "جارٍ تحميل بث الفيديو",
-  "video-loop.error.capacity": "بثوث الفيديو ممتلئة",
-  "video-loop.error.unavailable-status": "بث الفيديو غير متاح ({{status}})",
-  "video-loop.error.unavailable": "بث الفيديو غير متاح",
-  "video-loop.iframe.title": "فيديو متكرر",
   "email-collector.status.loading": "جارٍ التحميل",
   "email-collector.status.loading-label": "جارٍ التحميل",
   "email-collector.status.registered": "تم التسجيل. انطلق 🚀"

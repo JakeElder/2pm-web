@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "réessaie bientôt",
   "email-collector.status.email-address-verified": "adresse e-mail vérifiée",
   "make-it-loud.error.stream-capacity": "le stream est plein. repasse bientôt",
-  "video-loop.status.loading": "chargement du stream vidéo",
-  "video-loop.error.capacity": "les streams vidéo sont pleins",
-  "video-loop.error.unavailable-status": "stream vidéo indisponible ({{status}})",
-  "video-loop.error.unavailable": "stream vidéo indisponible",
-  "video-loop.iframe.title": "boucle vidéo",
   "email-collector.status.loading": "chargement",
   "email-collector.status.loading-label": "Chargement",
   "email-collector.status.registered": "inscrit. on y va 🚀"

@@ -71,7 +71,6 @@ export const SPEC = {
   RUNTIME_CONFIG_VALKEY_DSN: { validator: str({ default: "" }), mask: maskDsn },
   SCTK_VERIFY_GITHUB_PAT: { validator: str(), mask: maskToken },
   SCTK_VERIFY_ROOT_JSON_URL: { validator: str() },
-  STREAM_URL: { validator: str() },
   SU_AUTH_TOKEN: { validator: str(), mask: maskToken },
   TELEMETRY_TRACE_DOMAIN_PREFIX: {
     validator: traceDomainPrefix({ default: "2pm-trace" }),

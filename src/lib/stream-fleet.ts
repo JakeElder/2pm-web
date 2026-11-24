@@ -219,8 +219,8 @@ export const healthyStreamNodes = (): FleetNode[] =>
     .filter((node) => node.connections < node.limit)
     .sort((a, b) => loadRatio(a) - loadRatio(b));
 
-// Admission responses are restricted to this stage relay hostname pattern.
-const allowedHostname = /^s\d+\.stream\.stage\.2pm\.io$/;
+// Admission responses are restricted to the production relay hostname pattern.
+const allowedHostname = /^s\d+\.stream\.2pm\.io$/;
 
 const toOrigin = (host: string): string | undefined => {
   const hostname = host.startsWith("https://") ? host.slice(8) : host;

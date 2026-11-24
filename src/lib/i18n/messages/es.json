@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "prueba de nuevo pronto",
   "email-collector.status.email-address-verified": "correo electrónico verificado",
   "make-it-loud.error.stream-capacity": "el directo está lleno. vuelve pronto",
-  "video-loop.status.loading": "cargando el directo de vídeo",
-  "video-loop.error.capacity": "los directos de vídeo están llenos",
-  "video-loop.error.unavailable-status": "directo de vídeo no disponible ({{status}})",
-  "video-loop.error.unavailable": "directo de vídeo no disponible",
-  "video-loop.iframe.title": "vídeo en bucle",
   "email-collector.status.loading": "cargando",
   "email-collector.status.loading-label": "Cargando",
   "email-collector.status.registered": "registrado. vamos 🚀"

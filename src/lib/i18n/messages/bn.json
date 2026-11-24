@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "শিগগির আবার চেষ্টা করুন",
   "email-collector.status.email-address-verified": "email address verify হয়েছে",
   "make-it-loud.error.stream-capacity": "stream ভরে গেছে। একটু পরে আসুন",
-  "video-loop.status.loading": "video stream লোড হচ্ছে",
-  "video-loop.error.capacity": "video stream ভরে গেছে",
-  "video-loop.error.unavailable-status": "video stream নেই ({{status}})",
-  "video-loop.error.unavailable": "video stream নেই",
-  "video-loop.iframe.title": "loop হওয়া video",
   "email-collector.status.loading": "লোড হচ্ছে",
   "email-collector.status.loading-label": "লোড হচ্ছে",
   "email-collector.status.registered": "sign up হয়ে গেছে। চলুন 🚀"

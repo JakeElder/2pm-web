@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "जल्दी फिर कोशिश करें",
   "email-collector.status.email-address-verified": "email address verify हो गया",
   "make-it-loud.error.stream-capacity": "stream भर गया है। थोड़ी देर बाद आएं",
-  "video-loop.status.loading": "video stream load हो रहा है",
-  "video-loop.error.capacity": "video streams भर गए हैं",
-  "video-loop.error.unavailable-status": "video stream उपलब्ध नहीं ({{status}})",
-  "video-loop.error.unavailable": "video stream उपलब्ध नहीं",
-  "video-loop.iframe.title": "loop वाला video",
   "email-collector.status.loading": "load हो रहा है",
   "email-collector.status.loading-label": "Load हो रहा है",
   "email-collector.status.registered": "sign up हो गया। चलिए 🚀"

@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "prøv igen snart",
   "email-collector.status.email-address-verified": "e-mailadresse verificeret",
   "make-it-loud.error.stream-capacity": "strømmen er fuld. kom snart igen",
-  "video-loop.status.loading": "indlæser videostreamen",
-  "video-loop.error.capacity": "videostreamene er fulde",
-  "video-loop.error.unavailable-status": "videostream ikke tilgængelig ({{status}})",
-  "video-loop.error.unavailable": "videostream ikke tilgængelig",
-  "video-loop.iframe.title": "video-loop",
   "email-collector.status.loading": "indlæser",
   "email-collector.status.loading-label": "Indlæser",
   "email-collector.status.registered": "tilmeldt. vi kører 🚀"

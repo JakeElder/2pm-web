@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "tenta de novo logo",
   "email-collector.status.email-address-verified": "e-mail verificado",
   "make-it-loud.error.stream-capacity": "transmissão lotada. volta logo",
-  "video-loop.status.loading": "carregando transmissão de vídeo",
-  "video-loop.error.capacity": "transmissões de vídeo lotadas",
-  "video-loop.error.unavailable-status": "transmissão de vídeo indisponível ({{status}})",
-  "video-loop.error.unavailable": "transmissão de vídeo indisponível",
-  "video-loop.iframe.title": "vídeo em loop",
   "email-collector.status.loading": "carregando",
   "email-collector.status.loading-label": "Carregando",
   "email-collector.status.registered": "cadastrou. bora 🚀"

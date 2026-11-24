@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "ลองใหม่อีกครั้งเร็ว ๆ นี้",
   "email-collector.status.email-address-verified": "ยืนยันอีเมลแล้ว",
   "make-it-loud.error.stream-capacity": "สตรีมเต็มแล้ว ลองกลับมาใหม่เร็ว ๆ นี้",
-  "video-loop.status.loading": "กำลังโหลดสตรีมวิดีโอ",
-  "video-loop.error.capacity": "สตรีมวิดีโอเต็มแล้ว",
-  "video-loop.error.unavailable-status": "สตรีมวิดีโอไม่พร้อมใช้งาน ({{status}})",
-  "video-loop.error.unavailable": "สตรีมวิดีโอไม่พร้อมใช้งาน",
-  "video-loop.iframe.title": "วิดีโอลูป",
   "email-collector.status.loading": "กำลังโหลด",
   "email-collector.status.loading-label": "กำลังโหลด",
   "email-collector.status.registered": "สมัครแล้ว ไปกันเลย 🚀"

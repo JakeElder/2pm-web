@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "скоро попробуйте снова",
   "email-collector.status.email-address-verified": "адрес электронной почты подтверждён",
   "make-it-loud.error.stream-capacity": "стрим заполнен. заходите позже",
-  "video-loop.status.loading": "загружаем видеострим",
-  "video-loop.error.capacity": "видеостримы заполнены",
-  "video-loop.error.unavailable-status": "видеострим недоступен ({{status}})",
-  "video-loop.error.unavailable": "видеострим недоступен",
-  "video-loop.iframe.title": "зацикленное видео",
   "email-collector.status.loading": "загрузка",
   "email-collector.status.loading-label": "Загрузка",
   "email-collector.status.registered": "зарегистрировались. погнали 🚀"

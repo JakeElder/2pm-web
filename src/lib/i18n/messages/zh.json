@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "很快再试试",
   "email-collector.status.email-address-verified": "邮箱地址已验证",
   "make-it-loud.error.stream-capacity": "直播满了,过会儿再来",
-  "video-loop.status.loading": "正在加载视频流",
-  "video-loop.error.capacity": "视频流满了",
-  "video-loop.error.unavailable-status": "视频流不可用 ({{status}})",
-  "video-loop.error.unavailable": "视频流不可用",
-  "video-loop.iframe.title": "循环视频",
   "email-collector.status.loading": "加载中",
   "email-collector.status.loading-label": "加载中",
   "email-collector.status.registered": "注册成功。走起 🚀"

@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "すぐにもう一度お試しください",
   "email-collector.status.email-address-verified": "メールアドレスが認証されました",
   "make-it-loud.error.stream-capacity": "ストリームが満員です。また後ほど",
-  "video-loop.status.loading": "動画ストリームを読み込み中",
-  "video-loop.error.capacity": "動画ストリームが満員です",
-  "video-loop.error.unavailable-status": "動画ストリームを利用できません ({{status}})",
-  "video-loop.error.unavailable": "動画ストリームを利用できません",
-  "video-loop.iframe.title": "ループ動画",
   "email-collector.status.loading": "読み込み中",
   "email-collector.status.loading-label": "読み込み中",
   "email-collector.status.registered": "登録できた。いこう 🚀"

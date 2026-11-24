@@ -96,7 +96,6 @@ describe("SU gate middleware", () => {
     "/api/email-events",
     "/api/stream-connections",
     "/api/stream-slot",
-    "/api/video-slot",
     "/api/hearts",
     "/api/rx-claims",
     "/email-addresses",

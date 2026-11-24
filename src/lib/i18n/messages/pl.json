@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "spróbuj wkrótce ponownie",
   "email-collector.status.email-address-verified": "adres e-mail zweryfikowany",
   "make-it-loud.error.stream-capacity": "strumień pełny. wróć wkrótce",
-  "video-loop.status.loading": "ładowanie strumienia wideo",
-  "video-loop.error.capacity": "strumienie wideo są pełne",
-  "video-loop.error.unavailable-status": "strumień wideo niedostępny ({{status}})",
-  "video-loop.error.unavailable": "strumień wideo niedostępny",
-  "video-loop.iframe.title": "zapętlone wideo",
   "email-collector.status.loading": "ładowanie",
   "email-collector.status.loading-label": "Ładowanie",
   "email-collector.status.registered": "zapisany. jedziemy 🚀"

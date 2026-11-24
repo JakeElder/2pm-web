@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "yritä kohta uudelleen",
   "email-collector.status.email-address-verified": "sähköpostiosoite vahvistettu",
   "make-it-loud.error.stream-capacity": "suora on täynnä. palaa pian",
-  "video-loop.status.loading": "ladataan videosuoraa",
-  "video-loop.error.capacity": "videosuorat ovat täynnä",
-  "video-loop.error.unavailable-status": "videosuora ei saatavilla ({{status}})",
-  "video-loop.error.unavailable": "videosuora ei saatavilla",
-  "video-loop.iframe.title": "videosilmukka",
   "email-collector.status.loading": "lataa",
   "email-collector.status.loading-label": "Ladataan",
   "email-collector.status.registered": "ilmoittauduit. mennään 🚀"

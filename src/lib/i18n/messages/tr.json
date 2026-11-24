@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "birazdan tekrar dene",
   "email-collector.status.email-address-verified": "e-posta adresi doğrulandı",
   "make-it-loud.error.stream-capacity": "yayın dolu. yakında tekrar uğra",
-  "video-loop.status.loading": "video yayını yükleniyor",
-  "video-loop.error.capacity": "video yayınları dolu",
-  "video-loop.error.unavailable-status": "video yayını kullanılamıyor ({{status}})",
-  "video-loop.error.unavailable": "video yayını kullanılamıyor",
-  "video-loop.iframe.title": "döngüdeki video",
   "email-collector.status.loading": "yükleniyor",
   "email-collector.status.loading-label": "Yükleniyor",
   "email-collector.status.registered": "kayıt oldun. gidiyoruz 🚀"

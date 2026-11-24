@@ -86,7 +86,7 @@ export const applyLitToGrid = (
 export const DotEq = ({
   columns = 24,
   rows = 11,
-  streamUrl = "/api/stream",
+  streamUrl,
   enabled = true,
 }: {
   columns?: number;
@@ -112,7 +112,7 @@ export const DotEq = ({
   );
 
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || !streamUrl) {
       return;
     }
     litRef.current = Array(columns).fill(-1);

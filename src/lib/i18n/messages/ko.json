@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "곧 다시 시도해 주세요",
   "email-collector.status.email-address-verified": "이메일 주소 인증됨",
   "make-it-loud.error.stream-capacity": "스트림이 가득 찼어요. 조금 후에 다시",
-  "video-loop.status.loading": "영상 스트림 불러오는 중",
-  "video-loop.error.capacity": "영상 스트림이 가득 찼어요",
-  "video-loop.error.unavailable-status": "영상 스트림을 사용할 수 없어요 ({{status}})",
-  "video-loop.error.unavailable": "영상 스트림을 사용할 수 없어요",
-  "video-loop.iframe.title": "반복 재생 영상",
   "email-collector.status.loading": "불러오는 중",
   "email-collector.status.loading-label": "불러오는 중",
   "email-collector.status.registered": "가입했어요. 가즈아 🚀"

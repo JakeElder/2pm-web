@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "probeer snel nog eens",
   "email-collector.status.email-address-verified": "e-mailadres geverifieerd",
   "make-it-loud.error.stream-capacity": "stream zit vol. kom snel terug",
-  "video-loop.status.loading": "videostream laden",
-  "video-loop.error.capacity": "videostreams zitten vol",
-  "video-loop.error.unavailable-status": "videostream niet beschikbaar ({{status}})",
-  "video-loop.error.unavailable": "videostream niet beschikbaar",
-  "video-loop.iframe.title": "video-loop",
   "email-collector.status.loading": "laden",
   "email-collector.status.loading-label": "Laden",
   "email-collector.status.registered": "aangemeld. let's go 🚀"

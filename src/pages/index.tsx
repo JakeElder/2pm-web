@@ -27,7 +27,7 @@ export const getConfig = () => ({ render: "dynamic" as const });
 
 export default async function HomePage() {
   const locale = getLocale();
-  const streamSeed = selectStreamHost() ?? config.STREAM_URL;
+  const streamSeed = selectStreamHost();
 
   return (
     <>

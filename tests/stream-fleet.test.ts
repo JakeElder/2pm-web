@@ -82,9 +82,9 @@ beforeEach(async () => {
 describe("stream fleet", () => {
   test("hydration filters expired nodes and orders by load ratio", async () => {
     state.fleet = fleetJson({
-      "relay-a": "s0.stream.stage.2pm.io",
-      "relay-b": "s1.stream.stage.2pm.io",
-      "relay-c": "s2.stream.stage.2pm.io",
+      "relay-a": "s0.stream.2pm.io",
+      "relay-b": "s1.stream.2pm.io",
+      "relay-c": "s2.stream.2pm.io",
     });
     state.counts["infra-kv:stream-relay:connections:relay-a"] = heartbeat(
       4100,
@@ -100,13 +100,13 @@ describe("stream fleet", () => {
       "relay-a",
       "relay-b",
     ]);
-    expect(selectStreamHost()).toBe("https://s0.stream.stage.2pm.io");
+    expect(selectStreamHost()).toBe("https://s0.stream.2pm.io");
   });
 
   test("full nodes remain live for audience but are not selectable", async () => {
     state.fleet = fleetJson({
-      "relay-a": "s0.stream.stage.2pm.io",
-      "relay-b": "s1.stream.stage.2pm.io",
+      "relay-a": "s0.stream.2pm.io",
+      "relay-b": "s1.stream.2pm.io",
     });
     state.counts["infra-kv:stream-relay:connections:relay-a"] = heartbeat(
       7000,
@@ -126,11 +126,11 @@ describe("stream fleet", () => {
       50,
     );
     await hydrateStreamFleet();
-    expect(selectStreamHost()).toBe("https://s1.stream.stage.2pm.io");
+    expect(selectStreamHost()).toBe("https://s1.stream.2pm.io");
   });
 
   test("legacy and invalid heartbeats fail closed", async () => {
-    state.fleet = fleetJson({ "relay-a": "s0.stream.stage.2pm.io" });
+    state.fleet = fleetJson({ "relay-a": "s0.stream.2pm.io" });
     const key = "infra-kv:stream-relay:connections:relay-a";
     const invalid = [
       "3",
@@ -153,29 +153,26 @@ describe("stream fleet", () => {
   });
 
   test("no fleet spec or all-down means no selection", async () => {
-    state.fleet = fleetJson({ "relay-a": "s0.stream.stage.2pm.io" });
+    state.fleet = fleetJson({ "relay-a": "s0.stream.2pm.io" });
     state.counts["infra-kv:stream-relay:connections:relay-a"] = null;
     await hydrateStreamFleet();
     expect(selectStreamHost()).toBeUndefined();
   });
 
-  test("only bare or HTTPS stage relay hostnames become origins", async () => {
+  test("only bare or HTTPS production relay hostnames become origins", async () => {
     const key = "infra-kv:stream-relay:connections:relay-a";
-    for (const host of [
-      "s0.stream.stage.2pm.io",
-      "https://s0.stream.stage.2pm.io",
-    ]) {
+    for (const host of ["s0.stream.2pm.io", "https://s0.stream.2pm.io"]) {
       state.fleet = fleetJson({ "relay-a": host });
       state.counts[key] = heartbeat(0, 7000);
       await hydrateStreamFleet();
-      expect(selectStreamHost()).toBe("https://s0.stream.stage.2pm.io");
+      expect(selectStreamHost()).toBe("https://s0.stream.2pm.io");
     }
     for (const host of [
-      "http://s0.stream.stage.2pm.io",
-      "https://s0.stream.stage.2pm.io/path",
+      "http://s0.stream.2pm.io",
+      "https://s0.stream.2pm.io/path",
       "https://attacker.example",
       "attacker.example",
-      "https://s0.stream.stage.2pm.io.attacker.example",
+      "https://s0.stream.2pm.io.attacker.example",
     ]) {
       state.fleet = fleetJson({ "relay-a": host });
       await hydrateStreamFleet();
@@ -184,7 +181,7 @@ describe("stream fleet", () => {
   });
 
   test("periodic reconciliation removes an expired relay", async () => {
-    state.fleet = fleetJson({ "relay-a": "s0.stream.stage.2pm.io" });
+    state.fleet = fleetJson({ "relay-a": "s0.stream.2pm.io" });
     const key = "infra-kv:stream-relay:connections:relay-a";
     state.counts[key] = heartbeat(1, 7000);
     await hydrateStreamFleet();
@@ -197,7 +194,7 @@ describe("stream fleet", () => {
   });
 
   test("ready events reconcile after a subscription gap", async () => {
-    state.fleet = fleetJson({ "relay-a": "s0.stream.stage.2pm.io" });
+    state.fleet = fleetJson({ "relay-a": "s0.stream.2pm.io" });
     const key = "infra-kv:stream-relay:connections:relay-a";
     state.counts[key] = heartbeat(1, 7000);
     await hydrateStreamFleet();

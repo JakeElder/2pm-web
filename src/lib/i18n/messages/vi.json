@@ -170,11 +170,6 @@
   "error-page.subheading.try-again-soon": "thử lại sớm nhé",
   "email-collector.status.email-address-verified": "đã xác minh địa chỉ email",
   "make-it-loud.error.stream-capacity": "phát trực tiếp đã đầy. quay lại sau nhé",
-  "video-loop.status.loading": "đang tải phát trực tiếp video",
-  "video-loop.error.capacity": "phát trực tiếp video đã đầy",
-  "video-loop.error.unavailable-status": "phát trực tiếp video không khả dụng ({{status}})",
-  "video-loop.error.unavailable": "phát trực tiếp video không khả dụng",
-  "video-loop.iframe.title": "video lặp",
   "email-collector.status.loading": "đang tải",
   "email-collector.status.loading-label": "Đang tải",
   "email-collector.status.registered": "đã đăng ký. đi thôi 🚀"
