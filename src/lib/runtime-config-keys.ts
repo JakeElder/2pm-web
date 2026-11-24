@@ -12,6 +12,10 @@ const rateLimitSchema = Type.Object({
 });
 
 export const runtimeConfigKeys = {
+  "su-gate-enabled": {
+    schema: Type.Boolean(),
+    defaultValue: false,
+  },
   "maintenance-mode": {
     schema: Type.Boolean(),
     defaultValue: false,

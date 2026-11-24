@@ -74,7 +74,10 @@ const session: MiddlewareHandler<{
         if (presented) {
           c.set("sessionId", presented);
         }
-        if (c.req.method === "GET" && c.req.path === "/") {
+        if (
+          c.req.method === "GET" &&
+          (c.req.path === "/" || c.req.path === "/maintenance")
+        ) {
           void Counter.increment();
         }
         await runWithRequestRoot(span, () =>

@@ -26,6 +26,7 @@ describe("runtime config keys", () => {
     const client = createRuntimeConfig({ adapter, keys: runtimeConfigKeys });
     await client.start();
     expect(client.get()).toMatchObject({
+      "su-gate-enabled": false,
       "maintenance-mode": false,
       "rate-limit.email-addresses.request-code": {
         mode: "live",

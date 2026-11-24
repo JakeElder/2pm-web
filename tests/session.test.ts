@@ -78,6 +78,7 @@ const app = new Hono<{
 }>();
 app.use(sessionMiddleware());
 app.get("/", (c) => c.text("ok"));
+app.get("/maintenance", (c) => c.text("maintenance"));
 app.get("/probe", (c) => c.json({ sid: c.get("sessionId") ?? null }));
 // Echoes the request session that middleware shares with downstream handlers.
 app.get("/session", (c) => c.json(getRequestSession() ?? null));
@@ -259,6 +260,15 @@ describe("session middleware", () => {
 
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(hitCounterIncrements).toBe(2);
+  });
+
+  test("increments the hit counter once on each maintenance page hit", async () => {
+    hitCounterIncrements = 0;
+    const response = await app.request("/maintenance");
+    expect(response.status).toBe(200);
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(hitCounterIncrements).toBe(1);
   });
 
   test("no cookie does no database work and sets no cookie", async () => {

@@ -1,0 +1,33 @@
+.root {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  overflow: hidden;
+  background: var(--base);
+}
+
+.root::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: radial-gradient(
+    circle,
+    var(--mantle) 1.5px,
+    transparent 1.5px
+  );
+  background-size: 6px 6px;
+  opacity: 0.4;
+  content: "";
+}
+
+.wordmark {
+  display: block;
+  width: min(80px, 30vw);
+  height: auto;
+  color: var(--subtext0);
+}

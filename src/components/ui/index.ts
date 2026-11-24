@@ -6,6 +6,7 @@ export { Hero } from "./Hero";
 export { Layout } from "./Layout";
 export { LanguageSelector } from "./LanguageSelector";
 export { Logo } from "./Logo";
+export { Maintenance } from "./Maintenance";
 export { PixelartIcons } from "./PixelartIcons";
 export { PrivacyPolicy } from "./PrivacyPolicy";
 export { DesignLanguage } from "./DesignLanguage";
