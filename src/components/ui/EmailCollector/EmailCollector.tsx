@@ -161,9 +161,7 @@ export const EmailForm = ({
           data-testid="email-submit"
           disabled={formDisabled}
         >
-          {loading
-            ? t("email-collector.status.loading")
-            : t("email-form.action.submit")}
+          {t("email-form.action.submit")}
         </button>
         {!verified && <CollectorStatus status={status} />}
       </div>

@@ -25,7 +25,35 @@
 .loading-track {
   display: inline-flex;
   align-items: center;
+  gap: 3px;
   margin-left: 8px;
+}
+
+.loading-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--base) 15%, transparent);
+  animation: loading-dot-sweep 840ms linear infinite;
+}
+
+/* 42.857% of 840ms is 360ms: a 3-dot window tiling a 7-dot cycle. */
+@keyframes loading-dot-sweep {
+  0%,
+  42.857% {
+    background-color: var(--base);
+  }
+
+  50%,
+  100% {
+    background-color: color-mix(in srgb, var(--base) 15%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-dot {
+    animation: none;
+  }
 }
 
 .body {

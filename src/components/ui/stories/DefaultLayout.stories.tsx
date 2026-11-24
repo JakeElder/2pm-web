@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 
+import { languageOptions } from "../../../lib/i18n/locale-options";
 import { Body } from "../Body";
 import * as EmailCollector from "../EmailCollector";
 import { Footer } from "../Footer";
@@ -41,7 +42,7 @@ const DefaultLayout = (
     </Body>
     <Footer>
       <Logo style={{ display: "block", width: "auto", height: "10px" }} />
-      <LanguageSelector />
+      <LanguageSelector locale="en" options={languageOptions} />
     </Footer>
   </Layout>
 );

@@ -19,7 +19,8 @@ import { Logo } from "../components/ui/Logo";
 import { MakeItLoud } from "../components/ui/MakeItLoud";
 import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
 import { config } from "../lib/config";
-import { getLocale } from "../lib/i18n/request";
+import { languageOptions } from "../lib/i18n/locale-options";
+import { getCountry, getLocale } from "../lib/i18n/request";
 import { selectStreamHost } from "../lib/stream-fleet";
 
 /** Dynamic rendering streams the shell before email hydration resolves. */
@@ -27,6 +28,7 @@ export const getConfig = () => ({ render: "dynamic" as const });
 
 export default async function HomePage() {
   const locale = getLocale();
+  const country = getCountry();
   const streamSeed = selectStreamHost();
 
   return (
@@ -74,7 +76,11 @@ export default async function HomePage() {
             >
               <HeartCounter />
             </Suspense>
-            <LocaleSelector locale={locale} />
+            <LocaleSelector
+              locale={locale}
+              options={languageOptions}
+              country={country}
+            />
           </Footer>
         </Layout>
       </StreamChannelProvider>

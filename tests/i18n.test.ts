@@ -4,7 +4,7 @@ import type { LanguageVariables } from "hono/language";
 
 import { detectLocale } from "../src/lib/i18n/detector";
 import { messages } from "../src/lib/i18n/messages";
-import { getLocale } from "../src/lib/i18n/request";
+import { getCountry, getLocale } from "../src/lib/i18n/request";
 import { t } from "../src/lib/i18n/t";
 import type { SessionVariables } from "../src/lib/session";
 import { configWith } from "./mocks/config";
@@ -40,8 +40,11 @@ mock.module("../src/lib/db", () => ({
   },
 }));
 
-const { default: localeMiddleware, LOCALE_COOKIE } =
-  await import("../src/middleware/04-locale");
+const {
+  default: localeMiddleware,
+  LOCALE_COOKIE,
+  COUNTRY_COOKIE,
+} = await import("../src/middleware/04-locale");
 
 const app = new Hono<{
   Variables: SessionVariables & LanguageVariables;
@@ -54,7 +57,8 @@ app.use((c, next) => {
 app.use(localeMiddleware());
 app.get("/probe", (c) => {
   const locale = getLocale();
-  return c.json({ locale, copy: messages[locale] });
+  const country = getCountry();
+  return c.json({ locale, country, copy: messages[locale] });
 });
 
 const request = (path = "/probe", acceptLanguage?: string) =>
@@ -157,6 +161,61 @@ describe("locale middleware", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ locale: "en" });
     expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
+  test("resolves a bare country code in the query to its locale", async () => {
+    const res = await request("/probe?lang=vn");
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/probe");
+    expect(res.headers.get("set-cookie")).toContain(`${LOCALE_COOKIE}=vi`);
+  });
+
+  test("persists the locale and country pair and redirects clean", async () => {
+    const res = await request("/probe?lang=th&country=th");
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/probe");
+    const cookies = res.headers.getSetCookie();
+    expect(
+      cookies.find((cookie) => cookie.startsWith(`${LOCALE_COOKIE}=`)),
+    ).toContain(`${LOCALE_COOKIE}=th`);
+    expect(
+      cookies.find((cookie) => cookie.startsWith(`${COUNTRY_COOKIE}=`)),
+    ).toMatch(new RegExp(`^${COUNTRY_COOKIE}=th;.*Max-Age=31536000`));
+  });
+
+  test("drops a country that does not pair with the locale", async () => {
+    const res = await request("/probe?lang=th&country=gb");
+    expect(res.status).toBe(303);
+    expect(
+      res.headers
+        .getSetCookie()
+        .find((cookie) => cookie.startsWith(`${COUNTRY_COOKIE}=`)),
+    ).toMatch(new RegExp(`^${COUNTRY_COOKIE}=;.*Max-Age=0`));
+  });
+
+  test("reads a valid pair cookie on later requests", async () => {
+    const res = await app.request("/probe", {
+      headers: {
+        cookie: `${LOCALE_COOKIE}=en; ${COUNTRY_COOKIE}=us`,
+        "accept-language": "en",
+      },
+    });
+    expect(await res.json()).toMatchObject({ locale: "en", country: "us" });
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+
+  test("clears a stale pair cookie once and falls back to the emblem", async () => {
+    const res = await app.request("/probe", {
+      headers: {
+        cookie: `${LOCALE_COOKIE}=th; ${COUNTRY_COOKIE}=gb`,
+      },
+    });
+    expect(await res.json()).toMatchObject({ locale: "th" });
+    expect(
+      res.headers
+        .getSetCookie()
+        .find((cookie) => cookie.startsWith(`${COUNTRY_COOKIE}=`)),
+    ).toMatch(new RegExp(`^${COUNTRY_COOKIE}=;.*Max-Age=0`));
   });
 
   test("isolates locales across concurrent requests", async () => {

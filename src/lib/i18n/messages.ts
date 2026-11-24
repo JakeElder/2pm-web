@@ -1,3 +1,4 @@
+import countryLocalesJson from "./country-locales.json" with { type: "json" };
 import ar from "./messages/ar.json";
 import bn from "./messages/bn.json";
 import da from "./messages/da.json";
@@ -53,6 +54,23 @@ export type Locale = (typeof locales)[number];
 export type Messages = typeof en;
 
 export const defaultLocale: Locale = "en";
+export const countryLocales = countryLocalesJson as Record<string, string>;
+
+const localeLanguage = (locale: string): string => locale.split("-")[0]!;
+
+// The table carries full BCP 47 tags; 2pm catalogs are base-language keyed,
+// so a country resolves only when its language has a catalog.
+export const countryLocale = (country: string): Locale | undefined => {
+  const tag = countryLocales[country.toLowerCase()];
+  if (!tag) {
+    return undefined;
+  }
+  const base = localeLanguage(tag);
+  return (locales as readonly string[]).includes(base)
+    ? (base as Locale)
+    : undefined;
+};
+
 export const messages = {
   en,
   th,

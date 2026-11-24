@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { languageOptions } from "../../../lib/i18n/locale-options";
 import { HeartCounter } from "../../client/HeartCounter";
 import { LanguageSelector } from "../LanguageSelector";
 import { Logo } from "../Logo";
@@ -30,7 +31,7 @@ export const WithLanguageSelector: Story = {
         }}
       />
       <HeartCounter total={128} hearted={false} />
-      <LanguageSelector />
+      <LanguageSelector locale="en" options={languageOptions} />
     </Footer>
   ),
 };

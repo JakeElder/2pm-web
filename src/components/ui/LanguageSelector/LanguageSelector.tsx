@@ -1,13 +1,13 @@
 "use client";
 
 import { Combobox } from "@base-ui/react/combobox";
-import flagCatalog from "pixel-flags/flags.json" with { type: "json" };
 import { Close, Languages } from "pixelarticons/react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { getLanguageNames } from "./languageNames";
+import type { LocaleOption } from "../../../lib/i18n/locale-options";
+import type { Locale } from "../../../lib/i18n/messages";
 import css from "./LanguageSelector.module.css";
 
 const flagUrls = import.meta.glob<string>(
@@ -19,49 +19,20 @@ const flagUrls = import.meta.glob<string>(
   },
 );
 
-export type LanguageOption = {
-  code: string;
-  slug?: string;
-  country: string;
-  nativeName: string;
-  englishName: string;
-  flag: string;
-};
-
-const localeCodesBySlug: Record<string, string> = {
-  "gb-united-kingdom": "en",
-  "jp-japan": "ja",
-  "sa-saudi-arabia": "ar",
-  "kr-south-korea": "ko",
-  "cn-china": "zh",
-};
-
-export const defaultLanguages: LanguageOption[] = flagCatalog.flags.map(
-  ({ code, name, slug }) => {
-    const names = getLanguageNames(code, slug);
-    return {
-      code: localeCodesBySlug[slug] ?? code ?? slug,
-      slug,
-      country: name,
-      nativeName: names.nativeName ?? name,
-      englishName: names.englishName ?? name,
-      flag: flagUrls[`/node_modules/pixel-flags/svg/${slug}.svg`],
-    };
-  },
-);
-
-const languageKey = (language: LanguageOption) =>
-  language.slug ?? language.code;
+const flagUrl = (slug: string) =>
+  flagUrls[`/node_modules/pixel-flags/svg/${slug}.svg`];
 
 type LanguageSelectorProps = {
-  languages?: LanguageOption[];
-  defaultLanguage?: string;
+  locale: Locale;
+  options: LocaleOption[];
+  country?: string;
   initialOpen?: boolean;
 };
 
 export const LanguageSelector = ({
-  languages = defaultLanguages,
-  defaultLanguage = "en",
+  locale,
+  options,
+  country,
   initialOpen = false,
 }: LanguageSelectorProps) => {
   const { t } = useTranslation();
@@ -72,17 +43,20 @@ export const LanguageSelector = ({
   const searchRef = useRef<HTMLInputElement>(null);
 
   const selected =
-    languages.find((language) => language.code === defaultLanguage) ??
-    languages[0];
+    options.find(
+      (option) => option.locale === locale && option.country === country,
+    ) ??
+    options.find((option) => option.emblematic && option.locale === locale) ??
+    options.find((option) => option.locale === locale);
   const normalizedQuery = query.trim().toLocaleLowerCase();
-  const visibleLanguages = useMemo(
+  const visibleOptions = useMemo(
     () =>
-      languages.filter((language) =>
-        `${language.country} ${language.code} ${language.nativeName} ${language.englishName}`
+      options.filter((option) =>
+        `${option.countryName} ${option.locale} ${option.nativeName} ${option.englishName}`
           .toLocaleLowerCase()
           .includes(normalizedQuery),
       ),
-    [languages, normalizedQuery],
+    [options, normalizedQuery],
   );
 
   if (!selected) {
@@ -122,7 +96,7 @@ export const LanguageSelector = ({
   return (
     <div ref={containerRef} className={css["root"]}>
       <Combobox.Root
-        items={visibleLanguages}
+        items={visibleOptions}
         filter={null}
         value={selected}
         open={open}
@@ -130,8 +104,8 @@ export const LanguageSelector = ({
         onValueChange={() => onOpenChange(false)}
         inputValue={query}
         onInputValueChange={setQuery}
-        itemToStringLabel={(language) => language.englishName}
-        itemToStringValue={languageKey}
+        itemToStringLabel={(option: LocaleOption) => option.englishName}
+        itemToStringValue={(option: LocaleOption) => option.slug}
         modal
       >
         <Combobox.Trigger
@@ -144,7 +118,7 @@ export const LanguageSelector = ({
           <Languages className={css["trigger-icon"]} aria-hidden="true" />
           <img
             className={css["trigger-flag"]}
-            src={selected.flag}
+            src={flagUrl(selected.flagSlug)}
             width={16}
             height={12}
             alt=""
@@ -214,31 +188,31 @@ export const LanguageSelector = ({
                   {t("language-selector.empty")}
                 </Combobox.Empty>
                 <Combobox.List className={css["options"]}>
-                  {(language: LanguageOption) => (
+                  {(option: LocaleOption) => (
                     <Combobox.Item
                       className={css["option"]}
-                      key={languageKey(language)}
-                      value={language}
+                      key={option.slug}
+                      value={option}
                       render={
                         <a
-                          href={`?lang=${encodeURIComponent(language.code)}`}
+                          href={`?lang=${encodeURIComponent(option.locale)}&country=${encodeURIComponent(option.country)}`}
                           role="link"
-                          data-testid={`language-option-${languageKey(language)}`}
+                          data-testid={`language-option-${option.slug}`}
                         />
                       }
                     >
                       <img
                         className={css["option-flag"]}
-                        src={language.flag}
+                        src={flagUrl(option.flagSlug)}
                         width={24}
                         height={18}
                         alt=""
                       />
                       <span className={css["option-label"]}>
-                        <span>{language.nativeName}</span>
-                        {language.nativeName !== language.englishName ? (
+                        <span>{option.nativeName}</span>
+                        {option.nativeName !== option.englishName ? (
                           <span className={css["english-name"]}>
-                            {language.englishName}
+                            {option.englishName}
                           </span>
                         ) : null}
                       </span>
