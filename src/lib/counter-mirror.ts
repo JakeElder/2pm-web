@@ -18,18 +18,6 @@ export type CounterMirrorSnapshot = {
 let latest: CounterMirrorSnapshot | undefined;
 let started = false;
 
-const meter = metrics.getMeter("2pm-web");
-for (const [metric, key] of [
-  ["x_2pm.heart_count", "heartCount"],
-  ["x_2pm.hit_count", "hitCount"],
-] as const) {
-  meter.createObservableGauge(metric, { unit: "1" }).addCallback((result) => {
-    if (latest) {
-      result.observe(latest[key]);
-    }
-  });
-}
-
 export const syncCounterMirror = async (
   db: Db,
 ): Promise<CounterMirrorSnapshot> => {
@@ -57,6 +45,17 @@ export const startCounterMirror = (db: Db = appDb): void => {
     return;
   }
   started = true;
+  const meter = metrics.getMeter("2pm-web");
+  for (const [metric, key] of [
+    ["x_2pm.heart_count", "heartCount"],
+    ["x_2pm.hit_count", "hitCount"],
+  ] as const) {
+    meter.createObservableGauge(metric, { unit: "1" }).addCallback((result) => {
+      if (latest) {
+        result.observe(latest[key]);
+      }
+    });
+  }
   let running = false;
   const run = async (): Promise<void> => {
     if (running) {
