@@ -13,7 +13,7 @@ import {
 
 import type { Locale } from "../i18n/messages";
 
-/** The hearts row seeds Valkey and serves as its potentially stale fallback mirror. */
+/** Counter rows are periodically refreshed mirrors of the Valkey totals. */
 export const appState = pgTable("app_state", {
   id: text("id").primaryKey(),
   value: integer("value"),

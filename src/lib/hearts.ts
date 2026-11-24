@@ -7,7 +7,7 @@ import { Logger } from "./log";
 import { withOperationSpan } from "./otel";
 import { appValkey } from "./valkey";
 
-const HEARTS_STATE_ID = "hearts";
+export const HEARTS_STATE_ID = "heart_count";
 const HEARTS_TOTAL_KEY = "2pm-web:hearts-total";
 
 export type HeartState = { total: number; hearted: boolean };

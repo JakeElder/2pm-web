@@ -96,6 +96,12 @@ export const EVENTS = {
     message: "counter flush failed",
     payload: {} as { err: string; batch: number },
   },
+  /** The next scheduled mirror run replaces the stale values. */
+  "counter.mirror.failed": {
+    level: "error",
+    message: "counter mirror failed",
+    payload: {} as { operation: string; err: string },
+  },
   /** Valkey failed, so the potentially stale database mirror is served. */
   "hearts.valkey.fallback": {
     level: "warn",

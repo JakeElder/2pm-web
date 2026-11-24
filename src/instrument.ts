@@ -19,6 +19,7 @@ import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 
 import { baggageEgressAllowed } from "./lib/baggage-egress";
 import { config } from "./lib/config";
+import { startCounterMirror } from "./lib/counter-mirror";
 import { annotatePoolConnection } from "./lib/db-telemetry";
 import { isE2EBaggageKey } from "./lib/e2e-baggage";
 import { buildEnvReport } from "./lib/env";
@@ -137,6 +138,7 @@ Logger.event("runtime.config.initialized", {
 watchRuntimeConfigChanges(runtimeConfig, ({ diff }) => {
   Logger.event("runtime.config.changed", { diff });
 });
+startCounterMirror();
 
 // Invalid env exits in lib/config before this masked boot summary can run.
 const report = buildEnvReport();
