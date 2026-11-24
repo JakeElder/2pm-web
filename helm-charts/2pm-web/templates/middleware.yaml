@@ -2,7 +2,7 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: 2pm-web-security
-  namespace: { { .Release.Namespace } }
+  namespace: "{{ .Release.Namespace }}"
 spec:
   headers:
     customResponseHeaders:
@@ -16,7 +16,7 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: 2pm-web-compress
-  namespace: { { .Release.Namespace } }
+  namespace: "{{ .Release.Namespace }}"
 spec:
   compress:
     minResponseBodyBytes: 1024
@@ -34,7 +34,7 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: 2pm-web-body-limit
-  namespace: { { .Release.Namespace } }
+  namespace: "{{ .Release.Namespace }}"
 spec:
   buffering:
     maxRequestBodyBytes: 1048576
