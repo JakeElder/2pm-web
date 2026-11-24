@@ -1,6 +1,6 @@
 # Stage-only values layered over values.yaml. stage.yml owns web/Storybook tags.
 image:
-  tag: "665f398a"
+  tag: "7a2365dd"
 
 extraEnv:
   - name: STREAM_URL
@@ -12,7 +12,7 @@ otel:
 
 storybook:
   image:
-    tag: "665f398a"
+    tag: "7a2365dd"
 
 ingress:
   host: stage.2pm.io
