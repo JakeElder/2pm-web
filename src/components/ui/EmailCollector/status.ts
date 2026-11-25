@@ -72,10 +72,12 @@ export const isVerificationDisplayState = (
   status === "verified";
 
 export const canResend = ({
+  loading = false,
   state,
   verificationState,
   resendInSeconds,
 }: CollectorStatusInput): boolean =>
+  !loading &&
   (state === "sent" || state === "delivered") &&
   verificationState !== "checking" &&
   verificationState !== "valid" &&

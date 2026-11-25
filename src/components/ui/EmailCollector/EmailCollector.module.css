@@ -1,39 +1,30 @@
 .root {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 8px;
 }
 
-.description,
-.loading {
-  display: inline-block;
-  align-self: baseline;
-  margin: 0;
-  padding: 0 10px 0 8px;
-  background-color: var(--overlay1);
-  border-radius: 2px;
-  color: var(--base);
-  font-size: 14px;
-  line-height: 24px;
-}
-
-.loading {
-  display: inline-flex;
+.status-line {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 8px;
+  min-height: 24px;
 }
 
 .loading-track {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  margin-left: 8px;
+  gap: 1px;
+  height: 12px;
+  margin-right: 6px;
 }
 
 .loading-dot {
-  width: 3px;
-  height: 3px;
+  width: 2px;
+  height: 2px;
   border-radius: 50%;
-  background-color: color-mix(in srgb, var(--base) 15%, transparent);
+  background-color: color-mix(in srgb, currentColor 25%, transparent);
   animation: loading-dot-sweep 840ms linear infinite;
 }
 
@@ -41,12 +32,12 @@
 @keyframes loading-dot-sweep {
   0%,
   42.857% {
-    background-color: var(--base);
+    background-color: currentColor;
   }
 
   50%,
   100% {
-    background-color: color-mix(in srgb, var(--base) 15%, transparent);
+    background-color: color-mix(in srgb, currentColor 25%, transparent);
   }
 }
 
@@ -59,7 +50,11 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
+}
+
+.verified-message {
+  margin-top: 6px;
 }
 
 .email-form,
@@ -84,24 +79,34 @@
 .button {
   min-height: 40px;
   padding: 0 12px;
-  background: var(--mantle);
-  border: 0;
+  background: none;
+  border: 1px solid var(--surface2);
   border-radius: 4px;
   color: var(--text);
   font-size: 11px;
-  font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
 }
 
-.button:hover:not(:disabled) {
-  background: var(--surface1);
+.button:hover:enabled {
+  background: none;
+  border-color: var(--overlay1);
+}
+
+.button[data-loading="true"] {
+  background: var(--mantle);
+  border-color: transparent;
+  color: var(--overlay0);
 }
 
 .button:disabled {
-  cursor: not-allowed;
+  cursor: default;
   opacity: 0.6;
+}
+
+.email-button {
+  padding: 0 10px;
 }
 
 .verification-row {

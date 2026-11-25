@@ -1,44 +1,61 @@
 import { ArrowRight } from "pixelarticons/react";
 
-import { t } from "../../../lib/i18n/t";
+import type { Messages } from "../../../lib/i18n/messages";
 import { StatementSection } from "../StatementSection";
 import css from "./PrivacyPolicy.module.css";
 
-export const PrivacyPolicy = () => {
+export const privacyPolicyCopy = (catalog: Messages) => ({
+  title: catalog["privacy-policy.ideals"],
+  dataCurrent: catalog["privacy-policy.data"],
+  codeCurrentPrefix: catalog["privacy-policy.code-prefix"],
+  codeCurrentEmphasis: catalog["privacy-policy.code-emphasis"],
+  codeCurrentSuffix: catalog["privacy-policy.code-suffix"],
+  decentralisedCurrent: catalog["privacy-policy.decentralised"],
+  humanFirst: catalog["privacy-policy.human-first"],
+  simpleCurrent: catalog["privacy-policy.simple"],
+  rantCurrent: catalog["privacy-policy.rant"],
+  freePalestine: catalog["privacy-policy.free-palestine"],
+});
+
+export const PrivacyPolicy = ({
+  copy,
+}: {
+  copy: ReturnType<typeof privacyPolicyCopy>;
+}) => {
   return (
-    <StatementSection titleKey="privacy-policy.ideals" className={css["root"]}>
+    <StatementSection title={copy.title} className={css["root"]}>
       <ul>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>{t("privacy-policy.data-current")}</span>
+          <span>{copy.dataCurrent}</span>
         </li>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
           <span>
-            {t("privacy-policy.code-current-prefix")}
-            <em>{t("privacy-policy.code-current-emphasis")}</em>
-            {t("privacy-policy.code-current-suffix")}
+            {copy.codeCurrentPrefix}
+            <em>{copy.codeCurrentEmphasis}</em>
+            {copy.codeCurrentSuffix}
           </span>
         </li>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>{t("privacy-policy.decentralised-current")}</span>
+          <span>{copy.decentralisedCurrent}</span>
         </li>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>{t("privacy-policy.human-first")}</span>
+          <span>{copy.humanFirst}</span>
         </li>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>{t("privacy-policy.simple-current")}</span>
+          <span>{copy.simpleCurrent}</span>
         </li>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>{t("privacy-policy.rant-current")}</span>
+          <span>{copy.rantCurrent}</span>
         </li>
         <li>
           <ArrowRight className={css["bullet"]} aria-hidden="true" />
-          <span>{t("privacy-policy.free-palestine")}</span>
+          <span>{copy.freePalestine}</span>
         </li>
       </ul>
     </StatementSection>

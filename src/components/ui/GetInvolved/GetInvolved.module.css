@@ -1,26 +1,23 @@
 .container {
   overflow: hidden;
-  width: 100%;
-  min-height: 520px;
   margin-top: 16px;
-  border-radius: 4px;
-  backdrop-filter: blur(24px) saturate(120%);
-  -webkit-backdrop-filter: blur(24px) saturate(120%);
 }
 
 .title {
   position: relative;
+  border-radius: 4px 4px 0 0;
   box-sizing: border-box;
   width: 100%;
   height: 64px;
   margin: 0;
-  padding: 20px 26px;
   background: var(--subtext0);
   color: var(--base);
+  padding: 20px 26px;
   font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 24px;
+  border-bottom: 1px solid var(--crust);
 }
 
 .title-content {
@@ -51,14 +48,32 @@
 
 .root {
   box-sizing: border-box;
-  width: 100%;
-  background: var(--mantle);
 }
 
 .sections {
   --section-gap: 24px;
+  position: relative;
+  isolation: isolate;
   min-height: 456px;
   padding: var(--section-gap) 0 0;
+  border: 1px solid var(--crust);
+  border-radius: 0 0 4px 4px;
+  border-top: 0;
+  background-color: color-mix(in srgb, var(--crust) 10%, transparent);
+}
+
+.sections::before {
+  display: none;
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: url("../../../assets/get-involved-watercolor-wave.png");
+  background-position: bottom center;
+  background-repeat: no-repeat;
+  background-size: 100% auto;
+  opacity: 0.05;
+  pointer-events: none;
 }
 
 .section {
@@ -90,7 +105,7 @@
   justify-content: space-between;
   gap: 12px;
   margin: 0;
-  margin-bottom: 8px;
+  margin-bottom: 2px;
   color: var(--subtext0);
   font-size: 16px;
   font-weight: 600;
@@ -99,6 +114,7 @@
 }
 
 .section-slashes {
+  display: none;
   color: var(--text);
 }
 
@@ -253,11 +269,11 @@
   /* Includes vertical padding; keep in sync with COUNTER_REEL_ROW_HEIGHT. */
   --counter-digit-row: 36px;
   color: var(--base);
-  text-shadow: 2px 2px 1px var(--text);
+  /* text-shadow: 2px 2px 1px var(--mantle); */
   border-radius: 4px;
   box-shadow: 1px 1px 2px inset var(--text);
-  background: var(--overlay2);
-  border: 1px solid var(--base);
+  background: var(--subtext0);
+  border: 1px solid var(--crust);
   padding: 4px 0;
   line-height: calc(var(--counter-digit-row) - 8px);
   width: 30px;
@@ -277,7 +293,7 @@
 }
 
 .btc-address {
-  padding: 6px 8px;
+  padding: 10px 12px;
   overflow-wrap: anywhere;
   line-height: 1.4;
 }
@@ -400,6 +416,11 @@
     padding: 20px 18px;
   }
 
+  .counter-row {
+    transform: scale(0.75);
+    transform-origin: left center;
+  }
+
   .sections {
     --section-gap: 16px;
     padding: var(--section-gap) 0 0;
@@ -410,7 +431,17 @@
     padding-left: 18px;
   }
 
+  .section-copy {
+    line-height: 20px;
+  }
+
   .qr-wrapper {
     padding: 0 18px 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .counter-row {
+    transform: scale(0.62);
   }
 }

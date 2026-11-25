@@ -35,7 +35,7 @@ export const GetInvolved = ({
   useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
   useEffect(() => {
-    document.title = t("get-involved.title.counter-current", {
+    document.title = t("get-involved.title.counter", {
       counter: formatCounter(counter),
     });
   }, [counter]);
@@ -95,7 +95,7 @@ export const GetInvolved = ({
           <GetInvolvedView.Counter value={counter} />
           <span>
             {t("get-involved.make-noise.p1-intro")}
-            <em>{t("get-involved.make-noise.p1-quote-current")}</em>{" "}
+            <em>{t("get-involved.make-noise.p1-quote")}</em>{" "}
             {t("get-involved.make-noise.p1-counter")}
             <em>&trade;</em>
             <GetInvolvedView.Separator />
@@ -124,19 +124,19 @@ export const GetInvolved = ({
         <GetInvolvedView.Body>
           {t("get-involved.build.p1-prefix")}
           <em>{t("get-involved.build.p1-alpha")}</em> /{" "}
-          <em>{t("get-involved.build.p1-poc-current")}</em>
-          {t("get-involved.build.p1-platforms-current")}
+          <em>{t("get-involved.build.p1-poc")}</em>
+          {t("get-involved.build.p1-platforms")}
           <GetInvolvedView.Link
             target="_blank"
             href="https://github.com/JakeElder/2pm"
           >
-            {t("get-involved.build.link-text-current")}
+            {t("get-involved.build.link-text")}
           </GetInvolvedView.Link>{" "}
           {t("get-involved.build.p2-lead")}
           <em>{t("get-involved.build.p2-star")}</em> /{" "}
           <em>{t("get-involved.build.p2-follow")}</em> /{" "}
           <em>{t("get-involved.build.p2-fork")}</em>
-          {t("get-involved.build.p2-tail-current")}
+          {t("get-involved.build.p2-tail")}
         </GetInvolvedView.Body>
       </GetInvolvedView.Section>
       <RxClaim capApiEndpoint={capApiEndpoint} />

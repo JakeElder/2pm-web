@@ -96,4 +96,4 @@ export const messages = {
   da,
   no,
   fi,
-} satisfies Record<Locale, Messages>;
+} satisfies Record<Locale, Partial<Messages>> & { en: Messages };

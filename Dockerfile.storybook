@@ -5,6 +5,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
     --mount=type=secret,id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
     bun install --frozen-lockfile
 COPY .storybook ./.storybook
+COPY public ./public
 COPY src ./src
 RUN bun run storybook:build
 

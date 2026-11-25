@@ -2,9 +2,9 @@ export {
   Body,
   Content,
   EmailForm,
-  Heading,
   Loading,
   Root,
+  StatusLine,
   VerificationForm,
   VerifiedMessage,
 } from "./EmailCollector";

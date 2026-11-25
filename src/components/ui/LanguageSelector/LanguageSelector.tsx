@@ -164,8 +164,8 @@ export const LanguageSelector = ({
                     ref={searchRef}
                     className={css["search"]}
                     type="search"
-                    placeholder={t("language-selector.search.label-current")}
-                    aria-label={t("language-selector.search.label-current")}
+                    placeholder={t("language-selector.search.label")}
+                    aria-label={t("language-selector.search.label")}
                     autoComplete="off"
                     spellCheck={false}
                   />
@@ -209,12 +209,10 @@ export const LanguageSelector = ({
                         alt=""
                       />
                       <span className={css["option-label"]}>
-                        <span>{option.nativeName}</span>
-                        {option.nativeName !== option.englishName ? (
-                          <span className={css["english-name"]}>
-                            {option.englishName}
-                          </span>
-                        ) : null}
+                        <span>{option.countryName}</span>
+                        <span className={css["language"]}>
+                          {option.nativeName}
+                        </span>
                       </span>
                     </Combobox.Item>
                   )}

@@ -1,6 +1,11 @@
 import flagCatalog from "pixel-flags/flags.json" with { type: "json" };
 
-import { countryLocale, countryLocales, type Locale } from "./messages";
+import {
+  countryLocale,
+  countryLocales,
+  defaultLocale,
+  type Locale,
+} from "./messages";
 
 // The picker identity is the locale; the flag is derived decoration. Brand
 // taste over CLDR likely-subtag regions lives here and nowhere else.
@@ -83,26 +88,21 @@ export type LocaleOption = {
 
 // Serialized into the client props by the server pages; the selector never
 // calls Intl on the client, so hydration cannot drift across ICU builds.
-export const languageOptions: LocaleOption[] = flagCatalog.flags.flatMap(
+export const languageOptions: LocaleOption[] = flagCatalog.flags.map(
   ({ code, name, slug }) => {
     const country = (code ?? slug).toLowerCase();
-    const locale = countryLocale(country);
-    if (!locale) {
-      return [];
-    }
+    const locale = countryLocale(country) ?? defaultLocale;
     const names = getLocaleNames(locale);
-    return [
-      {
-        locale,
-        country,
-        slug,
-        countryName: name,
-        nativeName: names.nativeName,
-        englishName: names.englishName,
-        flagSlug: slug,
-        emblematic: localeCountry(locale) === country,
-      },
-    ];
+    return {
+      locale,
+      country,
+      slug,
+      countryName: name,
+      nativeName: names.nativeName,
+      englishName: names.englishName,
+      flagSlug: slug,
+      emblematic: localeCountry(locale) === country,
+    };
   },
 );
 

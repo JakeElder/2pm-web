@@ -139,7 +139,7 @@ const FullGetInvolved = () => (
         <GetInvolved.Icon icon={Star} small />
       </GetInvolved.Header>
       <GetInvolved.Body>
-        an <em>alpha</em> / <em>PoC</em> marketplace and media platform I built
+        an <em>alpha</em> / <em>PoC</em> marketplace and social platform I built
         are on{" "}
         <GetInvolved.Link
           target="_blank"

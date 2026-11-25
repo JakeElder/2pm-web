@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import homeVideoUrl from "../assets/home-video.mp4?url";
 import { HeartCounter as ClientHeartCounter } from "../components/client/HeartCounter";
 import { LocaleSelector } from "../components/client/LocaleSelector";
 import {
@@ -9,18 +10,20 @@ import {
 import { EmailCollector } from "../components/server/EmailCollector";
 import { GetInvolved } from "../components/server/GetInvolved";
 import { HeartCounter } from "../components/server/HeartCounter";
+import { Hero } from "../components/server/Hero";
+import { PrivacyPolicy } from "../components/server/PrivacyPolicy";
 import { RuntimeConfig } from "../components/server/RuntimeConfig";
 import { Body } from "../components/ui/Body";
 import { Footer } from "../components/ui/Footer";
 import { Header } from "../components/ui/Header";
-import { Hero } from "../components/ui/Hero";
 import { Layout } from "../components/ui/Layout";
 import { Logo } from "../components/ui/Logo";
 import { MakeItLoud } from "../components/ui/MakeItLoud";
-import { PrivacyPolicy } from "../components/ui/PrivacyPolicy";
+import { VideoLoop } from "../components/ui/VideoLoop";
 import { config } from "../lib/config";
 import { languageOptions } from "../lib/i18n/locale-options";
 import { getCountry, getLocale } from "../lib/i18n/request";
+import { t } from "../lib/i18n/t";
 import { selectStreamHost } from "../lib/stream-fleet";
 
 /** Dynamic rendering streams the shell before email hydration resolves. */
@@ -56,6 +59,11 @@ export default async function HomePage() {
             />
             <GetInvolved />
             <PrivacyPolicy />
+            <VideoLoop
+              src={homeVideoUrl}
+              quote={t("home.video.quote", locale)}
+              attribution={t("home.video.quote-attribution", locale)}
+            />
           </Body>
           <MakeItLoud
             capApiEndpoint={

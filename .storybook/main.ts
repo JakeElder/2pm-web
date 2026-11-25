@@ -3,6 +3,11 @@ import type { StorybookConfig } from "@storybook/react-vite";
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
   stories: ["../src/components/ui/**/*.stories.@(ts|tsx)"],
+  staticDirs: ["../public", "./public"],
+  managerHead: (head) => `
+    ${head}
+    <link rel="icon" type="image/svg+xml" href="/storybook-favicon.svg" />
+  `,
   typescript: {
     reactDocgen: "react-docgen",
   },
@@ -10,6 +15,7 @@ const config: StorybookConfig = {
     ...config,
     css: {
       ...config.css,
+      devSourcemap: true,
       modules: {
         ...config.css?.modules,
         generateScopedName: "[folder]-[local]-[hash:base64:4]",

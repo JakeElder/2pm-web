@@ -40,7 +40,7 @@ test("switches between English and Thai and persists the choice", async ({
 }) => {
   await page.goto("/");
   await page.getByTestId("language-selector").click();
-  await expect(page.getByRole("link")).toHaveCount(141);
+  await expect(page.getByRole("link")).toHaveCount(200);
   await page.getByTestId("language-option-th-thailand").click();
 
   await expect(page).toHaveURL(/\/$/);
@@ -99,7 +99,7 @@ test("loads language flags in the language popover", async ({ page }) => {
     name: text("language-selector.dialog.aria"),
   });
   const flags = dialog.locator("img");
-  await expect(flags).toHaveCount(141);
+  await expect(flags).toHaveCount(200);
   await expect(flags.first()).toBeVisible();
   await expect
     .poll(() =>
@@ -132,7 +132,7 @@ test("renders sent, delivered, and verified states in Thai", async ({
     {
       state: "delivered",
       verificationState: "valid",
-      expected: text("email-form.status.verified", "th"),
+      expected: text("email-collector.status.registered", "th"),
     },
   ] as const;
   let snapshot: (typeof snapshots)[number] = snapshots[0];
@@ -151,7 +151,13 @@ test("renders sent, delivered, and verified states in Thai", async ({
     if (current !== snapshots[0]) {
       await page.reload();
     }
-    await expect(page.getByTestId("email-status")).toHaveText(current.expected);
+    await expect(
+      page.getByTestId(
+        current.verificationState === "valid"
+          ? "email-collector-registered"
+          : "email-status",
+      ),
+    ).toHaveText(current.expected);
     await expect(page.getByTestId("email-submit")).toHaveText(
       text("email-form.action.submit", "th"),
     );
