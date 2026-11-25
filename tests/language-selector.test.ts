@@ -3,40 +3,15 @@ import { existsSync } from "node:fs";
 import { describe, expect, test } from "bun:test";
 import flagCatalog from "pixel-flags/flags.json" with { type: "json" };
 
-import { getLanguageNames } from "../src/components/ui/LanguageSelector/languageNames";
-import { locales, messages } from "../src/lib/i18n/messages";
+import {
+  emblematicOption,
+  languageOptions,
+  localeCountry,
+} from "../src/lib/i18n/locale-options";
+import { countryLocale, locales, messages } from "../src/lib/i18n/messages";
 
-const localeBySlug: Record<string, string> = {
-  "gb-united-kingdom": "en",
-  "th-thailand": "th",
-  "fr-france": "fr",
-  "jp-japan": "ja",
-  "sa-saudi-arabia": "ar",
-  "de-germany": "de",
-  "es-spain": "es",
-  "it-italy": "it",
-  "pt-portugal": "pt",
-  "nl-netherlands": "nl",
-  "kr-south-korea": "ko",
-  "cn-china": "zh",
-  "vn-vietnam": "vi",
-  "id-indonesia": "id",
-  "my-malaysia": "ms",
-  "in-india": "hi",
-  "bd-bangladesh": "bn",
-  "ru-russia": "ru",
-  "tr-turkey": "tr",
-  "pl-poland": "pl",
-  "se-sweden": "sv",
-  "dk-denmark": "da",
-  "no-norway": "no",
-  "fi-finland": "fi",
-};
-
-const flags = flagCatalog.flags.map(({ code, slug }) => ({
-  code: localeBySlug[slug] ?? code ?? slug,
-  flag: `../node_modules/pixel-flags/svg/${slug}.svg`,
-}));
+const flagPath = (slug: string) =>
+  `../node_modules/pixel-flags/svg/${slug}.svg`;
 
 describe("language selector locales", () => {
   test("aligns every supported locale with a selector option", () => {
@@ -67,36 +42,75 @@ describe("language selector locales", () => {
       "fi",
     ]);
     for (const locale of locales) {
-      expect(flags.some((flag) => flag.code === locale)).toBe(true);
+      expect(emblematicOption(locale)).toBeDefined();
     }
-    expect(new Set(flags.map((flag) => flag.flag)).size).toBe(flags.length);
   });
 
-  test("provides native and English language labels for every flag", () => {
-    for (const { code, slug } of flagCatalog.flags) {
-      const names = getLanguageNames(code, slug);
-      expect(names.nativeName).toBeTruthy();
-      expect(names.englishName).toBeTruthy();
-    }
-    expect(getLanguageNames("jp", "jp-japan")).toEqual({
-      nativeName: "日本語",
-      englishName: "Japanese",
-    });
-    expect(getLanguageNames("sa", "sa-saudi-arabia")).toEqual({
-      nativeName: "العربية",
-      englishName: "Arabic",
-    });
+  test("derives the emblem country for every locale", () => {
+    expect(localeCountry("en")).toBe("gb");
+    expect(localeCountry("ar")).toBe("sa");
+    expect(localeCountry("ja")).toBe("jp");
+    expect(localeCountry("ko")).toBe("kr");
+    expect(localeCountry("zh")).toBe("cn");
+    expect(localeCountry("sv")).toBe("se");
+    expect(localeCountry("da")).toBe("dk");
+    expect(localeCountry("vi")).toBe("vn");
+    expect(localeCountry("ms")).toBe("my");
+    expect(localeCountry("hi")).toBe("in");
+    expect(localeCountry("bn")).toBe("bd");
   });
 
-  test("provides complete catalogs and package flags", () => {
-    expect(flags).toHaveLength(200);
-    const messageKeys = Object.keys(messages.en).sort();
+  test("provides labeled options for every package flag", () => {
+    expect(languageOptions).toHaveLength(flagCatalog.flags.length);
+    expect(new Set(languageOptions.map((option) => option.slug)).size).toBe(
+      languageOptions.length,
+    );
+    for (const option of languageOptions) {
+      expect(locales).toContain(option.locale);
+      expect(option.locale).toBe(countryLocale(option.country) ?? "en");
+      expect(option.nativeName).toBeTruthy();
+      expect(option.englishName).toBeTruthy();
+      expect(option.countryName).toBeTruthy();
+      expect(
+        existsSync(new URL(flagPath(option.flagSlug), import.meta.url)),
+      ).toBe(true);
+    }
+  });
+
+  test("flags exactly one emblematic row per locale", () => {
+    for (const locale of locales) {
+      expect(
+        languageOptions.filter(
+          (option) => option.emblematic && option.locale === locale,
+        ),
+      ).toHaveLength(1);
+    }
+  });
+
+  test("provides complete catalogs with matching template variables", () => {
+    expect(flagCatalog.flags).toHaveLength(200);
+    const messageKeys = Object.keys(messages.en).sort() as Array<
+      keyof typeof messages.en
+    >;
+    const templateVariables = (value: unknown) =>
+      [...String(value).matchAll(/\{\{(\w+)\}\}/g)]
+        .map((match) => match[1])
+        .sort();
     for (const locale of locales) {
       expect(Object.keys(messages[locale]).sort()).toEqual(messageKeys);
+      for (const key of messageKeys) {
+        expect(templateVariables(messages[locale][key])).toEqual(
+          templateVariables(messages.en[key]),
+        );
+      }
     }
+  });
 
-    for (const language of flags) {
-      expect(existsSync(new URL(language.flag, import.meta.url))).toBe(true);
+  test("keeps GitHub action terminology in English", () => {
+    for (const locale of locales) {
+      expect(messages[locale]["get-involved.build.p2-star"]).toBe("star");
+      expect(messages[locale]["get-involved.build.p2-follow"]).toBe("follow");
+      expect(messages[locale]["get-involved.build.p2-fork"]).toBe("fork");
     }
   });
 });

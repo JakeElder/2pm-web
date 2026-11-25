@@ -46,7 +46,7 @@ export const Heading = ({ children }: ChildrenProps) => (
 );
 
 export const Body = ({ children }: ChildrenProps) => (
-  <p className={css["section-copy"]}>{children}</p>
+  <div className={css["section-copy"]}>{children}</div>
 );
 
 export const Muted = ({ children }: ChildrenProps) => (

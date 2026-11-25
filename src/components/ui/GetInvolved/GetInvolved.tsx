@@ -24,9 +24,7 @@ export const Root = ({ children }: { children: ReactNode }) => {
   return (
     <section className={css["container"]}>
       <h2 className={css["title"]}>
-        <span className={css["title-content"]}>
-          <span className={css["slashes"]}>//</span> {t("get-involved.title")}
-        </span>
+        <span className={css["title-content"]}>{t("get-involved.title")}</span>
         <span className={css["title-background"]} aria-hidden="true" />
       </h2>
       <div className={css["root"]}>

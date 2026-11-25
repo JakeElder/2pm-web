@@ -1,4 +1,6 @@
 .status {
+  display: inline-flex;
+  align-items: center;
   color: var(--subtext0);
   font-size: 10px;
   font-weight: 700;

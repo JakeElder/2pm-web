@@ -32,8 +32,20 @@ type Story = StoryObj<typeof CollectorStatus>;
 
 export const Default: Story = {};
 
+export const Idle: Story = {
+  args: { status: "idle" },
+};
+
+export const Loading: Story = {
+  args: { status: "loading" },
+};
+
 export const Sending: Story = {
   args: { status: "sending" },
+};
+
+export const Resending: Story = {
+  args: { status: "resending" },
 };
 
 export const Delivered: Story = {

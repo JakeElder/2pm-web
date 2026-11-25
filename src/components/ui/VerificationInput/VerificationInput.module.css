@@ -10,6 +10,7 @@
 }
 
 .otp-error .slot {
+  background: color-mix(in srgb, var(--red) 4%, var(--base));
   border-color: var(--red);
 }
 
@@ -20,7 +21,7 @@
 
 .otp-disabled,
 .otp-disabled * {
-  cursor: not-allowed !important;
+  cursor: default !important;
 }
 
 .otp-disabled {

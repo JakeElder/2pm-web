@@ -81,7 +81,15 @@ describe("collector resend availability", () => {
     expect(canResend({ state: "sent", verificationState: "idle" })).toBe(false);
   });
 
-  test("hides resend while checking, verified, or unsent", () => {
+  test("hides resend while loading, checking, verified, or unsent", () => {
+    expect(
+      canResend({
+        loading: true,
+        state: "sent",
+        verificationState: "idle",
+        resendInSeconds: 0,
+      }),
+    ).toBe(false);
     expect(
       canResend({
         state: "sent",

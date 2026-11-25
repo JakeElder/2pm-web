@@ -59,6 +59,7 @@ export const Donate = ({
         <GetInvolved.Icon icon={Money} />
       </GetInvolved.Header>
       <GetInvolved.Body>
+        <p>{t("get-involved.donate.description")}</p>
         <span className={css["btc-group"]}>
           <span className={css["btc-primary"]}>
             <code

@@ -54,7 +54,7 @@ test("pasting a complete otp submits and renders the verified state", async ({
   await expect(page.getByTestId("email-address")).toHaveValue(
     "jake@example.com",
   );
-  await expect(page.getByTestId("email-status")).toHaveText(
-    copy["verification-form.status.verified"],
+  await expect(page.getByTestId("email-collector-registered")).toHaveText(
+    copy["email-collector.status.registered"],
   );
 });

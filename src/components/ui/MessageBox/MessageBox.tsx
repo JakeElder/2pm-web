@@ -26,9 +26,9 @@ export const MessageBox = ({
     return null;
   }
   return (
-    <div className={css["message-row"]}>
+    <div className={`${css["message-row"]} ${css[tone]}`}>
       <div
-        className={`${css["message-box"]} ${css[tone]}`}
+        className={css["message-box"]}
         id={id}
         role={tone === "error" ? "alert" : "status"}
         data-testid={testId}

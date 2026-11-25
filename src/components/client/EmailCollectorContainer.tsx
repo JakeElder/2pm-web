@@ -196,14 +196,8 @@ export const EmailCollectorContainer = ({
     }
   };
 
-  const verified = verificationState === "valid";
   return (
     <EmailCollector.Root>
-      <EmailCollector.Heading
-        loading={loading}
-        registered={verified}
-        showMessage={showMessage}
-      />
       <EmailCollector.Content
         state={state}
         address={address}
@@ -223,6 +217,7 @@ export const EmailCollectorContainer = ({
         onVerificationErrorClose={() => clearCodeErrors()}
         disabled={disabled}
         loading={loading}
+        showMessage={showMessage}
       />
     </EmailCollector.Root>
   );

@@ -26,7 +26,6 @@ const EmailCollectorStory = (
   props: ComponentProps<typeof EmailCollector.Content>,
 ) => (
   <EmailCollector.Root>
-    <EmailCollector.Heading registered={props.verificationState === "valid"} />
     <EmailCollector.Content {...props} />
   </EmailCollector.Root>
 );

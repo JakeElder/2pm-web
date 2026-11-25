@@ -1,10 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { languageOptions } from "../../../lib/i18n/locale-options";
 import { LanguageSelector } from "./LanguageSelector";
 
 const meta: Meta<typeof LanguageSelector> = {
   title: "Components/LanguageSelector",
   component: LanguageSelector,
+  args: {
+    locale: "en",
+    options: languageOptions,
+  },
 };
 
 type Story = StoryObj<typeof LanguageSelector>;

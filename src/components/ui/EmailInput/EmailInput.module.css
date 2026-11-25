@@ -18,6 +18,7 @@
 }
 
 .input[aria-invalid="true"] {
+  background: color-mix(in srgb, var(--red) 4%, var(--base));
   border-color: var(--red);
 }
 
@@ -27,7 +28,7 @@
 }
 
 .input:disabled {
-  cursor: not-allowed;
+  cursor: default;
   opacity: 0.6;
 }
 

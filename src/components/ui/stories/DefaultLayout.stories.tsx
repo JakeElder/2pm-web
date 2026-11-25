@@ -1,14 +1,24 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
 
+import homeVideoUrl from "../../../assets/home-video.mp4?url";
+import { languageOptions } from "../../../lib/i18n/locale-options";
+import { messages } from "../../../lib/i18n/messages";
+import { DotCanvas } from "../../client/DotCanvas";
+import { GetInvolved as ClientGetInvolved } from "../../client/GetInvolved";
+import { HeartCounter as ClientHeartCounter } from "../../client/HeartCounter";
+import { StreamChannelProvider, StreamDotEq } from "../../client/StreamChannel";
 import { Body } from "../Body";
 import * as EmailCollector from "../EmailCollector";
 import { Footer } from "../Footer";
 import { Header } from "../Header";
-import { Hero } from "../Hero";
+import { Hero, heroCopy } from "../Hero";
 import { LanguageSelector } from "../LanguageSelector";
 import { Layout } from "../Layout";
 import { Logo } from "../Logo";
+import { MakeItLoud } from "../MakeItLoud";
+import { PrivacyPolicy, privacyPolicyCopy } from "../PrivacyPolicy";
+import { VideoLoop } from "../VideoLoop";
 
 const noop = () => {};
 const noopAsync = async () => {};
@@ -21,29 +31,40 @@ const field = (name: string, value = "") => ({
 });
 const emailField = (value = "") => field("email", value);
 const codeField = (value = "") => field("code", value);
+const englishHeroCopy = heroCopy(messages.en);
+const englishPrivacyPolicyCopy = privacyPolicyCopy(messages.en);
 
 const DefaultLayout = (
   props: ComponentProps<typeof EmailCollector.Content>,
 ) => (
-  <Layout>
-    <Header>
-      <Logo style={{ display: "block", width: "auto", height: "16px" }} />
-    </Header>
-    <Body>
-      <Hero />
-      <EmailCollector.Root>
-        <EmailCollector.Heading
-          loading={props.loading}
-          registered={props.verificationState === "valid"}
+  <StreamChannelProvider>
+    <DotCanvas />
+    <Layout>
+      <Header>
+        <Logo style={{ display: "block", width: "auto", height: "16px" }} />
+        <StreamDotEq />
+      </Header>
+      <Body>
+        <Hero copy={englishHeroCopy} />
+        <EmailCollector.Root>
+          <EmailCollector.Content {...props} />
+        </EmailCollector.Root>
+        <ClientGetInvolved initialCounter={1245132} />
+        <PrivacyPolicy copy={englishPrivacyPolicyCopy} />
+        <VideoLoop
+          src={homeVideoUrl}
+          quote={messages.en["home.video.quote"]}
+          attribution={messages.en["home.video.quote-attribution"]}
         />
-        <EmailCollector.Content {...props} />
-      </EmailCollector.Root>
-    </Body>
-    <Footer>
-      <Logo style={{ display: "block", width: "auto", height: "10px" }} />
-      <LanguageSelector />
-    </Footer>
-  </Layout>
+      </Body>
+      <MakeItLoud initialValue={123} />
+      <Footer>
+        <Logo style={{ display: "block", width: "auto", height: "10px" }} />
+        <ClientHeartCounter total={42} hearted={false} disabled />
+        <LanguageSelector locale="en" options={languageOptions} />
+      </Footer>
+    </Layout>
+  </StreamChannelProvider>
 );
 
 const meta: Meta<typeof EmailCollector.Content> = {
@@ -134,6 +155,15 @@ export const Delivered: Story = {
   },
 };
 
+export const ResendReady: Story = {
+  args: {
+    state: "delivered",
+    address: "name@example.com",
+    emailField: emailField("name@example.com"),
+    resendInSeconds: 0,
+  },
+};
+
 export const Resending: Story = {
   args: {
     state: "delivered",
@@ -154,6 +184,17 @@ export const Checking: Story = {
   },
 };
 
+export const Incorrect: Story = {
+  args: {
+    state: "sent",
+    address: "name@example.com",
+    emailField: emailField("name@example.com"),
+    codeField: codeField("123456"),
+    verificationState: "incorrect",
+    resendInSeconds: 20,
+  },
+};
+
 export const Success: Story = {
   args: {
     state: "delivered",
@@ -161,6 +202,54 @@ export const Success: Story = {
     emailField: emailField("name@example.com"),
     codeField: codeField("123456"),
     verificationState: "valid",
+  },
+};
+
+export const Locked: Story = {
+  args: {
+    state: "delivered",
+    address: "name@example.com",
+    emailField: emailField("name@example.com"),
+    codeField: codeField("123456"),
+    verificationState: "locked",
+    resendInSeconds: 0,
+  },
+};
+
+export const InvalidEmail: Story = {
+  args: {
+    address: "not-an-email",
+    emailField: emailField("not-an-email"),
+    emailInvalid: true,
+  },
+};
+
+export const SubmissionFailed: Story = {
+  args: {
+    state: "failed",
+    address: "name@example.com",
+    emailField: emailField("name@example.com"),
+    emailServer: { type: "429" },
+  },
+};
+
+export const InvalidCode: Story = {
+  args: {
+    state: "sent",
+    address: "name@example.com",
+    emailField: emailField("name@example.com"),
+    codeField: codeField("123"),
+    codeInvalid: true,
+  },
+};
+
+export const VerificationFailed: Story = {
+  args: {
+    state: "sent",
+    address: "name@example.com",
+    emailField: emailField("name@example.com"),
+    codeField: codeField("123456"),
+    codeServer: { type: "network" },
   },
 };
 

@@ -1,4 +1,5 @@
 export { Body } from "./Body";
+export { BodyBackground } from "./BodyBackground";
 export { Footer } from "./Footer";
 export { Header } from "./Header";
 export { GetInvolved } from "./GetInvolved";
@@ -13,6 +14,7 @@ export { DesignLanguage } from "./DesignLanguage";
 export { CollectorStatus } from "./CollectorStatus";
 export { EmailInput } from "./EmailInput";
 export { VerificationInput } from "./VerificationInput";
+export { VideoLoop } from "./VideoLoop";
 export { VerificationResend } from "./VerificationResend";
 export * as EmailCollector from "./EmailCollector";
 export { default as ThemeProvider } from "./ThemeProvider";

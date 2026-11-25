@@ -157,9 +157,7 @@ describe("POST /api/rx-claims", () => {
   });
 
   test("returns rate-limit denials without consuming a claim", async () => {
-    protectionResponse = new Response(t("rx-claim.error.too-many-requests"), {
-      status: 429,
-    });
+    protectionResponse = new Response("too many requests", { status: 429 });
     const res = await post({});
     expect(res.status).toBe(429);
     expect(callOrder).toEqual(["cap", "rateLimit"]);

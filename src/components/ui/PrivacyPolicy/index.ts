@@ -1,1 +1,1 @@
-export { PrivacyPolicy } from "./PrivacyPolicy";
+export { PrivacyPolicy, privacyPolicyCopy } from "./PrivacyPolicy";

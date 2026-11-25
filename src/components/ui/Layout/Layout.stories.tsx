@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { languageOptions } from "../../../lib/i18n/locale-options";
 import { Body } from "../Body";
 import { Footer } from "../Footer";
 import { Header } from "../Header";
@@ -30,7 +31,7 @@ export const WithLanguageSelector: Story = {
       <Body>Body</Body>
       <Footer>
         <span>2pm</span>
-        <LanguageSelector />
+        <LanguageSelector locale="en" options={languageOptions} />
       </Footer>
     </Layout>
   ),
