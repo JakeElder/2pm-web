@@ -5,16 +5,15 @@ import regularWoff2 from "../assets/fonts/gt-cinetype-regular.woff2";
 import ogImageJpeg from "../assets/og/2pm-og-v1.jpg?url&no-inline";
 import ogImageWebp from "../assets/og/2pm-og-v1.webp?url&no-inline";
 import { GlobalErrorBoundary } from "../components/client/GlobalErrorBoundary";
-import { I18nProvider } from "../components/I18nProvider";
 import ThemeProvider from "../components/ui/ThemeProvider";
-import { messages } from "../lib/i18n/messages";
 import { getLocale } from "../lib/i18n/request";
+import { t } from "../lib/i18n/t";
 
 const siteOrigin = import.meta.env.VITE_SITE_ORIGIN ?? "http://localhost:3000";
 const canonicalUrl = new URL("/", siteOrigin).href;
 const ogImageWebpUrl = new URL(ogImageWebp, siteOrigin).href;
 const ogImageJpegUrl = new URL(ogImageJpeg, siteOrigin).href;
-const description = "Register your email address for 2PM.";
+const description = "open social platform";
 const imageAlt = "2PM wordmark";
 
 export default function RootElement({ children }: { children: ReactNode }) {
@@ -69,12 +68,12 @@ export default function RootElement({ children }: { children: ReactNode }) {
       </head>
       <body>
         <ThemeProvider>
-          <I18nProvider
-            locale={locale}
-            resources={{ en: messages.en, [locale]: messages[locale] }}
+          <GlobalErrorBoundary
+            heading={t("error-page.heading.server-overloaded", locale)}
+            subheading={t("error-page.subheading.try-again-soon", locale)}
           >
-            <GlobalErrorBoundary>{children}</GlobalErrorBoundary>
-          </I18nProvider>
+            {children}
+          </GlobalErrorBoundary>
         </ThemeProvider>
       </body>
     </html>
