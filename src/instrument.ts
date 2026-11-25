@@ -20,7 +20,7 @@ import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 import { baggageEgressAllowed } from "./lib/baggage-egress";
 import { config } from "./lib/config";
 import { startCounterMirror } from "./lib/counter-mirror";
-import { annotatePoolConnection } from "./lib/db-telemetry";
+import { annotatePoolConnection, startPoolTelemetry } from "./lib/db-telemetry";
 import { isE2EBaggageKey } from "./lib/e2e-baggage";
 import { buildEnvReport } from "./lib/env";
 import { startEventLoopMetrics } from "./lib/event-loop-metrics";
@@ -86,6 +86,7 @@ if (config.OTEL_ENABLED) {
     ],
   });
   sdk.start();
+  startPoolTelemetry();
   startEventLoopMetrics();
   Logger.info(
     { endpoint: config.OTEL_EXPORTER_OTLP_ENDPOINT },
