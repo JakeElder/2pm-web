@@ -52,7 +52,7 @@ test("startup logs the hydrated runtime config values", () => {
       "--preload",
       "./src/instrument.ts",
       "-e",
-      "process.exit(0)",
+      "await Bun.sleep(100); process.exit(0)",
     ],
     {
       cwd: `${import.meta.dir}/..`,
