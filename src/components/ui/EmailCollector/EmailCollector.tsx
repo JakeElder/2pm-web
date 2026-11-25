@@ -147,7 +147,7 @@ export const EmailForm = ({
           loading={loading || sending}
         />
         <button
-          className={`${css["button"]} ${css["email-button"]}`}
+          className={css["button"]}
           type="submit"
           data-testid="email-submit"
           data-loading={loading || sending || undefined}
