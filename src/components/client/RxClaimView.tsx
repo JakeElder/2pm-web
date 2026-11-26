@@ -90,7 +90,7 @@ export const RxClaimView = ({ claim }: { claim?: unknown }) => {
         ) : (
           <a
             className={css["claim-action"]}
-            href="https://github.com/JakeElder/rx-verify/blob/main/readme.md"
+            href="https://github.com/JakeElder/2pm-rx-verify/blob/main/verify.md"
             target="_blank"
             rel="noreferrer"
           >
