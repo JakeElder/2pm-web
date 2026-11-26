@@ -117,8 +117,23 @@ jobs:
           ASSET_HASH: ${{ github.sha }}
         run: |
           set -euo pipefail
+          UPLOAD_SCRIPT="$RUNNER_TEMP/bunny-upload-one"
+          cat > "$UPLOAD_SCRIPT" <<'EOF'
+          #!/bin/sh
+          set -eu
+          FILE="$1"
+          CHECKSUM="$(sha256sum "$FILE" | cut -d" " -f1 | tr "[:lower:]" "[:upper:]")"
+          printf "uploading %s\n" "${FILE#./}"
+          curl --fail --silent --show-error --retry 3 --output /dev/null \
+            -H "AccessKey: $BUNNY_STORAGE_ACCESS_KEY" \
+            -H "Checksum: $CHECKSUM" \
+            --upload-file "$FILE" \
+            "https://$BUNNY_STORAGE_API_HOSTNAME/$BUNNY_STORAGE_ZONE/2pm-web/$ASSET_HASH/${FILE#./}"
+          EOF
+          chmod +x "$UPLOAD_SCRIPT"
           docker run --rm \
             -v "$RUNNER_TEMP/static-public":/static:ro \
+            -v "$UPLOAD_SCRIPT":/usr/local/bin/bunny-upload-one:ro \
             -w /static \
             -e BUNNY_STORAGE_ACCESS_KEY \
             -e BUNNY_STORAGE_API_HOSTNAME \
@@ -128,15 +143,7 @@ jobs:
             curlimages/curl:8.23.0 \
             -c '
               set -eu
-              find . -type f | sort | while IFS= read -r FILE; do
-                CHECKSUM="$(sha256sum "$FILE" | cut -d" " -f1 | tr "[:lower:]" "[:upper:]")"
-                printf "uploading %s\n" "${FILE#./}"
-                curl --fail --silent --show-error --retry 3 --output /dev/null \
-                  -H "AccessKey: $BUNNY_STORAGE_ACCESS_KEY" \
-                  -H "Checksum: $CHECKSUM" \
-                  --upload-file "$FILE" \
-                  "https://$BUNNY_STORAGE_API_HOSTNAME/$BUNNY_STORAGE_ZONE/2pm-web/$ASSET_HASH/${FILE#./}"
-              done
+              find . -type f -print0 | xargs -0 -n 1 -P 8 /usr/local/bin/bunny-upload-one
             '
 
       - name: bump prod image tags
