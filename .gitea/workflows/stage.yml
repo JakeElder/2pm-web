@@ -53,35 +53,8 @@ jobs:
             -t "$IMG" .
           docker push "$IMG"
 
-  storybook:
-    needs: verify
-    runs-on: self-hosted
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: compute image tag
-        run: |
-          IMAGE_TAG="${GITHUB_SHA::8}"
-          echo "computed Storybook image tag: $IMAGE_TAG"
-          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
-
-      - name: build + push Storybook image
-        env:
-          DOCKER_BUILDKIT: "1"
-          BUILDKIT_PROGRESS: "plain"
-          NPM_GITEA_READ_TOKEN: ${{ secrets.NPM_GITEA_READ_TOKEN }}
-        run: |
-          set -e
-          echo "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
-          IMG=10.10.0.31:3000/2pm/2pm-web-storybook:$IMAGE_TAG
-          docker build \
-            --secret id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
-            -f Dockerfile.storybook \
-            -t "$IMG" .
-          docker push "$IMG"
-
   deploy:
-    needs: [app, storybook]
+    needs: [app]
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
@@ -92,7 +65,6 @@ jobs:
       - name: bump chart tags
         run: |
           sed -i "s|^  tag: .*|  tag: \"$IMAGE_TAG\"|" helm-charts/2pm-web/values.stage.yaml
-          sed -i "/^storybook:$/,/^ingress:/s|^    tag: .*|    tag: \"$IMAGE_TAG\"|" helm-charts/2pm-web/values.stage.yaml
 
       - name: commit + push deployment tags
         run: |

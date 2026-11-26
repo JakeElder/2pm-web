@@ -77,23 +77,6 @@ jobs:
             -t "$IMG" .
           docker push "$IMG"
 
-      - name: build + push Storybook image
-        if: steps.ver.outputs.release == 'true'
-        env:
-          DOCKER_BUILDKIT: "1"
-          BUILDKIT_PROGRESS: "plain"
-          NPM_GITEA_READ_TOKEN: ${{ secrets.NPM_GITEA_READ_TOKEN }}
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          set -euo pipefail
-          printf '%s' "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
-          IMG=10.10.0.31:3000/2pm/2pm-web-storybook:$VERSION
-          docker build \
-            --secret id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
-            -f Dockerfile.storybook \
-            -t "$IMG" .
-          docker push "$IMG"
-
       - name: export static assets
         if: steps.ver.outputs.release == 'true' && env.SKIP_CDN != 'true'
         env:
@@ -117,8 +100,23 @@ jobs:
           ASSET_HASH: ${{ github.sha }}
         run: |
           set -euo pipefail
+          UPLOAD_SCRIPT="$RUNNER_TEMP/bunny-upload-one"
+          cat > "$UPLOAD_SCRIPT" <<'EOF'
+          #!/bin/sh
+          set -eu
+          FILE="$1"
+          CHECKSUM="$(sha256sum "$FILE" | cut -d" " -f1 | tr "[:lower:]" "[:upper:]")"
+          printf "uploading %s\n" "${FILE#./}"
+          curl --fail --silent --show-error --retry 3 --output /dev/null \
+            -H "AccessKey: $BUNNY_STORAGE_ACCESS_KEY" \
+            -H "Checksum: $CHECKSUM" \
+            --upload-file "$FILE" \
+            "https://$BUNNY_STORAGE_API_HOSTNAME/$BUNNY_STORAGE_ZONE/2pm-web/$ASSET_HASH/${FILE#./}"
+          EOF
+          chmod +x "$UPLOAD_SCRIPT"
           docker run --rm \
             -v "$RUNNER_TEMP/static-public":/static:ro \
+            -v "$UPLOAD_SCRIPT":/usr/local/bin/bunny-upload-one:ro \
             -w /static \
             -e BUNNY_STORAGE_ACCESS_KEY \
             -e BUNNY_STORAGE_API_HOSTNAME \
@@ -128,15 +126,7 @@ jobs:
             curlimages/curl:8.23.0 \
             -c '
               set -eu
-              find . -type f | sort | while IFS= read -r FILE; do
-                CHECKSUM="$(sha256sum "$FILE" | cut -d" " -f1 | tr "[:lower:]" "[:upper:]")"
-                printf "uploading %s\n" "${FILE#./}"
-                curl --fail --silent --show-error --retry 3 --output /dev/null \
-                  -H "AccessKey: $BUNNY_STORAGE_ACCESS_KEY" \
-                  -H "Checksum: $CHECKSUM" \
-                  --upload-file "$FILE" \
-                  "https://$BUNNY_STORAGE_API_HOSTNAME/$BUNNY_STORAGE_ZONE/2pm-web/$ASSET_HASH/${FILE#./}"
-              done
+              find . -type f -print0 | xargs -0 -n 1 -P 8 /usr/local/bin/bunny-upload-one
             '
 
       - name: bump prod image tags
@@ -147,7 +137,6 @@ jobs:
           set -euo pipefail
           VALUES=helm-charts/2pm-web/values.prod.yaml
           sed -i "0,/^  tag: .*$/s//  tag: \"$VERSION\"/" "$VALUES"
-          sed -i "/^storybook:/,/^ingress:/s|^    tag: .*|    tag: \"$VERSION\"|" "$VALUES"
           git diff --check
           helm template 2pm-web helm-charts/2pm-web \
             --namespace 2pm-web \
