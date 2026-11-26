@@ -77,23 +77,6 @@ jobs:
             -t "$IMG" .
           docker push "$IMG"
 
-      - name: build + push Storybook image
-        if: steps.ver.outputs.release == 'true'
-        env:
-          DOCKER_BUILDKIT: "1"
-          BUILDKIT_PROGRESS: "plain"
-          NPM_GITEA_READ_TOKEN: ${{ secrets.NPM_GITEA_READ_TOKEN }}
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          set -euo pipefail
-          printf '%s' "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
-          IMG=10.10.0.31:3000/2pm/2pm-web-storybook:$VERSION
-          docker build \
-            --secret id=npm_gitea_read_token,env=NPM_GITEA_READ_TOKEN \
-            -f Dockerfile.storybook \
-            -t "$IMG" .
-          docker push "$IMG"
-
       - name: export static assets
         if: steps.ver.outputs.release == 'true' && env.SKIP_CDN != 'true'
         env:
@@ -154,7 +137,6 @@ jobs:
           set -euo pipefail
           VALUES=helm-charts/2pm-web/values.prod.yaml
           sed -i "0,/^  tag: .*$/s//  tag: \"$VERSION\"/" "$VALUES"
-          sed -i "/^storybook:/,/^ingress:/s|^    tag: .*|    tag: \"$VERSION\"|" "$VALUES"
           git diff --check
           helm template 2pm-web helm-charts/2pm-web \
             --namespace 2pm-web \
