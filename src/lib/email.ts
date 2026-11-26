@@ -50,15 +50,13 @@ export class Email {
     tag: string,
     locale: Locale = defaultLocale,
   ): Promise<void> {
-    // Verification email supports Thai; every other locale falls back to English.
-    const templateLocale = locale === "th" ? "th" : "en";
     const html = await render(templates["verification-code"], {
       code,
-      locale: templateLocale,
+      locale,
     });
     await Email.send({
       to,
-      subject: getSubject("verification-code", templateLocale),
+      subject: getSubject("verification-code", locale),
       html,
       tag,
     });
