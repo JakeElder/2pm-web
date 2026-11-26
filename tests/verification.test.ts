@@ -12,6 +12,7 @@ import {
   verificationEmails,
 } from "../src/lib/db/schema";
 import { AppError, ErrorCode } from "../src/lib/errors";
+import { locales } from "../src/lib/i18n/messages";
 import { VERIFICATION_MAX_ATTEMPTS } from "../src/lib/schemas";
 import { runWithRequestRoot } from "../src/lib/session-request";
 import {
@@ -27,10 +28,8 @@ const SESSION_ID = "019a1f2e-0000-7e5f-8a9b-0c1d2e3f4a5b";
 const ADDRESS_ID = "019a1f2e-1111-7e5f-8a9b-0c1d2e3f4a5b";
 const EMAIL_ID = "019a1f2e-3333-7e5f-8a9b-0c1d2e3f4a5b";
 const ADDRESS = "jake@2pm.io";
-const SUBJECTS: Record<"en" | "th", string> = {
-  en: "verification code subject en",
-  th: "verification code subject th",
-};
+const subjectFor = (locale: string) => `verification code subject ${locale}`;
+const SUBJECTS = { en: subjectFor("en"), th: subjectFor("th") };
 
 let executed: SQL[];
 let executeResults: ({ rows: Record<string, unknown>[] } | Error)[];
@@ -47,7 +46,7 @@ let verificationRows: {
   expiresAt: Date;
   consumedAt: Date | null;
 }[];
-let rendered: { code: string; locale: "en" | "th" }[];
+let rendered: { code: string; locale: string }[];
 let sends: { url: string; init: RequestInit }[];
 let sendRes: () => Response;
 let updateError: Error | null;
@@ -61,16 +60,14 @@ mock.module("../src/lib/config", () => ({
 }));
 mock.module("../src/lib/templates", () => ({
   templates: { "verification-code": null },
-  getSubject: (_template: string, locale: "en" | "th") => SUBJECTS[locale],
-  render: (
-    _component: unknown,
-    props: { code: string; locale: "en" | "th" },
-  ) => {
+  getSubject: (_template: string, locale: string) => subjectFor(locale),
+  render: (_component: unknown, props: { code: string; locale: string }) => {
     rendered.push(props);
     return Promise.resolve(`<html>code:${props.code}</html>`);
   },
 }));
 
+const { Email } = await import("../src/lib/email");
 const { ResendCooldownError, Verification } =
   await import("../src/lib/verification");
 
@@ -262,6 +259,17 @@ describe("Verification.requestCode", () => {
     expect(rendered[0].locale).toBe("th");
     const body = JSON.parse(sends[0].init.body as string);
     expect(body.subject).toBe(SUBJECTS.th);
+  });
+
+  test("passes every supported locale to the template and subject", async () => {
+    for (const locale of locales) {
+      await Email.sendVerificationCode(ADDRESS, "123456", "test-tag", locale);
+    }
+    expect(rendered.map((entry) => entry.locale)).toEqual([...locales]);
+    const subjects = sends.map(
+      ({ init }) => JSON.parse(init.body as string).subject,
+    );
+    expect(subjects).toEqual(locales.map((locale) => subjectFor(locale)));
   });
 
   test("marks the send failed and rethrows when the send fails", async () => {
