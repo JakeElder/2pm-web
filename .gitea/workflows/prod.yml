@@ -15,9 +15,9 @@ jobs:
     runs-on: self-hosted
     environment: prod
     # true builds root-relative assets served by Waku and omits Bunny
-    # publication. Set false to restore versioned Bunny URLs and publication.
+    # publication. Set false to restore commit-hash Bunny URLs and publication.
     env:
-      SKIP_CDN: "true"
+      SKIP_CDN: "false"
     if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
     steps:
       - uses: actions/checkout@v4
@@ -59,11 +59,12 @@ jobs:
           BUILDKIT_PROGRESS: "plain"
           NPM_GITEA_READ_TOKEN: ${{ secrets.NPM_GITEA_READ_TOKEN }}
           VERSION: ${{ steps.ver.outputs.version }}
+          ASSET_HASH: ${{ github.sha }}
         run: |
           set -euo pipefail
           printf '%s' "${{ secrets.REGISTRY_TOKEN }}" | docker login 10.10.0.31:3000 -u jake --password-stdin
           IMG=10.10.0.31:3000/2pm/2pm-web:$VERSION
-          ASSET_BASE_URL="${{ vars.BUNNY_ASSET_BASE_URL }}$VERSION/"
+          ASSET_BASE_URL="${{ vars.BUNNY_ASSET_BASE_URL }}$ASSET_HASH/"
           if [ "$SKIP_CDN" = "true" ]; then
             ASSET_BASE_URL="/"
           fi
@@ -113,7 +114,7 @@ jobs:
           BUNNY_STORAGE_ACCESS_KEY: ${{ secrets.BUNNY_STORAGE_ACCESS_KEY }}
           BUNNY_STORAGE_API_HOSTNAME: ${{ vars.BUNNY_STORAGE_API_HOSTNAME }}
           BUNNY_STORAGE_ZONE: ${{ vars.BUNNY_STORAGE_ZONE }}
-          VERSION: ${{ steps.ver.outputs.version }}
+          ASSET_HASH: ${{ github.sha }}
         run: |
           set -euo pipefail
           docker run --rm \
@@ -122,7 +123,7 @@ jobs:
             -e BUNNY_STORAGE_ACCESS_KEY \
             -e BUNNY_STORAGE_API_HOSTNAME \
             -e BUNNY_STORAGE_ZONE \
-            -e VERSION \
+            -e ASSET_HASH \
             --entrypoint /bin/sh \
             curlimages/curl:8.23.0 \
             -c '
@@ -134,7 +135,7 @@ jobs:
                   -H "AccessKey: $BUNNY_STORAGE_ACCESS_KEY" \
                   -H "Checksum: $CHECKSUM" \
                   --upload-file "$FILE" \
-                  "https://$BUNNY_STORAGE_API_HOSTNAME/$BUNNY_STORAGE_ZONE/2pm-web/$VERSION/${FILE#./}"
+                  "https://$BUNNY_STORAGE_API_HOSTNAME/$BUNNY_STORAGE_ZONE/2pm-web/$ASSET_HASH/${FILE#./}"
               done
             '
 
