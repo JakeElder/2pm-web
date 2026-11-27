@@ -1,6 +1,6 @@
 # Stage-only values layered over values.yaml. stage.yml owns web/Storybook tags.
 image:
-  tag: "d71b0171"
+  tag: "f039a833"
 
 otel:
   resourceAttributes:
