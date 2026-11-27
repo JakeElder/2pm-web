@@ -1,6 +1,6 @@
 # Prod-only values layered over values.yaml. prod.yml owns web/Storybook tags.
 image:
-  tag: "0.28.3"
+  tag: "0.28.4"
 
 replicas: 30
 
