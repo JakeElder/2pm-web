@@ -1,8 +1,8 @@
 # Prod-only values layered over values.yaml. prod.yml owns web/Storybook tags.
 image:
-  tag: "0.28.1"
+  tag: "0.28.2"
 
-replicas: 10
+replicas: 30
 
 otel:
   resourceAttributes:
@@ -22,8 +22,9 @@ ingress:
     httpsListener: web-https
 
 deliveryRelay:
+  replicas: 3
   image:
-    tag: "87f37c9f@sha256:0117ccb650d23bf26b0db186c7210f8de2a894eca59a9c057fd679238e78d0f3"
+    tag: "87f37c9f@sha256:64557c9a65d2b1726278b40c532559eb811081d418f005c9f6746771b2bc86f6"
   clusterIP: "10.53.56.144"
   clusterIssuer: letsencrypt-prod-dns01
   otel:
