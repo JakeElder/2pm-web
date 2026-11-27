@@ -3,7 +3,7 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { Close, Languages } from "pixelarticons/react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { LocaleOption } from "../../../lib/i18n/locale-options";
@@ -40,6 +40,7 @@ export const LanguageSelector = ({
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const selected =
@@ -48,6 +49,18 @@ export const LanguageSelector = ({
     ) ??
     options.find((option) => option.emblematic && option.locale === locale) ??
     options.find((option) => option.locale === locale);
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      if (popupRef.current) {
+        popupRef.current.scrollTop = 0;
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const visibleOptions = useMemo(
     () =>
@@ -138,6 +151,7 @@ export const LanguageSelector = ({
             }}
           >
             <Combobox.Popup
+              ref={popupRef}
               className={css["popover"]}
               role="dialog"
               aria-modal="true"
