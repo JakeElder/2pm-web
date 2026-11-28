@@ -183,4 +183,5 @@ deliveryRelay:
     paths:
       - /webhooks/mailpace
       - /webhooks/maileroo
+      - /webhooks/kingsmtp
       - /webhooks/resend
