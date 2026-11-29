@@ -2,7 +2,7 @@
 image:
   tag: "0.28.6"
 
-replicas: 30
+replicas: 2
 
 otel:
   resourceAttributes:
