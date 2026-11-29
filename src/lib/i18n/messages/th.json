@@ -69,7 +69,7 @@
   "privacy-policy.ideals": "อุดมการณ์",
   "privacy-policy.rant": "บลา บลา บลา เอาข้อมูลของเราออกห่างจากพวก private equity ขาโหดกันเถอะ",
   "rx-claim.action.merkle-roots-pgp": "MERKLE ROOTS & PGP",
-  "rx-claim.description": "ถ้าคุณเข้าใจคริปโตหรือใช้ LLM ที่เข้าใจ คุณสามารถตรวจสอบได้ว่าใบรับนี้เป็นของฉันจริง",
+  "rx-claim.description": "ถ้าคุณเข้าใจคริปโตหรือใช้ LLM ที่เข้าใจ คุณสามารถตรวจสอบได้ว่า RX เป็นของฉันจริง",
   "rx-claim.error.bad-request": "คำขอไม่ถูกต้อง",
   "verification-form.action.request-another-otp": "ขอรหัสใหม่",
   "verification-form.action.request-another-otp-in": "ในอีก {{seconds}} วิ",
